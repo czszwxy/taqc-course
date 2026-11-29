@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Status } from '../features/progress/selectors';
+import { useT } from '../i18n';
 
 const FULL_PERCENT = 100;
 const DEFAULT_ICON_SIZE = 16;
@@ -20,9 +21,10 @@ export function ProgressBar({ percent, className, tone = 'accent' }: { percent: 
  * `celebrate`: the task was solved just now — the box pops and the tick draws itself (index.css .status-pop / .tick-draw).
  */
 export function StatusIcon({ status, size = DEFAULT_ICON_SIZE, celebrate = false }: { status: Status; size?: number; celebrate?: boolean }) {
+  const t = useT();
   if (status === 'solved') {
     return (
-      <svg width={size} height={size} viewBox="0 0 16 16" className={`shrink-0 text-ok ${celebrate ? 'status-pop' : ''}`} aria-label="done">
+      <svg width={size} height={size} viewBox="0 0 16 16" className={`shrink-0 text-ok ${celebrate ? 'status-pop' : ''}`} aria-label={t.routeMap.state.done}>
         <rect x="1" y="1" width="14" height="14" rx="3" fill="currentColor" />
         <path
           d="M4.3 8.4l2.4 2.4 5-5.4"
@@ -39,7 +41,7 @@ export function StatusIcon({ status, size = DEFAULT_ICON_SIZE, celebrate = false
   }
   const started = status === 'attempted';
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" className={`shrink-0 ${started ? 'text-accent' : 'text-faint'}`} aria-label={started ? 'in progress' : 'not started'}>
+    <svg width={size} height={size} viewBox="0 0 16 16" className={`shrink-0 ${started ? 'text-accent' : 'text-faint'}`} aria-label={started ? t.routeMap.state.started : t.routeMap.state.ahead}>
       <rect x="1.8" y="1.8" width="12.4" height="12.4" rx="2.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
       {started && <path d="M4.5 11.5L11.5 4.5M4.5 8L8 4.5M8 11.5l3.5-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />}
     </svg>

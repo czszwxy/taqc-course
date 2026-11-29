@@ -10,6 +10,7 @@ import { SyncSection } from '../features/sync/SyncSection';
 import { isSyncConnected, syncNow } from '../features/sync/sync';
 import { accountSyncNow, isSignedIn, useAccount } from '../features/account/accountSync';
 import { ACCOUNTS_ENABLED } from '../features/account/client';
+import { LANGUAGES, LANGUAGE_SHORTCUT, useT, type Dict } from '../i18n';
 import { Link } from 'react-router-dom';
 
 /** Progress files carry the app id; files exported before the rename say qa-academy. */
@@ -19,21 +20,21 @@ const JSON_INDENT = 2;
 /** Length of the date part of an ISO timestamp: "2026-11-12". */
 const ISO_DATE_LENGTH = 10;
 
-const EDITOR_MODES: { mode: EditorMode; icon: IconName; label: string }[] = [
-  { mode: 'auto', icon: 'auto', label: 'Auto (simple on phones)' },
-  { mode: 'full', icon: 'desktop', label: 'Always full' },
-  { mode: 'simple', icon: 'phone', label: 'Always simple' },
+const EDITOR_MODES: { mode: EditorMode; icon: IconName }[] = [
+  { mode: 'auto', icon: 'auto' },
+  { mode: 'full', icon: 'desktop' },
+  { mode: 'simple', icon: 'phone' },
 ];
 
 /** Where progress lives, in the words of the "Your progress" section. */
-function progressStorageNote(signedIn: boolean): string {
-  if (signedIn) return 'Progress of all courses is saved in your account and in this browser. Export still makes a file backup.';
-  const accounts = ACCOUNTS_ENABLED ? ' Or create an account: it keeps your progress on every device.' : '';
-  return `Progress of all courses is stored only in this browser (localStorage). Export it regularly as a backup or to move it to another device: the course on your computer and the website on your phone each keep their own progress — export on one, import on the other.${accounts}`;
+function progressStorageNote(signedIn: boolean, t: Dict): string {
+  if (signedIn) return t.settings.storedInAccount;
+  return t.settings.storedHere + (ACCOUNTS_ENABLED ? t.settings.orAccount : '');
 }
 
 export function SettingsPage() {
-  const { theme, editorMode, setEditorMode } = useSettings();
+  const { theme, editorMode, setEditorMode, language, setLanguage } = useSettings();
+  const t = useT();
   const tasks = useProgress((s) => s.tasks);
   const theoryRead = useProgress((s) => s.theoryRead);
   const importData = useProgress((s) => s.importData);
@@ -42,7 +43,7 @@ export function SettingsPage() {
   const [message, setMessage] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const current = useCurrentCourse();
   const signedInAs = useAccount((s) => (ACCOUNTS_ENABLED ? s.user?.login : undefined));
-  const progressNote = progressStorageNote(Boolean(signedInAs));
+  const progressNote = progressStorageNote(Boolean(signedInAs), t);
   const stats = current ? courseStats(current, { tasks, theoryRead }) : undefined;
   const availableModules = new Set(catalog.courses.flatMap((c) => c.modules.filter((m) => m.available).map((m) => m.slug))).size;
 
@@ -61,18 +62,15 @@ export function SettingsPage() {
   const onImport = async (file: File) => {
     try {
       const parsed = JSON.parse(await file.text()) as { app?: string; data?: ProgressData };
-      if (!IMPORTABLE_APPS.has(parsed.app ?? '') || !parsed.data || typeof parsed.data.tasks !== 'object') throw new Error('This is not a my-university progress file.');
+      if (!IMPORTABLE_APPS.has(parsed.app ?? '') || !parsed.data || typeof parsed.data.tasks !== 'object') throw new Error(t.settings.notProgressFile);
       const synced = isSyncConnected() || isSignedIn();
-      const question = synced
-        ? 'Replace your current progress with the imported file? Sync is on, so your saved copy (and your other devices) will be replaced too.'
-        : 'Replace your current progress with the imported file?';
-      if (!confirm(question)) return;
+      if (!confirm(synced ? t.settings.importSynced : t.settings.importConfirm)) return;
       importData(parsed.data);
       if (synced) {
         void syncNow('replace');
         void accountSyncNow('replace');
       }
-      setMessage({ tone: 'ok', text: 'Progress imported.' });
+      setMessage({ tone: 'ok', text: t.settings.imported });
     } catch (e) {
       setMessage({ tone: 'bad', text: e instanceof Error ? e.message : String(e) });
     }
@@ -80,29 +78,43 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-8 lg:px-8">
-      <h1 className="font-display text-[1.9rem] font-bold">Settings &amp; progress</h1>
+      <h1 className="font-display text-[1.9rem] font-bold">{t.settings.title}</h1>
 
       <section className="card mt-6 p-5">
-        <h2 className="font-display text-lg font-bold">Appearance</h2>
-        <div className="mt-3 flex gap-2">
-          {(['dark', 'light'] as const).map((t) => (
-            <button key={t} className={`btn ${theme === t ? 'btn-primary' : 'btn-secondary'}`} onClick={() => switchTheme(t)}>
-              <Icon name={t === 'dark' ? 'moon' : 'sun'} /> {t === 'dark' ? 'Blueprint (dark)' : 'Paper (light)'}
+        <h2 className="font-display text-lg font-bold">{t.settings.appearance}</h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {(['dark', 'light'] as const).map((th) => (
+            <button key={th} className={`btn ${theme === th ? 'btn-primary' : 'btn-secondary'}`} onClick={() => switchTheme(th)}>
+              <Icon name={th === 'dark' ? 'moon' : 'sun'} /> {th === 'dark' ? t.settings.dark : t.settings.light}
             </button>
           ))}
         </div>
       </section>
 
       <section className="card mt-4 p-5">
-        <h2 className="font-display text-lg font-bold">Code editor</h2>
-        <p className="mt-1 text-sm text-muted">
-          The full editor (the one from VS Code) has autocomplete and error underlines, but it is awkward with a phone keyboard. The simple editor is made for
-          phones: no autocorrect, auto-indent and a row of keys for brackets and quotes.
-        </p>
+        <h2 className="font-display text-lg font-bold">{t.settings.language}</h2>
+        <p className="mt-1 text-sm text-muted">{t.settings.languageText}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {EDITOR_MODES.map(({ mode, icon, label }) => (
+          {LANGUAGES.map((l) => (
+            <button key={l.id} lang={l.id} aria-pressed={language === l.id} className={`btn ${language === l.id ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setLanguage(l.id)}>
+              {l.name}
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-muted">
+          {t.settings.shortcutBefore}
+          <kbd className="rounded border border-line bg-sunken px-1.5 py-0.5 font-mono text-xs text-fg">{LANGUAGE_SHORTCUT}</kbd>
+          {t.settings.shortcutAfter}
+        </p>
+      </section>
+
+      <section className="card mt-4 p-5">
+        <h2 className="font-display text-lg font-bold">{t.settings.editor}</h2>
+        <p className="mt-1 text-sm text-muted">{t.settings.editorText}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {EDITOR_MODES.map(({ mode, icon }) => (
             <button key={mode} className={`btn ${editorMode === mode ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setEditorMode(mode)}>
-              <Icon name={icon} /> {label}
+              <Icon name={icon} /> {t.settings.editorModes[mode]}
             </button>
           ))}
         </div>
@@ -110,11 +122,13 @@ export function SettingsPage() {
 
       {signedInAs ? (
         <section className="card mt-4 p-5">
-          <h2 className="font-display text-lg font-bold">Sync between devices</h2>
+          <h2 className="font-display text-lg font-bold">{t.settings.syncTitle}</h2>
           <p className="mt-1 text-sm text-muted">
-            You are signed in as <b className="text-fg">{signedInAs}</b>: your account keeps your progress and settings in sync on every device.{' '}
+            {t.settings.signedInBefore}
+            <b className="text-fg">{signedInAs}</b>
+            {t.settings.signedInAfter}
             <Link to="/account" className="text-accent-fg underline">
-              Open your account
+              {t.settings.openAccount}
             </Link>
           </p>
         </section>
@@ -123,22 +137,21 @@ export function SettingsPage() {
       )}
 
       <section className="card mt-4 p-5">
-        <h2 className="font-display text-lg font-bold">Your progress</h2>
+        <h2 className="font-display text-lg font-bold">{t.settings.progress}</h2>
         <p className="mt-1 text-sm text-muted">
           {current && stats && (
             <>
-              {current.icon} {current.title} ({current.subtitle}): {stats.lessonsCompleted}/{stats.lessonsTotal} lessons completed ·{' '}
-              {stats.tasksSolved}/{stats.tasksTotal} tasks solved.{' '}
+              {current.icon} {current.title} ({current.subtitle}): {t.settings.courseLine(stats.lessonsCompleted, stats.lessonsTotal, stats.tasksSolved, stats.tasksTotal)}
             </>
           )}
           {progressNote}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <button className="btn btn-primary" onClick={exportProgress}>
-            <Icon name="download" /> Export progress (JSON)
+            <Icon name="download" /> {t.settings.export}
           </button>
           <button className="btn btn-secondary" onClick={() => fileRef.current?.click()}>
-            <Icon name="upload" /> Import progress
+            <Icon name="upload" /> {t.settings.import}
           </button>
           <input
             ref={fileRef}
@@ -156,18 +169,18 @@ export function SettingsPage() {
             className="btn btn-ghost text-bad"
             onClick={() => {
               const synced = isSyncConnected() || isSignedIn();
-              const warning = synced ? ' Sync is on, so it will be deleted from your saved copy and your other devices too.' : '';
-              if (confirm(`Delete ALL progress, drafts and hints? This cannot be undone (export first if unsure).${warning}`)) {
+              const warning = synced ? t.settings.resetSynced : '';
+              if (confirm(t.settings.resetConfirm + warning)) {
                 reset();
                 if (synced) {
                   void syncNow('replace');
                   void accountSyncNow('replace');
                 }
-                setMessage({ tone: 'ok', text: 'Progress reset.' });
+                setMessage({ tone: 'ok', text: t.settings.resetDone });
               }
             }}
           >
-            Reset all progress
+            {t.settings.reset}
           </button>
         </div>
         {message && (
@@ -178,11 +191,8 @@ export function SettingsPage() {
       </section>
 
       <section className="card mt-4 p-5">
-        <h2 className="font-display text-lg font-bold">Content status</h2>
-        <p className="mt-1 text-sm text-muted">
-          {catalog.courses.length} courses, {availableModules} modules ready, {catalog.lessonsById.size} lessons, {catalog.tasksById.size} task files (including similar
-          tasks).
-        </p>
+        <h2 className="font-display text-lg font-bold">{t.settings.contentStatus}</h2>
+        <p className="mt-1 text-sm text-muted">{t.settings.contentLine(catalog.courses.length, availableModules, catalog.lessonsById.size, catalog.tasksById.size)}</p>
         {catalog.errors.length > 0 ? (
           <ul className="mt-3 list-disc space-y-1 pl-5 font-mono text-xs text-bad">
             {catalog.errors.map((e) => (
@@ -190,7 +200,7 @@ export function SettingsPage() {
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-ok">✓ All content files are valid.</p>
+          <p className="mt-2 text-sm text-ok">{t.settings.contentValid}</p>
         )}
       </section>
     </div>

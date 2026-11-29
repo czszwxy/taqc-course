@@ -6,14 +6,10 @@ import { Callout } from '../../components/ui';
 import { Collapsible, ExplanationPanel, HintsPanel, NextActions } from './shared';
 import { checkChallenge, displaySource, prepareSnippet, previewDocument, runSelector, type ChallengeResult } from './selectors';
 import type { TaskViewProps } from './types';
+import { useT, type Dict } from '../../i18n';
 
 /** Reference selectors can be revealed after this many failed checks (or earlier with a confirmation). */
 const REVEAL_AFTER_FAILS = 2;
-
-const SYNTAX_LABEL: Record<SelectorTask['syntax'], { name: string; placeholder: string }> = {
-  css: { name: 'CSS selector', placeholder: 'e.g. .product-card h3' },
-  xpath: { name: 'XPath', placeholder: 'e.g. //div[@class="product-card"]//h3' },
-};
 
 const RESULT_TONE: Record<ChallengeResult['status'], string> = {
   correct: 'border-ok/60 bg-ok-soft',
@@ -22,10 +18,10 @@ const RESULT_TONE: Record<ChallengeResult['status'], string> = {
   rule: 'border-warn/60 bg-warn-soft',
 };
 
-function matchesLabel(value: string, count: number | null): string {
+function matchesLabel(value: string, count: number | null, t: Dict): string {
   if (value.trim() === '') return '—';
-  if (count === null) return 'invalid';
-  return `${count} ${count === 1 ? 'match' : 'matches'}`;
+  if (count === null) return t.selector.invalid;
+  return t.selector.matches(count);
 }
 
 export function SelectorTaskView({ ct, header, onSimilar, next }: TaskViewProps) {
@@ -45,12 +41,13 @@ export function SelectorTaskView({ ct, header, onSimilar, next }: TaskViewProps)
   const [active, setActive] = useState(task.challenges[0]?.id ?? '');
   const [results, setResults] = useState<Record<string, ChallengeResult> | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const t = useT();
 
   const liveCount = (id: string): number | null => {
-    const run = runSelector(doc, task.syntax, values[id] ?? '');
+    const run = runSelector(doc, task.syntax, values[id] ?? '', t.selector.check_);
     return run.ok ? run.elements.length : null;
   };
-  const activeRun = runSelector(doc, task.syntax, values[active] ?? '');
+  const activeRun = runSelector(doc, task.syntax, values[active] ?? '', t.selector.check_);
   const preview = previewDocument(doc, activeRun.ok ? activeRun.elements : []);
 
   const correctCount = results ? task.challenges.filter((c) => results[c.id]?.status === 'correct').length : 0;
@@ -58,7 +55,7 @@ export function SelectorTaskView({ ct, header, onSimilar, next }: TaskViewProps)
   const allFilled = task.challenges.every((c) => (values[c.id] ?? '').trim().length > 0);
 
   const check = (): void => {
-    const next = Object.fromEntries(task.challenges.map((c) => [c.id, checkChallenge(doc, task.syntax, c, expected.get(c.id) ?? [], values[c.id] ?? '')]));
+    const next = Object.fromEntries(task.challenges.map((c) => [c.id, checkChallenge(doc, task.syntax, c, expected.get(c.id) ?? [], values[c.id] ?? '', t.selector.check_)]));
     setResults(next);
     recordAttempt(ct.id, task.challenges.every((c) => next[c.id]?.status === 'correct'));
   };
@@ -69,12 +66,12 @@ export function SelectorTaskView({ ct, header, onSimilar, next }: TaskViewProps)
   };
 
   const reveal = (): void => {
-    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm('Try a couple of times before looking at the answers. Show them anyway?')) return;
+    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm(t.common.revealConfirm)) return;
     markSolutionViewed(ct.id);
     setRevealed(true);
   };
 
-  const label = SYNTAX_LABEL[task.syntax];
+  const label = { name: t.selector.names[task.syntax], placeholder: t.selector.placeholders[task.syntax] };
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-7 lg:px-8">
@@ -90,10 +87,10 @@ export function SelectorTaskView({ ct, header, onSimilar, next }: TaskViewProps)
         </div>
         <div className="min-w-0">
           <div className="mb-1.5 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-faint">
-            <span>Rendered page</span>
-            <span className="normal-case tracking-normal text-muted">highlighted: matches of the active {label.name}</span>
+            <span>{t.selector.rendered}</span>
+            <span className="normal-case tracking-normal text-muted">{t.selector.highlighted(label.name)}</span>
           </div>
-          <iframe title="Rendered HTML snippet" sandbox="" srcDoc={preview} className="h-96 w-full rounded-xl border border-line bg-white" />
+          <iframe title={t.selector.frameTitle} sandbox="" srcDoc={preview} className="h-96 w-full rounded-xl border border-line bg-white" />
         </div>
       </div>
 
@@ -113,7 +110,7 @@ export function SelectorTaskView({ ct, header, onSimilar, next }: TaskViewProps)
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <input
                       className="input min-w-0 flex-1 font-mono text-sm"
-                      aria-label={`${label.name} for task ${i + 1}`}
+                      aria-label={t.selector.fieldLabel(label.name, i + 1)}
                       placeholder={label.placeholder}
                       spellCheck={false}
                       autoCapitalize="off"
@@ -123,12 +120,12 @@ export function SelectorTaskView({ ct, header, onSimilar, next }: TaskViewProps)
                       onChange={(e) => setValue(c.id, e.target.value)}
                       disabled={passed}
                     />
-                    <span className="chip">{matchesLabel(values[c.id] ?? '', liveCount(c.id))}</span>
+                    <span className="chip">{matchesLabel(values[c.id] ?? '', liveCount(c.id), t)}</span>
                   </div>
                   {result && <p className="mt-2 text-sm">{result.message}</p>}
                   {revealed && (
                     <div className="mt-2 text-sm">
-                      <span className="text-muted">Reference: </span>
+                      <span className="text-muted">{t.selector.reference}</span>
                       <code className="font-mono text-ok">{c.model}</code>
                       {c.explain && (
                         <Markdown compact className="mt-1 text-muted [&_p]:my-0">
@@ -147,14 +144,14 @@ export function SelectorTaskView({ ct, header, onSimilar, next }: TaskViewProps)
       <div className="mt-5 space-y-3">
         {!passed && (
           <button className="btn btn-primary" onClick={check} disabled={!allFilled}>
-            Check selectors
+            {t.selector.check}
           </button>
         )}
         {results && (
-          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? 'All selectors are correct! 🎉' : `${correctCount} of ${task.challenges.length} selectors are correct`}>
+          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? t.selector.allCorrect : t.selector.someCorrect(correctCount, task.challenges.length)}>
             {passed
-              ? 'Every selector matches exactly the target elements.'
-              : 'Fix the red (or yellow) ones. Click into a field to see its matches highlighted in the rendered page.'}
+              ? t.selector.correctText
+              : t.selector.wrongText}
           </Callout>
         )}
         {results && <NextActions passed={passed} onSimilar={onSimilar} next={next} />}
@@ -162,12 +159,12 @@ export function SelectorTaskView({ ct, header, onSimilar, next }: TaskViewProps)
         <HintsPanel taskId={ct.id} hints={task.hints} />
         {!revealed && (
           <button className="btn btn-ghost btn-sm" onClick={reveal}>
-            👀 Show reference selectors
+            {t.selector.showReference}
           </button>
         )}
         {revealed && (
-          <Collapsible title="ℹ️ About reference selectors">
-            <p className="text-sm text-muted">There is usually more than one correct selector. Yours is right if it matches exactly the same elements.</p>
+          <Collapsible title={t.selector.aboutReference}>
+            <p className="text-sm text-muted">{t.selector.aboutText}</p>
           </Collapsible>
         )}
       </div>

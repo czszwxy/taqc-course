@@ -6,7 +6,8 @@ import { ProgressBar, TrackTab, trackClass } from '../components/ui';
 import { formatModuleNumber } from '../lib/format';
 import { trackIndexOf } from '../app/tracks';
 import { learnPathParts, useCourseForModule } from '../app/currentCourse';
-import { HereLabel, LINE, LINE_UNBUILT, Rail, STATE_LABEL, StationMarker, lessonState, linePosition } from '../app/RouteMap';
+import { HereLabel, LINE, LINE_UNBUILT, Rail, StationMarker, lessonState, linePosition } from '../app/RouteMap';
+import { useT } from '../i18n';
 import { NotFound } from './NotFound';
 
 type ProgressInput = Parameters<typeof moduleStats>[1];
@@ -21,11 +22,8 @@ function hereLessonId(m: CourseModule, data: ProgressInput, lastPath: string | u
 }
 
 function TaskCount({ stats }: { stats: { solved: number; required: number } }) {
-  return (
-    <div>
-      {stats.solved}/{stats.required} tasks
-    </div>
-  );
+  const t = useT();
+  return <div>{t.module.tasks(stats.solved, stats.required)}</div>;
 }
 
 export function ModulePage() {
@@ -34,6 +32,7 @@ export function ModulePage() {
   const theoryRead = useProgress((s) => s.theoryRead);
   const last = useProgress((s) => s.last);
   const course = useCourseForModule(moduleSlug);
+  const t = useT();
   const m = moduleSlug ? course?.modulesBySlug.get(moduleSlug) : undefined;
   if (!course || !m) return <NotFound />;
   const data = { tasks, theoryRead };
@@ -44,11 +43,11 @@ export function ModulePage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 lg:px-8">
       <Link to={coursePath(course)} className="text-xs font-bold text-muted hover:text-fg">
-        ← {course.icon} {course.title} map
+        ← {course.icon} {t.common.mapOf(course.title)}
       </Link>
       <div className="mt-4">
         <TrackTab index={trackIndex}>
-          {m.trackTitle} · Module {formatModuleNumber(m.number)}
+          {m.trackTitle} · {t.common.module(formatModuleNumber(m.number))}
         </TrackTab>
       </div>
       <section className="page rounded-tl-none px-6 py-6 lg:px-8">
@@ -58,15 +57,13 @@ export function ModulePage() {
         {m.available && (
           <div className="mt-4 flex max-w-md items-center gap-3 text-sm text-muted">
             <ProgressBar percent={ms.percent} tone={ms.percent === FULL_PERCENT ? 'ok' : 'accent'} />
-            <span className="shrink-0 tabular-nums">
-              {ms.completed}/{ms.total} lessons
-            </span>
+            <span className="shrink-0 tabular-nums">{t.module.lessonsDone(ms.completed, ms.total)}</span>
           </div>
         )}
 
         {m.goals.length > 0 && (
           <div className="mt-6 rounded-lg border border-line bg-sunken p-5">
-            <h2 className="font-hand text-[1.5rem] font-bold leading-none text-pen">After this module you will be able to</h2>
+            <h2 className="font-hand text-[1.5rem] font-bold leading-none text-pen">{t.module.goals}</h2>
             <ul className="mt-3 space-y-1.5 text-[15px]">
               {m.goals.map((g) => (
                 <li key={g} className="flex gap-2">
@@ -80,14 +77,14 @@ export function ModulePage() {
       </section>
 
       <h2 className="mt-9 font-display text-xl font-bold">
-        <span className="marker">Lessons</span>
+        <span className="marker">{t.module.lessons}</span>
       </h2>
       {/* The same line as on the course map: this module's stretch of it, one stop per lesson. */}
-      <ol className={`page mt-3 px-2 py-2 sm:px-4 ${trackClass(trackIndex)}`} aria-label="Lessons in this module">
+      <ol className={`page mt-3 px-2 py-2 sm:px-4 ${trackClass(trackIndex)}`} aria-label={t.module.lessonsNav}>
         {m.planned.map((p, i) => {
           const state = lessonState(p, data, here);
           // Spoken from progress alone: "you are here" is visible text, the lesson's own state still needs saying.
-          const spoken = STATE_LABEL[lessonState(p, data, undefined)];
+          const spoken = t.routeMap.state[lessonState(p, data, undefined)];
           return (
             <li key={p.number} className="flex">
               <Rail line={`${linePosition(i, m.planned.length)} ${p.lesson ? LINE : LINE_UNBUILT}`}>
@@ -105,7 +102,7 @@ export function ModulePage() {
                     <div className="mt-0.5 text-sm text-muted">{p.lesson.summary}</div>
                   </div>
                   <div className="hidden shrink-0 pt-1 text-right text-xs text-muted sm:block">
-                    <div>{p.lesson.minutes} min</div>
+                    <div>{t.common.minutes(p.lesson.minutes)}</div>
                     <TaskCount stats={lessonStats(p.lesson, data)} />
                   </div>
                 </Link>
@@ -113,7 +110,7 @@ export function ModulePage() {
                 <div className="my-0.5 flex min-w-0 flex-1 items-start gap-3 px-3 py-3 text-faint">
                   <span className="w-7 shrink-0 font-display text-lg font-bold tabular-nums">{p.number}</span>
                   <span className="min-w-0 flex-1 font-bold leading-7">{p.title}</span>
-                  <span className="shrink-0 pt-1 text-xs">coming soon</span>
+                  <span className="shrink-0 pt-1 text-xs">{t.common.comingSoon}</span>
                 </div>
               )}
             </li>

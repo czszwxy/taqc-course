@@ -22,6 +22,7 @@ import {
   type StickerTone,
 } from './stats';
 import { GOAL_CHOICES, readSeen, useDailyGoal, writeSeen } from './goal';
+import { useT, type Dict } from '../../i18n';
 
 type ProgressInput = Parameters<typeof lessonStats>[1];
 
@@ -42,7 +43,6 @@ const AFTERNOON_FROM = 12;
 const EVENING_FROM = 18;
 const NIGHT_FROM = 23;
 const MORNING_FROM = 5;
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 /** Stickers lie a little crooked, like real ones; each keeps its own tilt. */
 const TILTS = ['-8deg', '6deg', '-3deg', '4deg', '-6deg', '7deg', '-4deg', '3deg', '-7deg', '5deg', '-2deg', '6deg'];
 const STICKER_ICON_SIZE = 18;
@@ -67,34 +67,30 @@ const MINI_STOP: Record<StationState, string> = {
   soon: 'h-3 w-3 border-2 border-dashed border-line bg-surface',
 };
 
-function greeting(hour: number): string {
-  if (hour >= NIGHT_FROM || hour < MORNING_FROM) return 'Late study session';
-  if (hour >= EVENING_FROM) return 'Good evening';
-  if (hour >= AFTERNOON_FROM) return 'Good afternoon';
-  return 'Good morning';
+function greeting(hour: number, t: Dict): string {
+  if (hour >= NIGHT_FROM || hour < MORNING_FROM) return t.workdesk.greeting.late;
+  if (hour >= EVENING_FROM) return t.workdesk.greeting.evening;
+  if (hour >= AFTERNOON_FROM) return t.workdesk.greeting.afternoon;
+  return t.workdesk.greeting.morning;
 }
 
-function daysWord(n: number): string {
-  return n === 1 ? 'day' : 'days';
+function streakNote(streak: number, solvedToday: number, t: Dict): string {
+  if (streak === 0) return t.workdesk.startStreak;
+  if (solvedToday > 0) return t.workdesk.streakKept(streak);
+  return t.workdesk.streakAlive(streak);
 }
 
-function streakNote(streak: number, solvedToday: number): string {
-  if (streak === 0) return 'start a streak today!';
-  if (solvedToday > 0) return `${streak} ${daysWord(streak)} in a row — keep going!`;
-  return `${streak} ${daysWord(streak)} in a row — today keeps it alive`;
+function streakLine(streak: number, solvedToday: number, t: Dict): string {
+  if (solvedToday > 0) return t.workdesk.seeYou(streak);
+  if (streak > 0) return t.workdesk.makeIt(streak + 1);
+  return t.workdesk.solveToStart;
 }
 
-function streakLine(streak: number, solvedToday: number): string {
-  if (solvedToday > 0) return `${streak} ${daysWord(streak)} in a row. See you tomorrow.`;
-  if (streak > 0) return `Solve a task today to make it ${streak + 1}.`;
-  return 'Solve a task today to start a streak.';
-}
-
-function goalNote(done: number, goal: number): string {
+function goalNote(done: number, goal: number, t: Dict): string {
   const left = goal - done;
-  if (left <= 0) return 'goal done!';
-  if (left === 1) return 'one more!';
-  return `${left} more to go`;
+  if (left <= 0) return t.workdesk.goalDone;
+  if (left === 1) return t.workdesk.oneMore;
+  return t.workdesk.moreToGo(left);
 }
 
 function dayCellClass(cell: { done: boolean; today: boolean; future: boolean }): string {
@@ -143,6 +139,7 @@ export function Workdesk({ course }: { course: Course }) {
   const [seen] = useState(readSeen);
   const ringRef = useRef<SVGCircleElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const t = useT();
 
   const data = { tasks, theoryRead };
   const now = new Date();
@@ -152,7 +149,7 @@ export function Workdesk({ course }: { course: Course }) {
   const solvedToday = perDay.get(today) ?? 0;
   const streak = currentStreak(days, today);
   const stats = courseStats(course, data);
-  const solvedEntries = Object.entries(tasks).filter(([, t]) => t.status === 'solved');
+  const solvedEntries = Object.entries(tasks).filter(([, p]) => p.status === 'solved');
   const facts: DeskFacts = {
     solvedCount: solvedEntries.length,
     solvedTypes: new Set(solvedEntries.map(([id]) => tasksById.get(id)?.task.type ?? '')),
@@ -202,21 +199,21 @@ export function Workdesk({ course }: { course: Course }) {
   return (
     <div>
       <div className="rise mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1" style={{ '--i': 0 } as CSSProperties}>
-        <h1 className="font-display text-[1.9rem] font-bold leading-tight">{greeting(now.getHours())}</h1>
-        <span className="hand text-[1.5rem]">{streakNote(streak, solvedToday)}</span>
+        <h1 className="font-display text-[1.9rem] font-bold leading-tight">{greeting(now.getHours(), t)}</h1>
+        <span className="hand text-[1.5rem]">{streakNote(streak, solvedToday, t)}</span>
       </div>
 
       <div className="workdesk-grid">
         {target && <ContinueCard course={course} data={data} lesson={target.lesson} module={target.module} lastPath={last?.path} />}
 
-        <Card area="goal" order={2} label="Today's goal" className="text-center">
-          <div className="text-left text-xs font-bold text-muted">Today&apos;s goal</div>
+        <Card area="goal" order={2} label={t.workdesk.goal} className="text-center">
+          <div className="text-left text-xs font-bold text-muted">{t.workdesk.goal}</div>
           <svg
             width={RING_SIZE}
             height={RING_SIZE}
             viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
             role="img"
-            aria-label={`${done} of ${goal} tasks solved today`}
+            aria-label={t.workdesk.ring(done, goal)}
             className={`mx-auto mt-1 ${goalJustReached ? 'goal-pop' : ''}`}
           >
             <circle cx={RING_CENTER} cy={RING_CENTER} r={RING_RADIUS} fill="none" strokeWidth={RING_STROKE} className="stroke-hover" />
@@ -237,8 +234,8 @@ export function Workdesk({ course }: { course: Course }) {
               {done} / {goal}
             </text>
           </svg>
-          <div className="text-xs text-muted">tasks solved</div>
-          <div className="mt-2 flex justify-center gap-1.5" role="group" aria-label="Daily goal">
+          <div className="text-xs text-muted">{t.workdesk.tasksSolved}</div>
+          <div className="mt-2 flex justify-center gap-1.5" role="group" aria-label={t.workdesk.dailyGoal}>
             {GOAL_CHOICES.map((g) => (
               <button
                 key={g}
@@ -250,15 +247,15 @@ export function Workdesk({ course }: { course: Course }) {
               </button>
             ))}
           </div>
-          <div className="hand mt-1 text-[1.3rem]">{goalNote(solvedToday, goal)}</div>
+          <div className="hand mt-1 text-[1.3rem]">{goalNote(solvedToday, goal, t)}</div>
         </Card>
 
-        <Card area="streak" order={3} label="Day streak">
+        <Card area="streak" order={3} label={t.workdesk.streak}>
           <div className="text-xs font-bold text-muted">
-            Day streak · best {facts.bestStreak} {daysWord(facts.bestStreak)}
+            {t.workdesk.streakBest(facts.bestStreak)}
           </div>
           <div className="mt-3 grid w-max grid-cols-7 gap-x-2.5 gap-y-1.5 text-center text-xs text-faint" aria-hidden="true">
-            {WEEKDAYS.map((d, i) => (
+            {t.workdesk.weekdays.map((d, i) => (
               <span key={i}>{d}</span>
             ))}
             {grid.map((c) => (
@@ -280,12 +277,12 @@ export function Workdesk({ course }: { course: Course }) {
               </span>
             ))}
           </div>
-          <p className="mt-3 text-sm text-muted">{streakLine(streak, solvedToday)}</p>
+          <p className="mt-3 text-sm text-muted">{streakLine(streak, solvedToday, t)}</p>
         </Card>
 
-        <Card area="stickers" order={4} label="Sticker book">
+        <Card area="stickers" order={4} label={t.workdesk.stickers}>
           <div className="text-xs font-bold text-muted">
-            Sticker book · {earned.length} of {STICKERS.length}
+            {t.workdesk.stickersOf(earned.length, STICKERS.length)}
           </div>
           <ul className="mt-3 flex flex-wrap gap-2">
             {STICKERS.map((s, i) => {
@@ -293,24 +290,24 @@ export function Workdesk({ course }: { course: Course }) {
               return (
                 <li
                   key={s.id}
-                  title={s.title}
+                  title={t.stickers[s.id]}
                   style={{ '--rot': has ? (TILTS[i] ?? '0deg') : '0deg' } as CSSProperties}
                   className={`sticker grid h-10 w-10 place-items-center rounded-full border-[1.5px] ${has ? STICKER_TONE[s.tone] : 'border-dashed border-line text-faint opacity-60'} ${landed.has(s.id) ? 'sticker-land' : ''}`}
                 >
-                  <span className="sr-only">{`${s.title}${has ? '' : ' (not yet)'}`}</span>
+                  <span className="sr-only">{`${t.stickers[s.id]}${has ? '' : t.workdesk.notYet}`}</span>
                   <Icon name={s.icon} size={STICKER_ICON_SIZE} />
                 </li>
               );
             })}
           </ul>
-          {nextSticker && <p className="mt-3 text-sm text-muted">Next: “{nextSticker.title}”</p>}
+          {nextSticker && <p className="mt-3 text-sm text-muted">{t.workdesk.nextSticker(t.stickers[nextSticker.id])}</p>}
         </Card>
 
-        <Card area="rank" order={5} label="Rank">
-          <div className="text-xs font-bold text-muted">Rank · {course.title}</div>
+        <Card area="rank" order={5} label={t.workdesk.rank}>
+          <div className="text-xs font-bold text-muted">{t.workdesk.rankOf(course.title)}</div>
           <div className="mt-1 text-sm font-bold">
-            {rank.title}
-            {rank.next && <span className="font-normal text-muted"> → {rank.next}</span>}
+            {t.ranks[rank.title]}
+            {rank.next && <span className="font-normal text-muted"> → {t.ranks[rank.next]}</span>}
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full border border-line bg-sunken">
             <div ref={barRef} className="h-full origin-left bg-accent" style={{ transform: `scaleX(${rank.progress})` }} />
@@ -323,15 +320,16 @@ export function Workdesk({ course }: { course: Course }) {
 
 function ContinueCard({ course, data, lesson, module: m, lastPath }: { course: Course; data: ProgressInput; lesson: CourseLesson; module: CourseModule; lastPath: string | undefined }) {
   const s = lessonStats(lesson, data);
+  const t = useT();
   const number = m.planned.find((p) => p.lesson?.id === lesson.id)?.number ?? 1;
   // Back to the exact page (a task) when the last visit was inside this lesson.
   const resumeTo = lastPath && learnPathParts(lastPath).lessonSlug && lastPath.startsWith(lessonPath(lesson)) ? lastPath : lessonPath(lesson);
   return (
-    <Card area="continue" order={1} label="Continue where you stopped" className={`border-l-4 border-l-track ${trackClass(trackIndexOf(course, m.slug))}`}>
-      <div className="text-xs font-bold text-muted">Continue where you stopped</div>
+    <Card area="continue" order={1} label={t.workdesk.continueTitle} className={`border-l-4 border-l-track ${trackClass(trackIndexOf(course, m.slug))}`}>
+      <div className="text-xs font-bold text-muted">{t.workdesk.continueTitle}</div>
       <div className="mt-1 font-display text-xl font-bold leading-snug">{lesson.title}</div>
       <div className="mt-0.5 text-xs text-muted">
-        {course.title} · {course.subtitle} — module {formatModuleNumber(m.number)}, lesson {number} of {m.planned.length}
+        {t.workdesk.continueLine(course.title, course.subtitle, formatModuleNumber(m.number), number, m.planned.length)}
       </div>
       <div className="relative my-4 flex items-center justify-between" aria-hidden="true">
         <span className="absolute inset-x-1 top-1/2 h-1 -translate-y-1/2 rounded-full bg-track/30" />
@@ -341,9 +339,9 @@ function ContinueCard({ course, data, lesson, module: m, lastPath }: { course: C
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Link to={resumeTo} className="btn btn-primary">
-          Continue lesson →
+          {t.workdesk.continueLesson}
         </Link>
-        <span className="text-xs text-muted">about {minutesLeft(lesson.minutes, s.percent)} min left</span>
+        <span className="text-xs text-muted">{t.workdesk.minutesLeft(minutesLeft(lesson.minutes, s.percent))}</span>
       </div>
     </Card>
   );

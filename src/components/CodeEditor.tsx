@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
 import { useSettings } from '../features/progress/store';
 import { Icon } from './icons';
+import { useT } from '../i18n';
 
 const MonacoCodeEditor = lazy(() => import('./MonacoCodeEditor'));
 
@@ -54,7 +55,8 @@ export function useSimpleEditor(): boolean {
 export function EditorModeToggle(): ReactElement {
   const simple = useSimpleEditor();
   const setEditorMode = useSettings((s) => s.setEditorMode);
-  const title = simple ? 'Switch to the full editor (VS Code style, best with a keyboard)' : 'Switch to the simple editor (best on a phone)';
+  const t = useT();
+  const title = simple ? t.editor.toFull : t.editor.toSimple;
   return (
     <button className="btn btn-ghost btn-sm" onClick={() => setEditorMode(simple ? 'full' : 'simple')} title={title} aria-label={title}>
       <Icon name={simple ? 'desktop' : 'phone'} />
@@ -66,6 +68,7 @@ export function CodeEditor(props: CodeEditorProps): ReactElement {
   const simple = useSimpleEditor();
   // The latest text survives a switch between the two editors.
   const latest = useRef(props.initialValue);
+  const t = useT();
   const onChange = (value: string): void => {
     latest.current = value;
     props.onChange(value);
@@ -73,7 +76,7 @@ export function CodeEditor(props: CodeEditorProps): ReactElement {
   const shared = { ...props, initialValue: latest.current, onChange };
   if (simple) return <SimpleCodeEditor key="simple" {...shared} />;
   return (
-    <Suspense fallback={<div className="p-4 text-sm text-muted">Loading editor…</div>}>
+    <Suspense fallback={<div className="p-4 text-sm text-muted">{t.editor.loading}</div>}>
       <MonacoCodeEditor key="full" {...shared} />
     </Suspense>
   );
@@ -152,6 +155,7 @@ function deleteRange(area: HTMLTextAreaElement, from: number, to: number): void 
 
 function SimpleCodeEditor({ language, initialValue, tabSize, onChange, onSubmit, onReady }: CodeEditorProps): ReactElement {
   const [value, setValue] = useState(initialValue);
+  const t = useT();
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLPreElement>(null);
 
@@ -216,11 +220,11 @@ function SimpleCodeEditor({ language, initialValue, tabSize, onChange, onSubmit,
 
   return (
     <div className="flex h-full flex-col bg-[#fffdf7] dark:bg-[#0b1628]">
-      <div className="scroll-thin flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-surface px-2 py-1.5" aria-label="Extra keys">
-        <button type="button" className="btn btn-ghost btn-sm shrink-0 font-mono" onMouseDown={keepFocus} onClick={() => insert(' '.repeat(tabSize))} title="Indent">
+      <div className="scroll-thin flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-surface px-2 py-1.5" aria-label={t.editor.extraKeys}>
+        <button type="button" className="btn btn-ghost btn-sm shrink-0 font-mono" onMouseDown={keepFocus} onClick={() => insert(' '.repeat(tabSize))} title={t.editor.indent}>
           ⇥ Tab
         </button>
-        <button type="button" className="btn btn-ghost btn-sm shrink-0 font-mono" onMouseDown={keepFocus} onClick={outdent} title="Remove one indentation level">
+        <button type="button" className="btn btn-ghost btn-sm shrink-0 font-mono" onMouseDown={keepFocus} onClick={outdent} title={t.editor.outdent}>
           ⇤
         </button>
         {EXTRA_KEYS[language].map((key) => (
@@ -245,7 +249,7 @@ function SimpleCodeEditor({ language, initialValue, tabSize, onChange, onSubmit,
           onScroll={(e) => {
             if (gutterRef.current) gutterRef.current.scrollTop = e.currentTarget.scrollTop;
           }}
-          aria-label="Code editor"
+          aria-label={t.editor.label}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"

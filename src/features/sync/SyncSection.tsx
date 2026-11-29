@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { Callout } from '../../components/ui';
+import { useT, type Dict } from '../../i18n';
 import { connectSync, disconnectSync, syncNow, useSync } from './sync';
 
 /** Settings section: connect this device to the progress gist, see the sync status, sync now or disconnect. */
@@ -9,16 +10,17 @@ const NEW_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&descri
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 
-export function ago(iso: string | undefined): string {
-  if (!iso) return 'not yet';
+export function ago(iso: string | undefined, t: Dict): string {
+  if (!iso) return t.sync.notYet;
   const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / MS_PER_MINUTE);
-  if (minutes < 1) return 'just now';
-  if (minutes < MINUTES_PER_HOUR) return `${minutes} min ago`;
-  return new Date(iso).toLocaleString();
+  if (minutes < 1) return t.sync.justNow;
+  if (minutes < MINUTES_PER_HOUR) return t.sync.minutesAgo(minutes);
+  return new Date(iso).toLocaleString(t.locale);
 }
 
 export function SyncSection(): ReactElement {
   const { token, login, lastSyncedAt, status, error } = useSync();
+  const t = useT();
   const [input, setInput] = useState('');
   const connected = Boolean(token);
   const busy = status === 'syncing';
@@ -31,21 +33,20 @@ export function SyncSection(): ReactElement {
   };
 
   const disconnect = (): void => {
-    if (confirm('Stop syncing on this device? Your progress here and the copy on GitHub both stay.')) disconnectSync();
+    if (confirm(t.sync.disconnectConfirm)) disconnectSync();
   };
 
   return (
     <section className="card mt-4 p-5">
-      <h2 className="font-display text-lg font-bold">Sync between devices</h2>
+      <h2 className="font-display text-lg font-bold">{t.sync.title}</h2>
       {connected ? (
         <>
           <p className="mt-1 text-sm text-muted">
-            ☁️ Connected to GitHub as <b className="text-fg">@{login}</b>. Progress syncs by itself: a few seconds after a change, when you open the course and
-            when you leave it. A task solved on any device stays solved.
+            {t.sync.connectedBefore}
+            <b className="text-fg">@{login}</b>
+            {t.sync.connectedAfter}
           </p>
-          <p className="mt-2 text-sm">
-            {busy ? '⏳ Syncing…' : `Last sync: ${ago(lastSyncedAt)}`}
-          </p>
+          <p className="mt-2 text-sm">{busy ? t.sync.syncing : t.sync.lastSync(ago(lastSyncedAt, t))}</p>
           {status === 'error' && error && (
             <div className="mt-3">
               <Callout tone="bad">{error}</Callout>
@@ -53,31 +54,34 @@ export function SyncSection(): ReactElement {
           )}
           <div className="mt-3 flex flex-wrap gap-2">
             <button className="btn btn-primary" onClick={() => void syncNow()} disabled={busy}>
-              ↻ Sync now
+              {t.sync.syncNow}
             </button>
             <button className="btn btn-ghost" onClick={disconnect}>
-              Disconnect this device
+              {t.sync.disconnect}
             </button>
           </div>
         </>
       ) : (
         <>
-          <p className="mt-1 text-sm text-muted">
-            Keep the same progress on your computer and your phone. It is stored in a secret gist (a private note) in your GitHub account. Do this once on each
-            device:
-          </p>
+          <p className="mt-1 text-sm text-muted">{t.sync.intro}</p>
           <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm">
             <li>
-              Open{' '}
+              {t.sync.step1Open}
               <a className="text-accent-fg underline" href={NEW_TOKEN_URL} target="_blank" rel="noopener noreferrer">
-                Create a GitHub token
-              </a>{' '}
-              (sign in to GitHub if asked). Only the <b>gist</b> box is ticked — keep it that way. Choose an expiration (for example 1 year).
+                {t.sync.step1Link}
+              </a>
+              {t.sync.step1Middle}
+              <b>gist</b>
+              {t.sync.step1After}
             </li>
             <li>
-              Press <b>Generate token</b> and copy it (it starts with <code>ghp_</code>). GitHub shows it only once — you can use the same token on both devices.
+              {t.sync.step2Press}
+              <b>Generate token</b>
+              {t.sync.step2Middle}
+              <code>ghp_</code>
+              {t.sync.step2After}
             </li>
-            <li>Paste it below and press Connect.</li>
+            <li>{t.sync.step3}</li>
           </ol>
           <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => void connect(e)}>
             <input
@@ -88,10 +92,10 @@ export function SyncSection(): ReactElement {
               onChange={(e) => setInput(e.target.value)}
               autoComplete="off"
               spellCheck={false}
-              aria-label="GitHub token"
+              aria-label={t.sync.tokenLabel}
             />
             <button className="btn btn-primary" type="submit" disabled={busy || !input.trim()}>
-              {busy ? 'Connecting…' : 'Connect'}
+              {busy ? t.sync.connecting : t.sync.connect}
             </button>
           </form>
           {status === 'error' && error && (
@@ -99,10 +103,7 @@ export function SyncSection(): ReactElement {
               <Callout tone="bad">{error}</Callout>
             </div>
           )}
-          <p className="mt-3 text-xs text-faint">
-            The token is saved only in this browser and is not part of exported progress files. It can only read and write your gists; you can delete it on
-            GitHub any time (Settings → Developer settings → Personal access tokens).
-          </p>
+          <p className="mt-3 text-xs text-faint">{t.sync.tokenNote}</p>
         </>
       )}
     </section>

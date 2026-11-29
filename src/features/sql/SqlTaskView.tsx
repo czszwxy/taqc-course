@@ -9,6 +9,7 @@ import { Collapsible, ExplanationPanel, HintsPanel, NextActions } from '../tasks
 import type { TaskViewProps } from '../tasks/types';
 import { checkSqlChallenge, describeDatabase, openDatabase, runOnFreshDb, runPreview, type PreviewRun, type QueryResult, type RunOutcome, type SqlCheck, type TableInfo } from './engine';
 import { loadSqlJs } from './load';
+import { useT } from '../../i18n';
 
 /** Reference queries can be revealed after this many failed checks (or earlier with a confirmation). */
 const REVEAL_AFTER_FAILS = 2;
@@ -31,9 +32,6 @@ function databaseNames(task: SqlTask): string[] {
   return Array.isArray(task.database) ? task.database : [task.database];
 }
 
-function rowsLabel(n: number): string {
-  return `${n} ${n === 1 ? 'row' : 'rows'}`;
-}
 
 function Cell({ value }: { value: unknown }) {
   if (value === null) return <span className="italic text-faint">NULL</span>;
@@ -41,7 +39,8 @@ function Cell({ value }: { value: unknown }) {
 }
 
 function ResultTable({ result }: { result: QueryResult | null }) {
-  if (!result || result.rows.length === 0) return <p className="mt-2 text-sm text-muted">No rows returned (0 rows).</p>;
+  const t = useT();
+  if (!result || result.rows.length === 0) return <p className="mt-2 text-sm text-muted">{t.sql.noRows}</p>;
   const shown = result.rows.slice(0, MAX_SHOWN_ROWS);
   const hidden = result.rows.length - shown.length;
   return (
@@ -69,24 +68,28 @@ function ResultTable({ result }: { result: QueryResult | null }) {
         </tbody>
       </table>
       <div className="border-t border-line bg-sunken px-2.5 py-1 text-xs text-muted">
-        {rowsLabel(result.rows.length)}
-        {hidden > 0 && ` — showing the first ${MAX_SHOWN_ROWS}`}
+        {t.sql.rows(result.rows.length)}
+        {hidden > 0 && t.sql.firstShown(MAX_SHOWN_ROWS)}
       </div>
     </div>
   );
 }
 
 function OutcomeView({ outcome }: { outcome: RunOutcome }) {
-  if (!outcome.ok) return <p className="mt-2 rounded-lg bg-bad-soft px-3 py-2 font-mono text-xs text-bad">SQL error: {outcome.error}</p>;
+  const t = useT();
+  if (!outcome.ok) return <p className="mt-2 rounded-lg bg-bad-soft px-3 py-2 font-mono text-xs text-bad">{t.sql.error(outcome.error)}</p>;
   return <ResultTable result={outcome.result} />;
 }
 
 function PreviewView({ run, challenge }: { run: PreviewRun; challenge: SqlChallenge }) {
+  const t = useT();
   if (!run.outcome.ok || !challenge.verify) return <OutcomeView outcome={run.outcome} />;
   return (
     <div className="mt-2 text-sm">
       <p className="text-muted">
-        Statement executed on a copy of the database. Rows changed: <b className="text-fg">{run.changed}</b>. The check query then shows:
+        {t.sql.executedBefore}
+        <b className="text-fg">{run.changed}</b>
+        {t.sql.executedAfter}
       </p>
       <pre className="mt-1 overflow-auto rounded-lg bg-sunken px-3 py-2 font-mono text-xs">{challenge.verify}</pre>
       {run.verify && <OutcomeView outcome={run.verify} />}
@@ -96,29 +99,30 @@ function PreviewView({ run, challenge }: { run: PreviewRun; challenge: SqlChalle
 
 function SchemaExplorer({ SQL, scripts, tables }: { SQL: SqlJsStatic; scripts: string[]; tables: TableInfo[] }) {
   const [previewTable, setPreviewTable] = useState<string | null>(null);
+  const t = useT();
   const preview = useMemo(
     () => (previewTable ? runOnFreshDb(SQL, scripts, `SELECT * FROM "${previewTable}" LIMIT ${PREVIEW_ROWS}`) : null),
     [SQL, scripts, previewTable],
   );
   return (
-    <Collapsible title={`🗄️ Database: ${tables.length} tables (click to see columns and rows)`}>
+    <Collapsible title={t.sql.database(tables.length)}>
       <div className="grid gap-3 sm:grid-cols-2">
-        {tables.map((t) => (
-          <div key={t.name} className="rounded-lg border border-line p-3">
+        {tables.map((table) => (
+          <div key={table.name} className="rounded-lg border border-line p-3">
             <div className="flex items-center justify-between gap-2">
-              <code className="font-mono text-sm font-semibold">{t.name}</code>
-              <span className="text-xs text-muted">{rowsLabel(t.rowCount)}</span>
+              <code className="font-mono text-sm font-semibold">{table.name}</code>
+              <span className="text-xs text-muted">{t.sql.rows(table.rowCount)}</span>
             </div>
             <ul className="mt-1.5 space-y-0.5 font-mono text-xs">
-              {t.columns.map((c) => (
+              {table.columns.map((c) => (
                 <li key={c.name}>
                   {c.name} <span className="text-faint">{c.type}</span>
                   {c.pk && <span className="ml-1 rounded bg-accent-soft px-1 text-accent">PK</span>}
                 </li>
               ))}
             </ul>
-            <button className="btn btn-ghost btn-sm mt-2" onClick={() => setPreviewTable(previewTable === t.name ? null : t.name)}>
-              {previewTable === t.name ? 'Hide rows' : 'Preview rows'}
+            <button className="btn btn-ghost btn-sm mt-2" onClick={() => setPreviewTable(previewTable === table.name ? null : table.name)}>
+              {previewTable === table.name ? t.sql.hideRows : t.sql.previewRows}
             </button>
           </div>
         ))}
@@ -180,6 +184,7 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
   const [runs, setRuns] = useState<Record<string, PreviewRun>>({});
   const [results, setResults] = useState<Record<string, SqlCheck> | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     const timer = window.setTimeout(() => saveDraft(ct.id, values), DRAFT_SAVE_DELAY_MS);
@@ -197,7 +202,7 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
 
   const check = (): void => {
     if (!SQL) return;
-    const checked = Object.fromEntries(task.challenges.map((c) => [c.id, checkSqlChallenge(SQL, scripts, c, values[c.id] ?? '')]));
+    const checked = Object.fromEntries(task.challenges.map((c) => [c.id, checkSqlChallenge(SQL, scripts, c, values[c.id] ?? '', t.sql)]));
     setResults(checked);
     recordAttempt(
       ct.id,
@@ -206,7 +211,7 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
   };
 
   const reveal = (): void => {
-    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm('Try a couple of times before looking at the answers. Show them anyway?')) return;
+    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm(t.common.revealConfirm)) return;
     markSolutionViewed(ct.id);
     setRevealed(true);
   };
@@ -215,7 +220,7 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
     return (
       <div className="mx-auto max-w-5xl px-5 py-7 lg:px-8">
         {header}
-        <Callout tone="bad" title="Could not start the SQL engine">
+        <Callout tone="bad" title={t.sql.engineFailed}>
           {loadError}
         </Callout>
       </div>
@@ -228,7 +233,7 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
       <Markdown>{task.statement}</Markdown>
 
       <div className="mt-5">
-        {SQL ? <SchemaExplorer SQL={SQL} scripts={scripts} tables={tables} /> : <p className="text-sm text-muted">Loading the SQL engine…</p>}
+        {SQL ? <SchemaExplorer SQL={SQL} scripts={scripts} tables={tables} /> : <p className="text-sm text-muted">{t.sql.loadingEngine}</p>}
       </div>
 
       <ol className="mt-5 space-y-3">
@@ -246,7 +251,7 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
                   </Markdown>
                   <textarea
                     className="input mt-2 min-h-24 w-full resize-y font-mono text-sm"
-                    aria-label={`SQL for task ${i + 1}`}
+                    aria-label={t.sql.fieldLabel(i + 1)}
                     placeholder={c.verify ? 'INSERT … / UPDATE … / DELETE …' : 'SELECT …'}
                     spellCheck={false}
                     autoCapitalize="off"
@@ -263,15 +268,15 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
                   />
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <button className="btn btn-secondary btn-sm" onClick={() => run(c)} disabled={!SQL || !(values[c.id] ?? '').trim()}>
-                      ▶ Run
+                      {t.code.run}
                     </button>
-                    <span className="text-xs text-faint">Ctrl+Enter · every run starts from the original data</span>
+                    <span className="text-xs text-faint">{t.sql.runNote}</span>
                   </div>
                   {preview && <PreviewView run={preview} challenge={c} />}
                   {result && <p className="mt-2 text-sm font-medium">{result.message}</p>}
                   {revealed && (
                     <div className="mt-2 text-sm">
-                      <span className="text-muted">Reference:</span>
+                      <span className="text-muted">{t.sql.reference}</span>
                       <pre className="mt-1 overflow-auto rounded-lg bg-sunken px-3 py-2 font-mono text-xs text-ok">{c.model}</pre>
                       {c.explain && (
                         <Markdown compact className="mt-1 text-muted [&_p]:my-0">
@@ -290,14 +295,14 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
       <div className="mt-5 space-y-3">
         {!passed && (
           <button className="btn btn-primary" onClick={check} disabled={!allFilled || !SQL}>
-            Check queries
+            {t.sql.check}
           </button>
         )}
         {results && (
-          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? 'All queries are correct! 🎉' : `${correctCount} of ${task.challenges.length} queries are correct`}>
+          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? t.sql.allCorrect : t.sql.someCorrect(correctCount, task.challenges.length)}>
             {passed
-              ? 'Every query returns exactly the expected data.'
-              : 'Fix the red (or yellow) ones. Use ▶ Run to see what your query actually returns and compare it with the task.'}
+              ? t.sql.correctText
+              : t.sql.wrongText}
           </Callout>
         )}
         {results && <NextActions passed={passed} onSimilar={onSimilar} next={next} />}
@@ -305,13 +310,13 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
         <HintsPanel taskId={ct.id} hints={task.hints} />
         {!revealed && (
           <button className="btn btn-ghost btn-sm" onClick={reveal}>
-            👀 Show reference queries
+            {t.sql.showReference}
           </button>
         )}
         {revealed && (
-          <Collapsible title="ℹ️ About reference queries">
+          <Collapsible title={t.sql.aboutReference}>
             <p className="text-sm text-muted">
-              A query can be written in many ways. Yours is right if it returns the same rows (or changes the data the same way).
+              {t.sql.aboutText}
             </p>
           </Collapsible>
         )}

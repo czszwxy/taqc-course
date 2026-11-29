@@ -3,6 +3,8 @@
  * with the learner's own token; the progress lives in one secret gist of their account.
  */
 
+import { tr } from '../../i18n';
+
 const API = 'https://api.github.com';
 const API_VERSION = '2022-11-28';
 export const GIST_FILE = 'my-university-progress.json';
@@ -48,18 +50,18 @@ async function request(token: string, path: string, init: RequestInit = {}): Pro
       },
     });
   } catch {
-    throw new SyncError('No connection to GitHub. Progress will sync when you are online again.', 'network');
+    throw new SyncError(tr().sync.errors.offline, 'network');
   }
 }
 
 async function json<T>(res: Response): Promise<T> {
   if (res.status === HTTP_UNAUTHORIZED) {
-    throw new SyncError('GitHub did not accept the token (wrong, deleted or expired). Create a new token and connect again.', 'auth');
+    throw new SyncError(tr().sync.errors.badToken, 'auth');
   }
   if (res.status === HTTP_FORBIDDEN || res.status === HTTP_NOT_FOUND) {
-    throw new SyncError('The token has no access to gists. Create a token with the "gist" permission.', 'auth');
+    throw new SyncError(tr().sync.errors.noGistScope, 'auth');
   }
-  if (!res.ok) throw new SyncError(`GitHub answered ${res.status}. Try again a bit later.`, 'other');
+  if (!res.ok) throw new SyncError(tr().sync.errors.status(res.status), 'other');
   return (await res.json()) as T;
 }
 
@@ -93,10 +95,10 @@ export async function readGist(token: string, gistId: string): Promise<string | 
 
 async function readRaw(url: string): Promise<string> {
   const res = await fetch(url, { cache: 'no-store' }).catch(() => {
-    throw new SyncError('No connection to GitHub. Progress will sync when you are online again.', 'network');
+    throw new SyncError(tr().sync.errors.offline, 'network');
   });
   // An error page is not the progress file: reading it as one would make the sync overwrite the gist.
-  if (!res.ok) throw new SyncError(`GitHub answered ${res.status}. Try again a bit later.`, 'other');
+  if (!res.ok) throw new SyncError(tr().sync.errors.status(res.status), 'other');
   return res.text();
 }
 

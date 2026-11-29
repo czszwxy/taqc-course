@@ -1,5 +1,10 @@
 import type { Database, SqlJsStatic } from 'sql.js';
 import type { SqlChallenge } from '../../content/schema';
+import { en, type Dict } from '../../i18n/en';
+
+/** Feedback texts in the interface language (English for the validator). */
+type SqlTexts = Dict['sql'];
+type CheckTexts = SqlTexts['check_'];
 
 /**
  * Pure helpers for SQL tasks (sql.js = SQLite in WebAssembly). Used by the app and by the validator.
@@ -55,32 +60,35 @@ export interface Comparison {
   message: string;
 }
 
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
-}
-
 /** sql.js returns no result set for a SELECT with 0 rows (and for INSERT/UPDATE/DELETE) — both mean "no rows". */
 const NO_ROWS: QueryResult = { columns: [], rows: [] };
 
-/** `who` names the query whose result is compared ("your query" or "the check query"). */
-export function compareResults(actualSet: QueryResult | null, expectedSet: QueryResult | null, orderMatters: boolean, who = 'your query'): Comparison {
+/** `who`: whose result is compared — the learner's query or, for a change challenge, the check query. */
+export function compareResults(
+  actualSet: QueryResult | null,
+  expectedSet: QueryResult | null,
+  orderMatters: boolean,
+  who: 'learner' | 'check' = 'learner',
+  m: CheckTexts = en.sql.check_,
+): Comparison {
+  const whoText = who === 'check' ? m.checkQuery : m.yourQuery;
   const actual = actualSet ?? NO_ROWS;
   const expected = expectedSet ?? NO_ROWS;
   if (actual.rows.length !== expected.rows.length) {
-    return { equal: false, message: `Expected ${plural(expected.rows.length, 'row')}, ${who} returns ${plural(actual.rows.length, 'row')}.` };
+    return { equal: false, message: m.rowCount(expected.rows.length, whoText, actual.rows.length) };
   }
-  if (expected.rows.length === 0) return { equal: true, message: 'Correct: 0 rows.' };
+  if (expected.rows.length === 0) return { equal: true, message: m.zeroRows };
   if (actual.columns.length !== expected.columns.length) {
     return {
       equal: false,
-      message: `Expected ${plural(expected.columns.length, 'column')}, ${who} returns ${plural(actual.columns.length, 'column')}. Select only the needed columns, in the asked order.`,
+      message: m.columnCount(expected.columns.length, whoText, actual.columns.length),
     };
   }
-  if (sameRows(actual.rows, expected.rows)) return { equal: true, message: `Correct: ${plural(expected.rows.length, 'row')}.` };
+  if (sameRows(actual.rows, expected.rows)) return { equal: true, message: m.correctRows(expected.rows.length) };
   const sameSet = sortedKeys(actual.rows).every((key, i) => key === sortedKeys(expected.rows)[i]);
-  if (sameSet && !orderMatters) return { equal: true, message: `Correct: ${plural(expected.rows.length, 'row')}.` };
-  if (sameSet) return { equal: false, message: 'The rows are right, but their order is not. Check ORDER BY (column and ASC / DESC).' };
-  return { equal: false, message: 'The number of rows is right, but some values differ from the expected result.' };
+  if (sameSet && !orderMatters) return { equal: true, message: m.correctRows(expected.rows.length) };
+  if (sameSet) return { equal: false, message: m.order };
+  return { equal: false, message: m.values };
 }
 
 export type SqlStatus = 'correct' | 'wrong' | 'invalid' | 'rule';
@@ -95,18 +103,19 @@ export interface SqlCheck {
  * Change challenge (has `verify`): run the learner's statement, then the verify query, and compare
  * with the same verify query after the model statement.
  */
-export function checkSqlChallenge(SQL: SqlJsStatic, scripts: string[], challenge: SqlChallenge, query: string): SqlCheck {
-  if (!query.trim()) return { status: 'invalid', message: 'Write a query first.' };
+export function checkSqlChallenge(SQL: SqlJsStatic, scripts: string[], challenge: SqlChallenge, query: string, t: SqlTexts = en.sql): SqlCheck {
+  const m = t.check_;
+  if (!query.trim()) return { status: 'invalid', message: m.empty };
   const verify = challenge.verify;
   const learner = verify ? runChange(SQL, scripts, query, verify) : runOnFreshDb(SQL, scripts, query);
-  if (!learner.ok) return { status: 'invalid', message: `SQL error: ${learner.error}` };
+  if (!learner.ok) return { status: 'invalid', message: t.error(learner.error) };
   const model = verify ? runChange(SQL, scripts, challenge.model, verify) : runOnFreshDb(SQL, scripts, challenge.model);
-  if (!model.ok) return { status: 'invalid', message: `The reference query failed: ${model.error}` };
+  if (!model.ok) return { status: 'invalid', message: m.referenceFailed(model.error) };
 
-  const who = verify ? 'the check query' : 'your query';
-  const comparison = compareResults(learner.result, model.result, Boolean(verify) || challenge.orderMatters, who);
+  const who: 'learner' | 'check' = verify ? 'check' : 'learner';
+  const comparison = compareResults(learner.result, model.result, Boolean(verify) || challenge.orderMatters, who, m);
   if (!comparison.equal) {
-    return { status: 'wrong', message: verify ? `After your statement the data is not as expected. ${comparison.message}` : comparison.message };
+    return { status: 'wrong', message: verify ? m.afterStatement(comparison.message) : comparison.message };
   }
   /*
    * Task-defined rule pattern from content JSON, e.g. "join" (require):
@@ -115,7 +124,7 @@ export function checkSqlChallenge(SQL: SqlJsStatic, scripts: string[], challenge
    */
   const broken = challenge.rules.find((r) => (r.kind === 'require') !== new RegExp(r.pattern, r.flags ?? 'i').test(query));
   if (broken) return { status: 'rule', message: broken.message };
-  return { status: 'correct', message: verify ? 'Correct: the data changed exactly as expected.' : comparison.message };
+  return { status: 'correct', message: verify ? m.changed : comparison.message };
 }
 
 /** Runs a change statement and then the verify query on one fresh database. */

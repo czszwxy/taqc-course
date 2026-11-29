@@ -13,6 +13,8 @@ import { fetchLabStatus, runInLab } from './client';
 import { LabSetupCallout } from '../tasks/LabSetupCallout';
 import { IS_STATIC_SITE } from '../../site';
 import { gradeLabRun, type PlaywrightGrade } from './grade';
+import { useT, type Dict } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
 
 
 /** The reference spec can be revealed after this many failed checks (or earlier with a confirmation). */
@@ -65,15 +67,9 @@ const STATUS_ICON: Record<LabTestResult['status'], string> = {
   interrupted: '✗',
 };
 
-/** " and red on the broken version — …" / " and red on all 4 broken versions — …" / "" when the task has no mutants. */
-function brokenVersionsText(count: number): string {
-  if (count === 0) return '';
-  if (count === 1) return ' and red on the broken version — the bug is caught';
-  return ` and red on all ${count} broken versions — every bug is caught`;
-}
 
-function seconds(ms: number): string {
-  return `${(ms / MS_PER_SECOND).toFixed(1)} s`;
+function seconds(ms: number, t: Dict): string {
+  return t.playwright.seconds((ms / MS_PER_SECOND).toFixed(1));
 }
 
 export default function PlaywrightTaskView({ ct, header, onSimilar, next }: TaskViewProps) {
@@ -94,6 +90,7 @@ export default function PlaywrightTaskView({ ct, header, onSimilar, next }: Task
   const [busy, setBusy] = useState<null | 'run' | 'check'>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [showSolution, setShowSolution] = useState(false);
+  const t = useT();
 
   // The @playwright/test types are only for the full editor; loading them lazily keeps phones light.
   const simpleEditor = useSimpleEditor();
@@ -140,7 +137,7 @@ export default function PlaywrightTaskView({ ct, header, onSimilar, next }: Task
 
   const reset = () => {
     if (!files.data) return;
-    if (!confirm('Reset the editor to the starting code? Your current code will be lost.')) return;
+    if (!confirm(t.code.resetConfirm)) return;
     editorRef.current?.setValue(files.data.starter);
     setOutcome(null);
   };
@@ -149,12 +146,12 @@ export default function PlaywrightTaskView({ ct, header, onSimilar, next }: Task
   const solved = progress?.status === 'solved';
 
   const revealSolution = () => {
-    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm('Try at least 3 times before looking at the reference tests. Show them anyway?')) return;
+    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm(t.playwright.referenceConfirm)) return;
     markSolutionViewed(ct.id);
     setShowSolution(true);
   };
 
-  if (files.error) return <div className="p-8 text-bad">Could not load the task files: {files.error}</div>;
+  if (files.error) return <div className="p-8 text-bad">{t.code.loadFailed(files.error)}</div>;
 
   return (
     <div className="grid grid-cols-1 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(340px,2fr)_3fr]">
@@ -164,29 +161,27 @@ export default function PlaywrightTaskView({ ct, header, onSimilar, next }: Task
         <PlaygroundLink id={task.playground} />
         <div className="mt-5 space-y-3">
           {labStatus.data && !labStatus.data.ready && (
-            <LabSetupCallout status={labStatus.data} labName="Playwright lab" command={setup.setupCommand} onRecheck={() => setStatusKey((k) => k + 1)} />
+            <LabSetupCallout status={labStatus.data} lab="playwright" command={setup.setupCommand} onRecheck={() => setStatusKey((k) => k + 1)} />
           )}
           <HintsPanel taskId={ct.id} hints={task.hints} />
           {task.explanation && (failed > 0 || solved) && <ExplanationPanel text={task.explanation} />}
           {showSolution && files.data ? (
             <div className="card p-4">
-              <div className="mb-2 text-sm font-semibold">📗 Reference tests</div>
+              <div className="mb-2 text-sm font-semibold">{t.code.referenceTests}</div>
               <CodeBlock code={files.data.solution} />
-              <p className="mt-2 text-xs text-muted">Your tests can look different and still be correct: what matters is that they pass on the correct page and catch the bugs.</p>
+              <p className="mt-2 text-xs text-muted">{t.playwright.canDiffer}</p>
             </div>
           ) : (
             <button className="btn btn-ghost btn-sm" onClick={revealSolution}>
-              👀 Show reference tests {failed < REVEAL_AFTER_FAILS && !solved && <span className="text-faint">(after 3 attempts)</span>}
+              {t.playwright.showReference} {failed < REVEAL_AFTER_FAILS && !solved && <span className="text-faint">{t.code.after3}</span>}
             </button>
           )}
-          <Collapsible title="🧪 How this task is checked">
+          <Collapsible title={t.playwright.howChecked}>
             <p className="text-sm text-muted">
-              Your file runs in the <b className="text-fg">real Playwright</b>{language === 'python' ? ' for Python (pytest + pytest-playwright' : ' (Chromium'}, headless) against the Bug Playground page. <b className="text-fg">▶ Run</b> uses
-              only the correct version of the page. <b className="text-fg">✓ Check</b> also runs your tests on {task.mutants.length || 'no'} broken version
-              {task.mutants.length === 1 ? '' : 's'} of the page, each with one bug turned on. Good tests are green on the correct page and red on every broken one.
+              <Rich text={t.playwright.howText(language === 'python', task.mutants.length)} />
             </p>
             <p className="mt-2 text-sm text-muted">
-              Page URLs are relative: <code className="font-mono">{setup.gotoExample}</code> (the base URL is the app itself).
+              <Rich text={t.playwright.relativeUrls(setup.gotoExample)} />
             </p>
           </Collapsible>
         </div>
@@ -198,14 +193,14 @@ export default function PlaywrightTaskView({ ct, header, onSimilar, next }: Task
           <span className="hidden font-mono text-xs text-muted sm:inline">{setup.file}</span>
           <div className="flex-1" />
           <EditorModeToggle />
-          <button className="btn btn-ghost btn-sm" onClick={reset} disabled={!files.data || busy !== null} title="Reset to the starting code">
-            ↺ <span className="hidden sm:inline">Reset</span>
+          <button className="btn btn-ghost btn-sm" onClick={reset} disabled={!files.data || busy !== null} title={t.code.resetTitle}>
+            ↺ <span className="hidden sm:inline">{t.code.reset}</span>
           </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => void execute('run')} disabled={!files.data || busy !== null || IS_STATIC_SITE} title="Run on the correct page only">
-            {busy === 'run' ? 'Running…' : '▶ Run'}
+          <button className="btn btn-secondary btn-sm" onClick={() => void execute('run')} disabled={!files.data || busy !== null || IS_STATIC_SITE} title={t.playwright.runTitle}>
+            {busy === 'run' ? t.code.running : t.code.run}
           </button>
           <button className="btn btn-primary btn-sm" onClick={() => void execute('check')} disabled={!files.data || busy !== null || IS_STATIC_SITE} title="Ctrl+Enter">
-            {busy === 'check' ? 'Checking…' : '✓ Check'}
+            {busy === 'check' ? t.code.checking : t.code.check}
           </button>
         </div>
         <div className="min-h-[280px] flex-1">
@@ -223,11 +218,11 @@ export default function PlaywrightTaskView({ ct, header, onSimilar, next }: Task
               }}
             />
           ) : (
-            <div className="p-4 text-sm text-muted">Loading task…</div>
+            <div className="p-4 text-sm text-muted">{t.task.loading}</div>
           )}
         </div>
         <div className="flex h-[42%] min-h-[220px] flex-col border-t border-line bg-surface">
-          <div className="border-b border-line px-3 py-1.5 text-xs font-semibold text-muted">Playwright results</div>
+          <div className="border-b border-line px-3 py-1.5 text-xs font-semibold text-muted">{t.playwright.results}</div>
           <div className="scroll-thin flex-1 overflow-y-auto p-3">
             <ResultsPanel task={task} setupCommand={setup.setupCommand} busy={busy} outcome={outcome} onSimilar={onSimilar} next={next} />
           </div>
@@ -252,27 +247,20 @@ function ResultsPanel({
   onSimilar?: () => void;
   next?: { to: string; label: string };
 }) {
-  if (busy === 'run') return <div className="text-sm text-muted">⏳ Playwright is running your tests in Chromium on the correct page…</div>;
-  if (busy === 'check') {
-    return (
-      <div className="text-sm text-muted">
-        ⏳ Playwright is running your tests in Chromium on the correct page and on {task.mutants.length} broken version{task.mutants.length === 1 ? '' : 's'} of it…
-        (usually 5–30 seconds)
-      </div>
-    );
-  }
+  const t = useT();
+  if (busy === 'run') return <div className="text-sm text-muted">{t.playwright.runningRun}</div>;
+  if (busy === 'check') return <div className="text-sm text-muted">{t.playwright.runningCheck(task.mutants.length)}</div>;
   if (!outcome) {
     return (
       <div className="text-sm text-muted">
-        Write your tests, then press <b className="text-fg">▶ Run</b> to try them on the correct page, or <b className="text-fg">✓ Check</b> (Ctrl+Enter) to grade them:
-        green on the correct page and red on every page version with a bug.
+        <Rich text={t.playwright.idle} />
       </div>
     );
   }
   const { run, grade, kind } = outcome;
   if (!run.ok) {
     return (
-      <Callout tone={run.reason === 'busy' ? 'warn' : 'bad'} title={run.reason === 'setup' ? 'The Playwright lab is not installed' : 'The run did not complete'}>
+      <Callout tone={run.reason === 'busy' ? 'warn' : 'bad'} title={run.reason === 'setup' ? t.playwright.notInstalled : t.playwright.notCompleted}>
         <pre className="whitespace-pre-wrap font-mono text-[13px]">{run.message}</pre>
         {run.reason === 'setup' && <CodeBlock code={setupCommand} />}
       </Callout>
@@ -283,7 +271,7 @@ function ResultsPanel({
     <div className="space-y-3">
       <Summary task={task} grade={grade} kind={kind} durationMs={run.durationMs} />
       {grade.errors.length > 0 && (
-        <Callout tone="bad" title="Playwright could not run your file">
+        <Callout tone="bad" title={t.playwright.couldNotRun}>
           {grade.errors.map((e) => (
             <pre key={e} className="mt-1 whitespace-pre-wrap font-mono text-[13px]">
               {e}
@@ -293,7 +281,7 @@ function ResultsPanel({
       )}
       {kind === 'check' && grade.ruleFailures.length > 0 && (
         <div>
-          <div className="text-sm font-semibold text-bad">Task requirements</div>
+          <div className="text-sm font-semibold text-bad">{t.code.requirements}</div>
           <ul className="mt-1 space-y-1">
             {grade.ruleFailures.map((m) => (
               <li key={m} className="rounded-lg bg-sunken px-3 py-2 text-sm">
@@ -304,8 +292,8 @@ function ResultsPanel({
         </div>
       )}
       {kind === 'check' && grade.tooFewTests && task.minTests !== undefined && (
-        <Callout tone="bad" title={`Write at least ${task.minTests} tests`}>
-          {task.language === 'python' ? 'One test_… function per behaviour from the task.' : 'One test() per behaviour from the task.'}
+        <Callout tone="bad" title={t.code.writeAtLeast(task.minTests)}>
+          {task.language === 'python' ? t.playwright.onePerBehaviourPy : t.playwright.onePerBehaviourTs}
         </Callout>
       )}
       <TestList tests={grade.correct} />
@@ -316,50 +304,50 @@ function ResultsPanel({
 }
 
 function Summary({ task, grade, kind, durationMs }: { task: PlaywrightTask; grade: PlaywrightGrade; kind: 'run' | 'check'; durationMs: number }) {
+  const t = useT();
   const caughtCount = grade.mutants.filter((m) => m.caught).length;
   if (kind === 'run') {
     return (
-      <Callout tone={grade.greenOnCorrect ? 'ok' : 'bad'} title={grade.greenOnCorrect ? 'Green on the correct page' : 'Not green on the correct page yet'}>
-        {grade.greenOnCorrect
-          ? `All ${grade.correct.length} tests passed in ${seconds(durationMs)}. Press Check to see whether they also catch the bugs.`
-          : 'A test that fails on the correct page has a wrong step or expectation. Read the Playwright message below.'}
+      <Callout tone={grade.greenOnCorrect ? 'ok' : 'bad'} title={grade.greenOnCorrect ? t.playwright.green : t.playwright.notGreen}>
+        {grade.greenOnCorrect ? t.playwright.greenText(grade.correct.length, seconds(durationMs, t)) : t.playwright.notGreenText}
       </Callout>
     );
   }
   if (grade.passed) {
     return (
-      <Callout tone="ok" title="Great tests! 🎉">
-        Green on the correct page{brokenVersionsText(task.mutants.length)}.
+      <Callout tone="ok" title={t.code.greatTests}>
+        {t.playwright.greatText(task.mutants.length)}
       </Callout>
     );
   }
   return (
-    <Callout tone="bad" title="Not passed yet">
-      {notPassedText(grade, caughtCount)}
+    <Callout tone="bad" title={t.code.notPassed}>
+      {notPassedText(grade, caughtCount, t)}
     </Callout>
   );
 }
 
-function notPassedText(grade: PlaywrightGrade, caughtCount: number): string {
-  if (!grade.greenOnCorrect) return 'First make every test pass on the correct page: a test that fails there has a wrong step or expectation.';
-  if (grade.mutants.length === 0) return 'Your tests pass on the correct page, but the task requirements below are not met yet.';
-  return `Your tests pass on the correct page and catch ${caughtCount} of ${grade.mutants.length} bugs.`;
+function notPassedText(grade: PlaywrightGrade, caughtCount: number, t: Dict): string {
+  if (!grade.greenOnCorrect) return t.playwright.firstGreen;
+  if (grade.mutants.length === 0) return t.playwright.rulesLeft;
+  return t.playwright.catchSome(caughtCount, grade.mutants.length);
 }
 
 function TestList({ tests }: { tests: LabTestResult[] }) {
+  const t = useT();
   if (tests.length === 0) return null;
   return (
     <div>
-      <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-faint">Your tests on the correct page</div>
+      <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-faint">{t.playwright.onCorrect}</div>
       <ul className="space-y-1.5">
-        {tests.map((t) => (
-          <li key={t.title} className={`rounded-lg px-3 py-2 text-sm ${t.status === 'passed' ? 'bg-ok-soft' : 'bg-bad-soft'}`}>
+        {tests.map((test) => (
+          <li key={test.title} className={`rounded-lg px-3 py-2 text-sm ${test.status === 'passed' ? 'bg-ok-soft' : 'bg-bad-soft'}`}>
             <div className="flex gap-2">
-              <span className={t.status === 'passed' ? 'text-ok' : 'text-bad'}>{STATUS_ICON[t.status]}</span>
-              <span className="min-w-0 flex-1">{t.title}</span>
-              <span className="text-xs text-faint">{seconds(t.durationMs)}</span>
+              <span className={test.status === 'passed' ? 'text-ok' : 'text-bad'}>{STATUS_ICON[test.status]}</span>
+              <span className="min-w-0 flex-1">{test.title}</span>
+              <span className="text-xs text-faint">{seconds(test.durationMs, t)}</span>
             </div>
-            {t.error && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap pl-5 font-mono text-[13px] text-fg/90">{t.error}</pre>}
+            {test.error && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap pl-5 font-mono text-[13px] text-fg/90">{test.error}</pre>}
           </li>
         ))}
       </ul>
@@ -368,15 +356,16 @@ function TestList({ tests }: { tests: LabTestResult[] }) {
 }
 
 function MutantList({ grade }: { grade: PlaywrightGrade }) {
+  const t = useT();
   return (
     <div>
       <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-faint">
-        Bugs caught: {grade.mutants.filter((m) => m.caught).length} of {grade.mutants.length}
+        {t.playwright.bugsCaught(grade.mutants.filter((m) => m.caught).length, grade.mutants.length)}
       </div>
       <ul className="space-y-1.5">
         {grade.mutants.map((m) => (
           <li key={m.id} className={`rounded-lg px-3 py-2 text-sm ${m.caught ? 'bg-ok-soft' : 'bg-warn-soft'}`}>
-            <span className={m.caught ? 'text-ok' : 'text-warn'}>{m.caught ? '🎯 Caught: ' : '🐛 Not caught yet: '}</span>
+            <span className={m.caught ? 'text-ok' : 'text-warn'}>{m.caught ? t.playwright.caught : t.playwright.notCaught}</span>
             <Markdown compact className="inline [&_p]:inline">
               {m.caught ? m.description : m.hint}
             </Markdown>

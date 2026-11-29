@@ -6,6 +6,7 @@ import { Callout } from '../../components/ui';
 import { hashString, mulberry32, shuffle } from '../../lib/random';
 import { Collapsible, ExplanationPanel, HintsPanel, NextActions } from './shared';
 import type { TaskViewProps } from './types';
+import { useT } from '../../i18n';
 
 /** Large prime that spreads seeds apart so every retry starts from a different shuffle. */
 const SEED_SPREAD = 7919;
@@ -42,6 +43,7 @@ export function OrderTaskView({ ct, seed, header, onSimilar, next }: TaskViewPro
   const [order, setOrder] = useState<number[]>(start);
   const [checked, setChecked] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
+  const t = useT();
 
   const inPlaceCount = order.filter((itemIndex, position) => itemIndex === position).length;
   const passed = inPlaceCount === order.length;
@@ -59,7 +61,7 @@ export function OrderTaskView({ ct, seed, header, onSimilar, next }: TaskViewPro
   };
 
   const revealAnswer = (): void => {
-    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm('Try a couple of times before looking at the answer. Show it anyway?')) return;
+    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm(t.order.revealConfirm)) return;
     markSolutionViewed(ct.id);
     setShowAnswer(true);
   };
@@ -67,9 +69,9 @@ export function OrderTaskView({ ct, seed, header, onSimilar, next }: TaskViewPro
   return (
     <div className="mx-auto max-w-3xl px-5 py-7 lg:px-8">
       {header}
-      {seed > 0 && <div className="chip chip-accent mb-3">Reshuffled #{seed}</div>}
+      {seed > 0 && <div className="chip chip-accent mb-3">{t.order.reshuffled(seed)}</div>}
       <Markdown>{task.statement}</Markdown>
-      <p className="mt-2 text-sm text-muted">Use the ▲ ▼ buttons to move steps. The first step goes on top.</p>
+      <p className="mt-2 text-sm text-muted">{t.order.howTo}</p>
 
       <ol className="mt-5 space-y-2">
         {order.map((itemIndex, position) => (
@@ -84,7 +86,7 @@ export function OrderTaskView({ ct, seed, header, onSimilar, next }: TaskViewPro
                 className="btn btn-ghost btn-sm px-2 py-0.5"
                 onClick={() => move(position, -1)}
                 disabled={position === 0 || (checked && passed)}
-                aria-label={`Move step ${position + 1} up`}
+                aria-label={t.order.up(position + 1)}
               >
                 ▲
               </button>
@@ -93,7 +95,7 @@ export function OrderTaskView({ ct, seed, header, onSimilar, next }: TaskViewPro
                 className="btn btn-ghost btn-sm px-2 py-0.5"
                 onClick={() => move(position, 1)}
                 disabled={position === order.length - 1 || (checked && passed)}
-                aria-label={`Move step ${position + 1} down`}
+                aria-label={t.order.down(position + 1)}
               >
                 ▼
               </button>
@@ -105,19 +107,19 @@ export function OrderTaskView({ ct, seed, header, onSimilar, next }: TaskViewPro
       <div className="mt-5 space-y-3">
         {!(checked && passed) && (
           <button className="btn btn-primary" onClick={check}>
-            Check order
+            {t.order.check}
           </button>
         )}
         {checked && (
-          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? 'Correct order! 🎉' : `${inPlaceCount} of ${order.length} steps are in the right place`}>
-            {passed ? 'Every step is where it belongs.' : 'Green rows are already correct. Move the red ones and check again.'}
+          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? t.order.correctTitle : t.order.inPlace(inPlaceCount, order.length)}>
+            {passed ? t.order.correctText : t.order.partialText}
           </Callout>
         )}
-        {checked && <NextActions passed={passed} onSimilar={onSimilar} similarLabel="Reshuffle and practise again" next={next} />}
+        {checked && <NextActions passed={passed} onSimilar={onSimilar} similarLabel={t.order.again} next={next} />}
         {task.explanation && (failed > 0 || (checked && passed)) && <ExplanationPanel text={task.explanation} />}
         <HintsPanel taskId={ct.id} hints={task.hints} />
         {showAnswer ? (
-          <Collapsible title="📗 Correct order" defaultOpen>
+          <Collapsible title={t.order.answer} defaultOpen>
             <ol className="list-decimal space-y-1 pl-5 text-sm">
               {task.items.map((it) => (
                 <li key={it}>
@@ -128,7 +130,7 @@ export function OrderTaskView({ ct, seed, header, onSimilar, next }: TaskViewPro
           </Collapsible>
         ) : (
           <button className="btn btn-ghost btn-sm" onClick={revealAnswer}>
-            👀 Show correct order
+            {t.order.show}
           </button>
         )}
       </div>

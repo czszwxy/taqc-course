@@ -36,6 +36,10 @@ export default function App() {
     const paper = getComputedStyle(document.documentElement).getPropertyValue('--c-surface').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', paper);
   }, [theme]);
+  const language = useSettings((s) => s.language);
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   return (
     <Routes>

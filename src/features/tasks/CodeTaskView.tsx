@@ -19,6 +19,8 @@ import { Callout } from '../../components/ui';
 import { useAsync } from '../../lib/useAsync';
 import { Collapsible, ExplanationPanel, HintsPanel, NextActions } from './shared';
 import type { TaskViewProps } from './types';
+import { useT } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
 
 
 const DRAFT_SAVE_DELAY_MS = 400;
@@ -55,6 +57,7 @@ export default function CodeTaskView({ ct, header, onSimilar, next }: TaskViewPr
   const [consoleOut, setConsoleOut] = useState<ConsoleOutput | null>(null);
   const [panel, setPanel] = useState<'results' | 'console'>('results');
   const [showSolution, setShowSolution] = useState(false);
+  const t = useT();
 
   useEffect(() => warmUpCompiler(), []);
 
@@ -130,7 +133,7 @@ export default function CodeTaskView({ ct, header, onSimilar, next }: TaskViewPr
 
   const reset = () => {
     if (!files.data) return;
-    if (!confirm('Reset the editor to the starting code? Your current code will be lost.')) return;
+    if (!confirm(t.code.resetConfirm)) return;
     editorRef.current?.setValue(files.data.starter);
     setResult(null);
     setSuite(null);
@@ -140,12 +143,12 @@ export default function CodeTaskView({ ct, header, onSimilar, next }: TaskViewPr
   const solved = progress?.status === 'solved';
 
   const revealSolution = () => {
-    if (!solved && failed < ATTEMPTS_BEFORE_SOLUTION && !confirm('Try at least 3 times before looking at the solution — struggling a bit is how you learn. Show it anyway?')) return;
+    if (!solved && failed < ATTEMPTS_BEFORE_SOLUTION && !confirm(t.code.solutionConfirm)) return;
     markSolutionViewed(ct.id);
     setShowSolution(true);
   };
 
-  if (files.error) return <div className="p-8 text-bad">Could not load the task files: {files.error}</div>;
+  if (files.error) return <div className="p-8 text-bad">{t.code.loadFailed(files.error)}</div>;
 
   return (
     <div className="grid grid-cols-1 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(340px,2fr)_3fr]">
@@ -158,13 +161,13 @@ export default function CodeTaskView({ ct, header, onSimilar, next }: TaskViewPr
           {task.explanation && (failed > 0 || solved) && <ExplanationPanel text={task.explanation} />}
           {showSolution && files.data ? (
             <div className="card p-4">
-              <div className="mb-2 text-sm font-semibold">📗 {testsMode ? 'Reference tests' : <>Author&apos;s solution</>}</div>
+              <div className="mb-2 text-sm font-semibold">{testsMode ? t.code.referenceTests : t.code.authorSolution}</div>
               <CodeBlock code={files.data.solution} />
-              <p className="mt-2 text-xs text-muted">Your solution can be different and still correct — what matters is that the checks pass.</p>
+              <p className="mt-2 text-xs text-muted">{t.code.canDiffer}</p>
             </div>
           ) : (
             <button className="btn btn-ghost btn-sm" onClick={revealSolution}>
-              👀 Show solution {failed < ATTEMPTS_BEFORE_SOLUTION && !solved && <span className="text-faint">(after 3 attempts)</span>}
+              {t.code.showSolution} {failed < ATTEMPTS_BEFORE_SOLUTION && !solved && <span className="text-faint">{t.code.after3}</span>}
             </button>
           )}
         </div>
@@ -176,16 +179,16 @@ export default function CodeTaskView({ ct, header, onSimilar, next }: TaskViewPr
           <span className="hidden font-mono text-xs text-muted sm:inline">{fileName}</span>
           <div className="flex-1" />
           <EditorModeToggle />
-          <button className="btn btn-ghost btn-sm" onClick={reset} disabled={!files.data} title="Reset to the starting code">
-            ↺ <span className="hidden sm:inline">Reset</span>
+          <button className="btn btn-ghost btn-sm" onClick={reset} disabled={!files.data} title={t.code.resetTitle}>
+            ↺ <span className="hidden sm:inline">{t.code.reset}</span>
           </button>
           {!testsMode && (
-            <button className="btn btn-secondary btn-sm" onClick={doRun} disabled={!files.data || busy !== null} title="Run your file and see console.log output">
-              ▶ Run
+            <button className="btn btn-secondary btn-sm" onClick={doRun} disabled={!files.data || busy !== null} title={t.code.ts.runTitle}>
+              {t.code.run}
             </button>
           )}
           <button className="btn btn-primary btn-sm" onClick={doCheck} disabled={!files.data || busy !== null} title="Ctrl+Enter">
-            {busy === 'check' ? 'Checking…' : '✓ Check'}
+            {busy === 'check' ? t.code.checking : t.code.check}
           </button>
         </div>
         <div className="min-h-[280px] flex-1">
@@ -203,7 +206,7 @@ export default function CodeTaskView({ ct, header, onSimilar, next }: TaskViewPr
               }}
             />
           ) : (
-            <div className="p-4 text-sm text-muted">Loading task…</div>
+            <div className="p-4 text-sm text-muted">{t.task.loading}</div>
           )}
         </div>
         <div className="flex h-[40%] min-h-[200px] flex-col border-t border-line bg-surface">
@@ -214,7 +217,7 @@ export default function CodeTaskView({ ct, header, onSimilar, next }: TaskViewPr
                 onClick={() => setPanel(p)}
                 className={`-mb-px border-b-2 px-3 py-1.5 text-xs font-semibold capitalize ${panel === p ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}`}
               >
-                {p}
+                {t.code.panels[p]}
                 {p === 'console' && consoleOut && consoleOut.logs.length > 0 && <span className="ml-1 text-faint">({consoleOut.logs.length})</span>}
               </button>
             ))}
@@ -233,12 +236,13 @@ export default function CodeTaskView({ ct, header, onSimilar, next }: TaskViewPr
 }
 
 function DiagnosticList({ items }: { items: CompileDiagnostic[] }) {
+  const t = useT();
   return (
     <ul className="mt-2 space-y-2">
       {items.map((d, i) => (
         <li key={i} className="rounded-lg bg-sunken px-3 py-2 text-sm">
           <div className="font-mono text-xs text-bad">
-            {d.line > 0 && `Line ${d.line}:${d.column} · `}TS{d.code}
+            {d.line > 0 && t.web.at(d.line, d.column)}TS{d.code}
           </div>
           <div className="mt-0.5 whitespace-pre-wrap font-mono text-[13px]">{d.message}</div>
           {TS_TIPS[d.code] && <div className="mt-1 text-xs text-muted">💡 {TS_TIPS[d.code]}</div>}
@@ -259,12 +263,12 @@ function ResultsView({
   onSimilar?: () => void;
   next?: { to: string; label: string };
 }) {
-  if (busy) return <div className="text-sm text-muted">⏳ Compiling with TypeScript and running the tests… (the first check takes a few seconds)</div>;
+  const t = useT();
+  if (busy) return <div className="text-sm text-muted">{t.code.ts.checking}</div>;
   if (!result) {
     return (
       <div className="text-sm text-muted">
-        Press <b className="text-fg">Check</b> (Ctrl+Enter) to type-check your code with the real TypeScript compiler and run the hidden tests.
-        Press <b className="text-fg">Run</b> to just execute your file and see <code className="font-mono">console.log</code> output.
+        <Rich text={t.code.ts.idle} />
       </div>
     );
   }
@@ -272,45 +276,45 @@ function ResultsView({
   return (
     <div className="space-y-3">
       {result.passed ? (
-        <Callout tone="ok" title="All checks passed! 🎉">
-          TypeScript found no errors and all {result.results.length} tests are green.
+        <Callout tone="ok" title={t.code.allPassed}>
+          {t.code.ts.allGreen(result.results.length)}
         </Callout>
       ) : (
-        <Callout tone="bad" title="Not passed yet">
-          {result.results.length > 0
-            ? `${passedCount} of ${result.results.length} tests passed. Read the messages below — each failed test explains what is expected.`
-            : 'Fix the problems below and check again.'}
+        <Callout tone="bad" title={t.code.notPassed}>
+          {result.results.length > 0 ? t.code.testsSummary(passedCount, result.results.length) : t.code.fixAndCheck}
         </Callout>
       )}
 
-      {result.fatal && <Callout tone="bad" title="Compiler crashed">{result.fatal}</Callout>}
+      {result.fatal && <Callout tone="bad" title={t.code.compilerCrashed}>{result.fatal}</Callout>}
       {result.timedOut && (
-        <Callout tone="bad" title="⏱ Time limit exceeded">
-          Your code ran for more than 5 seconds — most likely an infinite loop. Check that every loop condition eventually becomes false.
+        <Callout tone="bad" title={t.code.timeLimit}>
+          {t.code.ts.timeLimit}
         </Callout>
       )}
       {result.runtimeError && (
-        <Callout tone="bad" title="💥 Your code crashed while loading">
+        <Callout tone="bad" title={t.code.codeCrashed}>
           <code className="font-mono">{result.runtimeError}</code>
         </Callout>
       )}
 
       {result.codeErrors.length > 0 && (
         <div>
-          <div className="text-sm font-semibold text-bad">TypeScript errors in your code ({result.codeErrors.length})</div>
+          <div className="text-sm font-semibold text-bad">{t.code.ts.codeErrors(result.codeErrors.length)}</div>
           <DiagnosticList items={result.codeErrors} />
         </div>
       )}
       {result.interfaceErrors.length > 0 && (
         <div>
-          <div className="text-sm font-semibold text-bad">Your code doesn&apos;t match what the task expects</div>
-          <p className="text-xs text-muted">Check the function/variable name, the `export` keyword and parameter types against the task description.</p>
+          <div className="text-sm font-semibold text-bad">{t.code.ts.mismatch}</div>
+          <p className="text-xs text-muted">
+            <Rich text={t.code.ts.mismatchNote} />
+          </p>
           <DiagnosticList items={result.interfaceErrors} />
         </div>
       )}
       {result.ruleFailures.length > 0 && (
         <div>
-          <div className="text-sm font-semibold text-bad">Task requirements</div>
+          <div className="text-sm font-semibold text-bad">{t.code.requirements}</div>
           <ul className="mt-1 space-y-1">
             {result.ruleFailures.map((m) => (
               <li key={m} className="rounded-lg bg-sunken px-3 py-2 text-sm">
@@ -342,17 +346,14 @@ function ResultsView({
 }
 
 function ConsoleView({ out, busy }: { out: ConsoleOutput | null; busy: boolean }) {
-  if (busy) return <div className="text-sm text-muted">⏳ Running…</div>;
-  if (!out) return <div className="text-sm text-muted">Console output from Run / Check will appear here.</div>;
+  const t = useT();
+  if (busy) return <div className="text-sm text-muted">{t.code.runningShort}</div>;
+  if (!out) return <div className="text-sm text-muted">{t.code.ts.consoleIdle}</div>;
   return (
     <div className="space-y-2 font-mono text-[13px]">
-      {out.codeErrors.length > 0 && (
-        <div className="text-xs text-warn">⚠ TypeScript reported {out.codeErrors.length} error(s) — the code still ran, but fix them before checking.</div>
-      )}
+      {out.codeErrors.length > 0 && <div className="text-xs text-warn">{t.code.ts.ranWithErrors(out.codeErrors.length)}</div>}
       {out.logs.length === 0 && !out.runtimeError && !out.timedOut && (
-        <div className="text-muted">
-          (no output{out.source === 'run' ? ' — add console.log(...) to your file to print something' : ''})
-        </div>
+        <div className="text-muted">{out.source === 'run' ? t.code.ts.noOutputRun : t.code.noOutput}</div>
       )}
       {out.logs.map((l, i) => (
         <div key={i} className={`whitespace-pre-wrap border-b border-line/60 pb-1 ${LOG_LEVEL_CLASS[l.level] ?? ''}`}>
@@ -360,12 +361,13 @@ function ConsoleView({ out, busy }: { out: ConsoleOutput | null; busy: boolean }
         </div>
       ))}
       {out.runtimeError && <div className="text-bad">💥 {out.runtimeError}</div>}
-      {out.timedOut && <div className="text-bad">⏱ Stopped after 5 seconds (infinite loop?)</div>}
+      {out.timedOut && <div className="text-bad">{t.code.ts.stopped}</div>}
     </div>
   );
 }
 
 function SupportFiles({ files, testsMode }: { files: Record<string, string>; testsMode: boolean }) {
+  const t = useT();
   const entries = Object.entries(files);
   if (entries.length === 0) return null;
   return (
@@ -377,7 +379,7 @@ function SupportFiles({ files, testsMode }: { files: Record<string, string>; tes
           title={
             <span>
               📄 <span className="font-mono">{name}</span>{' '}
-              <span className="font-normal text-muted">{testsMode && name === 'subject.ts' ? '— the code you are testing (read-only)' : '— project file (read-only)'}</span>
+              <span className="font-normal text-muted">{testsMode && name === 'subject.ts' ? t.code.testedFile : t.code.projectFile}</span>
             </span>
           }
         >
@@ -403,12 +405,12 @@ function SuiteView({
   onSimilar?: () => void;
   next?: { to: string; label: string };
 }) {
-  if (busy) return <div className="text-sm text-muted">⏳ Running your tests on the real code and on {total} broken versions of it…</div>;
+  const t = useT();
+  if (busy) return <div className="text-sm text-muted">{t.code.runningMutants(total)}</div>;
   if (!result) {
     return (
       <div className="text-sm text-muted">
-        Here <b className="text-fg">you</b> write the tests. <b className="text-fg">Check</b> runs them on the real code (they must all pass) and then on{' '}
-        {total} deliberately broken versions — <i>mutants</i>. Good tests fail on every mutant: that means they would catch the bug.
+        <Rich text={t.code.mutantIntro(total)} />
       </div>
     );
   }
@@ -417,32 +419,30 @@ function SuiteView({
   return (
     <div className="space-y-3">
       {result.passed ? (
-        <Callout tone="ok" title="Great tests! 🎉">
-          All {result.results.length} tests pass on the real code and catch all {total} bugs.
+        <Callout tone="ok" title={t.code.greatTests}>
+          {t.code.catchAll(result.results.length, total)}
         </Callout>
       ) : (
-        <Callout tone="bad" title="Not passed yet">
-          {greenOnSubject
-            ? `Your tests pass on the real code and catch ${killed} of ${total} bugs. Add tests for the cases that are still missing.`
-            : 'First make every test pass on the real code: a test that fails on correct code has a wrong expectation.'}
+        <Callout tone="bad" title={t.code.notPassed}>
+          {greenOnSubject ? t.code.catchSome(killed, total) : t.code.firstGreen}
         </Callout>
       )}
-      {result.fatal && <Callout tone="bad" title="Compiler crashed">{result.fatal}</Callout>}
-      {result.timedOut && <Callout tone="bad" title="⏱ Time limit exceeded">The tests ran for more than 5 seconds.</Callout>}
+      {result.fatal && <Callout tone="bad" title={t.code.compilerCrashed}>{result.fatal}</Callout>}
+      {result.timedOut && <Callout tone="bad" title={t.code.timeLimit}>{t.code.ts.testsTimeLimit}</Callout>}
       {result.runtimeError && (
-        <Callout tone="bad" title="💥 Your test file crashed while loading">
+        <Callout tone="bad" title={t.code.testsCrashed}>
           <code className="font-mono">{result.runtimeError}</code>
         </Callout>
       )}
       {result.codeErrors.length > 0 && (
         <div>
-          <div className="text-sm font-semibold text-bad">TypeScript errors in your tests ({result.codeErrors.length})</div>
+          <div className="text-sm font-semibold text-bad">{t.code.ts.testErrors(result.codeErrors.length)}</div>
           <DiagnosticList items={result.codeErrors} />
         </div>
       )}
       {result.ruleFailures.length > 0 && (
         <div>
-          <div className="text-sm font-semibold text-bad">Task requirements</div>
+          <div className="text-sm font-semibold text-bad">{t.code.requirements}</div>
           <ul className="mt-1 space-y-1">
             {result.ruleFailures.map((m) => (
               <li key={m} className="rounded-lg bg-sunken px-3 py-2 text-sm">
@@ -453,14 +453,14 @@ function SuiteView({
         </div>
       )}
       {result.tooFewTests && minTests !== undefined && (
-        <Callout tone="bad" title={`Write at least ${minTests} tests`}>
-          One it() per behaviour: valid values, boundaries, invalid input…
+        <Callout tone="bad" title={t.code.writeAtLeast(minTests)}>
+          {t.code.ts.onePerBehaviour}
         </Callout>
       )}
 
       {result.results.length > 0 && (
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-faint">Your tests on the real code</div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-faint">{t.code.onRealCode}</div>
           <ul className="space-y-1.5">
             {result.results.map((r, i) => (
               <li key={i} className={`rounded-lg px-3 py-2 text-sm ${r.passed ? 'bg-ok-soft' : 'bg-bad-soft'}`}>
@@ -469,7 +469,7 @@ function SuiteView({
                   <span className="min-w-0 flex-1">{r.name}</span>
                 </div>
                 {!r.passed && r.error && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap pl-5 font-mono text-[13.5px] text-fg/90">{r.error}</pre>}
-                {!r.passed && <div className="mt-1 pl-5 text-xs text-muted">💡 This test fails on the CORRECT code, so its expectation is wrong. Re-read the code under test.</div>}
+                {!r.passed && <div className="mt-1 pl-5 text-xs text-muted">{t.code.wrongExpectation}</div>}
               </li>
             ))}
           </ul>
@@ -478,19 +478,17 @@ function SuiteView({
 
       {result.mutants.length > 0 && (
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-faint">
-            🐛 Bugs caught: {killed} of {total}
-          </div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-faint">{t.code.bugsCaught(killed, total)}</div>
           <ul className="space-y-1.5">
             {result.mutants.map((m) => (
               <li key={m.id} className={`rounded-lg px-3 py-2 text-sm ${m.killed ? 'bg-ok-soft' : 'bg-bad-soft'}`}>
                 {m.killed ? (
                   <span>
-                    <span className="text-ok">✓ Caught:</span> {m.description}
+                    <span className="text-ok">{t.code.caught}</span> {m.description}
                   </span>
                 ) : (
                   <span>
-                    <span className="text-bad">✗ A broken version survived.</span> 💡 {m.hint}
+                    <span className="text-bad">{t.code.survived}</span> 💡 {m.hint}
                   </span>
                 )}
               </li>

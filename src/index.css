@@ -620,6 +620,22 @@
     content: "QA angle";
     color: var(--c-accent-fg);
   }
+  /* Ukrainian interface (<html lang="uk">, src/i18n): the same labels in Ukrainian. */
+  :lang(uk) .callout-tip::before {
+    content: "Порада";
+  }
+  :lang(uk) .callout-note::before {
+    content: "Примітка";
+  }
+  :lang(uk) .callout-warning::before {
+    content: "Обережно!";
+  }
+  :lang(uk) .callout-important::before {
+    content: "Важливо!";
+  }
+  :lang(uk) .callout-qa::before {
+    content: "Погляд QA";
+  }
 
   /* ---------- Syntax highlighting (highlight.js classes) ---------- */
   .hljs-keyword,

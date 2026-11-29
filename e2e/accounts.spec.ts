@@ -120,6 +120,21 @@ test('sign up with email, then sign in with the email in a new browser sees the 
   await expect(phone.locator('#main').getByText(login, { exact: true })).toBeVisible();
 });
 
+test('the interface language chosen with Alt+M follows the account to another browser', async ({ page, browser }) => {
+  const login = uniqueLogin();
+  await signUp(page, { login });
+  await signedIn(page);
+  await page.keyboard.press('Alt+KeyM');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await expect(page.getByRole('heading', { name: 'Твій акаунт' })).toBeVisible();
+  await synced(page);
+
+  const laptop = await newPage(browser);
+  await signIn(laptop, login);
+  await expect(laptop.locator('html')).toHaveAttribute('lang', 'uk', { timeout: SYNC_TIMEOUT_MS });
+  await expect(laptop.getByRole('heading', { name: 'Твій акаунт' })).toBeVisible();
+});
+
 test('sign up with a login only, then sign in with the login typed in capitals and spaces', async ({ page, browser }) => {
   const login = uniqueLogin();
   await signUp(page, { login });

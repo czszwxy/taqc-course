@@ -13,16 +13,13 @@ import {
   type AccountUser,
 } from './accountSync';
 import { authEmailFor, isEmail, MIN_PASSWORD_LENGTH, normalizeEmail, normalizeLogin, type SignUpForm } from './rules';
+import { tr, type Dict } from '../../i18n';
 
 /**
  * Sign up, sign in and sign out. Every account signs in to Supabase with the stand-in address of its login
  * (rules.ts); signing in with an email first asks the database which login it belongs to.
  */
 
-const LOGIN_TAKEN = 'This login is taken. Try another one.';
-const EMAIL_TAKEN = 'An account with this email already exists. Sign in instead.';
-const WRONG_CREDENTIALS = 'Wrong login/email or password.';
-const TOO_MANY = 'Too many attempts. Wait a minute and try again.';
 const HTTP_TOO_MANY_REQUESTS = 429;
 
 interface AuthErrorLike {
@@ -32,19 +29,22 @@ interface AuthErrorLike {
   name?: string;
 }
 
-const CODE_MESSAGES: Record<string, [string, string?]> = {
-  invalid_credentials: [WRONG_CREDENTIALS, 'password'],
-  validation_failed: [WRONG_CREDENTIALS, 'password'],
-  email_address_invalid: [WRONG_CREDENTIALS, 'password'],
-  user_already_exists: [LOGIN_TAKEN, 'login'],
-  email_exists: [LOGIN_TAKEN, 'login'],
-  weak_password: [`Use at least ${MIN_PASSWORD_LENGTH} characters.`, 'password'],
+/** Messages are read when the error happens, in the interface language of that moment. */
+const errors = (): Dict['account']['errors'] => tr().account.errors;
+
+const CODE_MESSAGES: Record<string, [() => string, string?]> = {
+  invalid_credentials: [() => errors().wrongCredentials, 'password'],
+  validation_failed: [() => errors().wrongCredentials, 'password'],
+  email_address_invalid: [() => errors().wrongCredentials, 'password'],
+  user_already_exists: [() => errors().loginTaken, 'login'],
+  email_exists: [() => errors().loginTaken, 'login'],
+  weak_password: [() => tr().rules.shortPassword(MIN_PASSWORD_LENGTH), 'password'],
 };
 
 function authError(error: AuthErrorLike): AccountError {
-  if (error.status === HTTP_TOO_MANY_REQUESTS || error.code?.startsWith('over_')) return new AccountError(TOO_MANY);
+  if (error.status === HTTP_TOO_MANY_REQUESTS || error.code?.startsWith('over_')) return new AccountError(errors().tooMany);
   const known = error.code ? CODE_MESSAGES[error.code] : undefined;
-  return known ? new AccountError(known[0], 'other', known[1]) : accountError(error);
+  return known ? new AccountError(known[0](), 'other', known[1]) : accountError(error);
 }
 
 /** Puts this browser's signed-out progress aside and makes the account the working copy, then syncs. */
@@ -71,8 +71,8 @@ export async function signUp(form: SignUpForm, addDeviceProgress: boolean): Prom
   const supabase = await getSupabase();
   const taken = await supabase.rpc('account_taken', { p_login: login, p_email: email }).single<{ login_taken: boolean; email_taken: boolean }>();
   if (taken.error) throw authError(taken.error);
-  if (taken.data.login_taken) throw new AccountError(LOGIN_TAKEN, 'other', 'login');
-  if (taken.data.email_taken) throw new AccountError(EMAIL_TAKEN, 'other', 'email');
+  if (taken.data.login_taken) throw new AccountError(errors().loginTaken, 'other', 'login');
+  if (taken.data.email_taken) throw new AccountError(errors().emailTaken, 'other', 'email');
   const { data, error } = await supabase.auth.signUp({
     email: authEmailFor(login),
     password: form.password,
@@ -80,7 +80,7 @@ export async function signUp(form: SignUpForm, addDeviceProgress: boolean): Prom
   });
   if (error) throw authError(error);
   // No session means the project asks for email confirmation, which stand-in addresses can never pass.
-  if (!data.user || !data.session) throw new AccountError('Accounts are not set up correctly ("Confirm email" is on in Supabase). Tell the site owner.');
+  if (!data.user || !data.session) throw new AccountError(errors().misconfigured);
   await begin({ id: data.user.id, login, firstName, lastName, ...(email ? { email } : {}) }, addDeviceProgress, true);
 }
 
@@ -90,7 +90,7 @@ export async function signIn(identifier: string, password: string, addDeviceProg
   const lookup = isEmail(typed) ? await supabase.rpc('login_for_email', { p_email: normalizeEmail(typed) }) : { data: normalizeLogin(typed), error: null };
   if (lookup.error) throw authError(lookup.error);
   // An unknown email gets the same answer as a wrong password (no hint which part was wrong).
-  if (typeof lookup.data !== 'string' || !lookup.data) throw new AccountError(WRONG_CREDENTIALS, 'other', 'password');
+  if (typeof lookup.data !== 'string' || !lookup.data) throw new AccountError(errors().wrongCredentials, 'other', 'password');
   const login = lookup.data;
   const { data, error } = await supabase.auth.signInWithPassword({ email: authEmailFor(login), password });
   if (error) throw authError(error);

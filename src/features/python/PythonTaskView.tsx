@@ -23,6 +23,8 @@ import { PYTHON_RUN_TIMEOUT_MS } from '../../runner/python-client';
 import { IS_STATIC_SITE } from '../../site';
 import { LAB_PYTHON_RUN_TIMEOUT_MS, LAB_PYTHON_TEST_TIMEOUT_MS } from '../../../server/lab-types';
 import type { TaskViewProps } from '../tasks/types';
+import { useT } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
 
 type Panel = 'results' | 'console';
 type NextTarget = TaskViewProps['next'];
@@ -82,6 +84,7 @@ export default function PythonTaskView({ ct, header, onSimilar, next }: TaskView
   const [consoleOut, setConsoleOut] = useState<ConsoleOutput | null>(null);
   const [panel, setPanel] = useState<Panel>('results');
   const [showSolution, setShowSolution] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     if (!runtime.lab) warmUpPython();
@@ -135,7 +138,7 @@ export default function PythonTaskView({ ct, header, onSimilar, next }: TaskView
 
   const reset = () => {
     if (!files.data) return;
-    if (!confirm('Reset the editor to the starting code? Your current code will be lost.')) return;
+    if (!confirm(t.code.resetConfirm)) return;
     editorRef.current?.setValue(files.data.starter);
     setResult(null);
     setSuite(null);
@@ -146,12 +149,12 @@ export default function PythonTaskView({ ct, header, onSimilar, next }: TaskView
 
   const revealSolution = () => {
     const early = !solved && failed < ATTEMPTS_BEFORE_SOLUTION;
-    if (early && !confirm('Try at least 3 times before looking at the solution — struggling a bit is how you learn. Show it anyway?')) return;
+    if (early && !confirm(t.code.solutionConfirm)) return;
     markSolutionViewed(ct.id);
     setShowSolution(true);
   };
 
-  if (files.error) return <div className="p-8 text-bad">Could not load the task files: {files.error}</div>;
+  if (files.error) return <div className="p-8 text-bad">{t.code.loadFailed(files.error)}</div>;
 
   return (
     <div className="grid grid-cols-1 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(340px,2fr)_3fr]">
@@ -161,19 +164,19 @@ export default function PythonTaskView({ ct, header, onSimilar, next }: TaskView
         {files.data && <SupportFiles files={files.data.support} subject={testsMode ? task.subject : null} />}
         <div className="mt-5 space-y-3">
           {labStatus.data && !labStatus.data.ready && (
-            <LabSetupCallout status={labStatus.data} labName="Python lab" command={LAB_SETUP_COMMAND} onRecheck={() => setStatusKey((k) => k + 1)} />
+            <LabSetupCallout status={labStatus.data} lab="python" command={LAB_SETUP_COMMAND} onRecheck={() => setStatusKey((k) => k + 1)} />
           )}
           <HintsPanel taskId={ct.id} hints={task.hints} />
           {task.explanation && (failed > 0 || solved) && <ExplanationPanel text={task.explanation} />}
           {showSolution && files.data ? (
             <div className="card p-4">
-              <div className="mb-2 text-sm font-bold">📗 {testsMode ? 'Reference tests' : "Author's solution"}</div>
+              <div className="mb-2 text-sm font-bold">{testsMode ? t.code.referenceTests : t.code.authorSolution}</div>
               <CodeBlock code={files.data.solution} lang={editorLanguage(fileName)} />
-              <p className="mt-2 text-xs text-muted">Your solution can be different and still correct — what matters is that the checks pass.</p>
+              <p className="mt-2 text-xs text-muted">{t.code.canDiffer}</p>
             </div>
           ) : (
             <button className="btn btn-ghost btn-sm" onClick={revealSolution}>
-              👀 Show solution {failed < ATTEMPTS_BEFORE_SOLUTION && !solved && <span className="text-faint">(after 3 attempts)</span>}
+              {t.code.showSolution} {failed < ATTEMPTS_BEFORE_SOLUTION && !solved && <span className="text-faint">{t.code.after3}</span>}
             </button>
           )}
         </div>
@@ -186,22 +189,22 @@ export default function PythonTaskView({ ct, header, onSimilar, next }: TaskView
             🐍 {fileName}
           </span>
           {runtime.lab && (
-            <span className="hidden shrink-0 whitespace-nowrap text-xs text-faint md:inline" title="Runs with real pytest in lab/.venv on your computer">
-              💻 runs on your computer
+            <span className="hidden shrink-0 whitespace-nowrap text-xs text-faint md:inline" title={t.code.python.labBadgeTitle}>
+              {t.code.python.labBadge}
             </span>
           )}
           <div className="flex-1" />
           <EditorModeToggle />
-          <button className="btn btn-ghost btn-sm" onClick={reset} disabled={!files.data} title="Reset to the starting code">
-            ↺ <span className="hidden sm:inline">Reset</span>
+          <button className="btn btn-ghost btn-sm" onClick={reset} disabled={!files.data} title={t.code.resetTitle}>
+            ↺ <span className="hidden sm:inline">{t.code.reset}</span>
           </button>
           {runtime.runnable && (
-            <button className="btn btn-secondary btn-sm" onClick={doRun} disabled={!files.data || busy !== null || blocked} title="Run your file and see print() output">
-              ▶ Run
+            <button className="btn btn-secondary btn-sm" onClick={doRun} disabled={!files.data || busy !== null || blocked} title={t.code.python.runTitle}>
+              {t.code.run}
             </button>
           )}
           <button className="btn btn-primary btn-sm" onClick={doCheck} disabled={!files.data || busy !== null || blocked} title="Ctrl+Enter">
-            {busy === 'check' ? 'Checking…' : '✓ Check'}
+            {busy === 'check' ? t.code.checking : t.code.check}
           </button>
         </div>
         <div className="min-h-[280px] flex-1">
@@ -219,7 +222,7 @@ export default function PythonTaskView({ ct, header, onSimilar, next }: TaskView
               }}
             />
           ) : (
-            <div className="p-4 text-sm text-muted">Loading task…</div>
+            <div className="p-4 text-sm text-muted">{t.task.loading}</div>
           )}
         </div>
         <div className="flex h-[40%] min-h-[200px] flex-col border-t border-line bg-surface">
@@ -230,7 +233,7 @@ export default function PythonTaskView({ ct, header, onSimilar, next }: TaskView
                 onClick={() => setPanel(p)}
                 className={`-mb-px border-b-2 px-3 py-1.5 text-xs font-bold capitalize ${panel === p ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}`}
               >
-                {p}
+                {t.code.panels[p]}
               </button>
             ))}
           </div>
@@ -288,18 +291,17 @@ function PanelContent(props: PanelProps) {
 }
 
 function RunProblems({ run, label, seconds }: { run: PythonRunResult; label: string; seconds: number }) {
+  const t = useT();
   return (
     <>
       {run.unavailable && (
-        <Callout tone="warn" title="💻 The check could not run">
+        <Callout tone="warn" title={t.code.python.couldNotRun}>
           <p className="text-sm">{run.unavailable}</p>
         </Callout>
       )}
       {run.timedOut && (
-        <Callout tone="bad" title="⏱ Time limit exceeded">
-          The code ran for more than {seconds} seconds — most likely an infinite loop (check that every <code className="font-mono">while</code> condition
-          eventually becomes False), an algorithm that is too slow for a large input (for example, a loop inside a loop over thousands of items) or a server
-          that is started and never stops.
+        <Callout tone="bad" title={t.code.timeLimit}>
+          <Rich text={t.code.python.timeLimit(seconds)} />
         </Callout>
       )}
       {run.error && (
@@ -312,10 +314,11 @@ function RunProblems({ run, label, seconds }: { run: PythonRunResult; label: str
 }
 
 function RuleFailures({ items }: { items: string[] }) {
+  const t = useT();
   if (items.length === 0) return null;
   return (
     <div>
-      <div className="text-sm font-bold text-bad">Task requirements</div>
+      <div className="text-sm font-bold text-bad">{t.code.requirements}</div>
       <ul className="mt-1 space-y-1">
         {items.map((m) => (
           <li key={m} className="rounded-lg bg-sunken px-3 py-2 text-sm">
@@ -328,18 +331,19 @@ function RuleFailures({ items }: { items: string[] }) {
 }
 
 function TestList({ tests, wrongExpectation }: { tests: PythonTestCase[]; wrongExpectation?: boolean }) {
+  const t = useT();
   return (
     <ul className="space-y-1.5">
-      {tests.map((t) => (
-        <li key={t.name} className={`rounded-lg px-3 py-2 text-sm ${t.passed ? 'bg-ok-soft' : 'bg-bad-soft'}`}>
+      {tests.map((test) => (
+        <li key={test.name} className={`rounded-lg px-3 py-2 text-sm ${test.passed ? 'bg-ok-soft' : 'bg-bad-soft'}`}>
           <div className="flex gap-2">
-            <span className={t.passed ? 'text-ok' : 'text-bad'}>{t.passed ? '✓' : '✗'}</span>
-            <span className="min-w-0 flex-1 font-mono text-[13px]">{t.name}</span>
+            <span className={test.passed ? 'text-ok' : 'text-bad'}>{test.passed ? '✓' : '✗'}</span>
+            <span className="min-w-0 flex-1 font-mono text-[13px]">{test.name}</span>
           </div>
-          {!t.passed && t.error && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap pl-5 font-mono text-[13px] text-fg/90">{t.error}</pre>}
-          {!t.passed && t.hint && !wrongExpectation && <div className="mt-1 pl-5 text-xs text-muted">💡 {t.hint}</div>}
-          {!t.passed && wrongExpectation && (
-            <div className="mt-1 pl-5 text-xs text-muted">💡 This test fails on the CORRECT code, so its expectation is wrong. Re-read the code under test.</div>
+          {!test.passed && test.error && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap pl-5 font-mono text-[13px] text-fg/90">{test.error}</pre>}
+          {!test.passed && test.hint && !wrongExpectation && <div className="mt-1 pl-5 text-xs text-muted">💡 {test.hint}</div>}
+          {!test.passed && wrongExpectation && (
+            <div className="mt-1 pl-5 text-xs text-muted">{t.code.wrongExpectation}</div>
           )}
         </li>
       ))}
@@ -356,38 +360,31 @@ interface ResultsViewProps {
 }
 
 function ResultsView({ result, busy, runtime, onSimilar, next }: ResultsViewProps) {
-  if (busy) {
-    const where = runtime.lab ? 'with pytest on your computer… (a few seconds)' : '… (the very first check loads Python, a few seconds)';
-    return <div className="text-sm text-muted">⏳ Running your Python code and the tests {where}</div>;
-  }
+  const t = useT();
+  if (busy) return <div className="text-sm text-muted">{runtime.lab ? t.code.python.checkingLab : t.code.python.checkingBrowser}</div>;
   if (!result) {
     return (
       <div className="text-sm text-muted">
-        Press <b className="text-fg">Check</b> (Ctrl+Enter) to run the hidden tests on your code.
-        {runtime.runnable && (
-          <>
-            {' '}
-            Press <b className="text-fg">Run</b> to execute your file and see <code className="font-mono">print()</code> output.
-          </>
-        )}
+        <Rich text={t.code.python.idle} />
+        {runtime.runnable && <Rich text={t.code.python.idleRun} />}
       </div>
     );
   }
   if (result.unavailable) return <RunProblems run={result} label="" seconds={runtime.checkSeconds} />;
-  const passedCount = result.tests.filter((t) => t.passed).length;
-  const summary = result.tests.length > 0 ? `${passedCount} of ${result.tests.length} tests passed. Each failed test shows what was expected.` : 'Fix the problem below and check again.';
+  const passedCount = result.tests.filter((test) => test.passed).length;
+  const summary = result.tests.length > 0 ? t.code.testsSummary(passedCount, result.tests.length) : t.code.fixAndCheck;
   return (
     <div className="space-y-3">
       {result.passed ? (
-        <Callout tone="ok" title="All checks passed! 🎉">
-          All {result.tests.length} tests are green.
+        <Callout tone="ok" title={t.code.allPassed}>
+          {t.code.allGreen(result.tests.length)}
         </Callout>
       ) : (
-        <Callout tone="bad" title="Not passed yet">
+        <Callout tone="bad" title={t.code.notPassed}>
           {summary}
         </Callout>
       )}
-      <RunProblems run={result} label="Your code could not be loaded" seconds={runtime.checkSeconds} />
+      <RunProblems run={result} label={t.code.python.codeNotLoaded} seconds={runtime.checkSeconds} />
       <RuleFailures items={result.ruleFailures} />
       {result.tests.length > 0 && <TestList tests={result.tests} />}
       <NextActions passed={result.passed} onSimilar={onSimilar} next={next} />
@@ -412,60 +409,56 @@ function SuiteView({
   onSimilar?: () => void;
   next: NextTarget;
 }) {
-  if (busy) return <div className="text-sm text-muted">⏳ Running your tests on the real code and on {total} broken versions of it…</div>;
+  const t = useT();
+  if (busy) return <div className="text-sm text-muted">{t.code.runningMutants(total)}</div>;
   if (!result) {
     return (
       <div className="text-sm text-muted">
-        Here <b className="text-fg">you</b> write the tests. <b className="text-fg">Check</b> runs them on the real code (they must all pass) and then on {total}{' '}
-        deliberately broken versions — <i>mutants</i>. Good tests fail on every mutant: that means they would catch the bug.
+        <Rich text={t.code.mutantIntro(total)} />
       </div>
     );
   }
   if (result.unavailable) return <RunProblems run={result} label="" seconds={runtime.checkSeconds} />;
   const killed = result.mutants.filter((m) => m.killed).length;
-  const green = !result.error && !result.timedOut && result.tests.length > 0 && result.tests.every((t) => t.passed);
-  const summary = green
-    ? `Your tests pass on the real code and catch ${killed} of ${total} bugs. Add tests for the cases that are still missing.`
-    : 'First make every test pass on the real code: a test that fails on correct code has a wrong expectation.';
+  const green = !result.error && !result.timedOut && result.tests.length > 0 && result.tests.every((test) => test.passed);
+  const summary = green ? t.code.catchSome(killed, total) : t.code.firstGreen;
   return (
     <div className="space-y-3">
       {result.passed ? (
-        <Callout tone="ok" title="Great tests! 🎉">
-          All {result.tests.length} tests pass on the real code and catch all {total} bugs.
+        <Callout tone="ok" title={t.code.greatTests}>
+          {t.code.catchAll(result.tests.length, total)}
         </Callout>
       ) : (
-        <Callout tone="bad" title="Not passed yet">
+        <Callout tone="bad" title={t.code.notPassed}>
           {summary}
         </Callout>
       )}
-      <RunProblems run={result} label="Your test file could not be loaded" seconds={runtime.checkSeconds} />
+      <RunProblems run={result} label={t.code.python.testsNotLoaded} seconds={runtime.checkSeconds} />
       <RuleFailures items={result.ruleFailures} />
       {result.tooFewTests && minTests !== undefined && (
-        <Callout tone="bad" title={`Write at least ${minTests} tests`}>
-          One test_ function per behaviour: valid values, boundaries, invalid input…
+        <Callout tone="bad" title={t.code.writeAtLeast(minTests)}>
+          {t.code.python.onePerBehaviour}
         </Callout>
       )}
       {result.tests.length > 0 && (
         <div>
-          <div className="mb-1 text-xs font-bold uppercase tracking-wide text-faint">Your tests on the real code</div>
+          <div className="mb-1 text-xs font-bold uppercase tracking-wide text-faint">{t.code.onRealCode}</div>
           <TestList tests={result.tests} wrongExpectation />
         </div>
       )}
       {result.mutants.length > 0 && (
         <div>
-          <div className="mb-1 text-xs font-bold uppercase tracking-wide text-faint">
-            🐛 Bugs caught: {killed} of {total}
-          </div>
+          <div className="mb-1 text-xs font-bold uppercase tracking-wide text-faint">{t.code.bugsCaught(killed, total)}</div>
           <ul className="space-y-1.5">
             {result.mutants.map((m) => (
               <li key={m.id} className={`rounded-lg px-3 py-2 text-sm ${m.killed ? 'bg-ok-soft' : 'bg-bad-soft'}`}>
                 {m.killed ? (
                   <span>
-                    <span className="text-ok">✓ Caught:</span> {m.description}
+                    <span className="text-ok">{t.code.caught}</span> {m.description}
                   </span>
                 ) : (
                   <span>
-                    <span className="text-bad">✗ A broken version survived.</span> 💡 {m.hint}
+                    <span className="text-bad">{t.code.survived}</span> 💡 {m.hint}
                   </span>
                 )}
               </li>
@@ -479,21 +472,17 @@ function SuiteView({
 }
 
 function ConsoleView({ out, busy, runtime }: { out: ConsoleOutput | null; busy: boolean; runtime: RuntimeInfo }) {
-  if (busy) return <div className="text-sm text-muted">⏳ Running… {runtime.lab ? '(python on your computer)' : '(the first run loads Python, a few seconds)'}</div>;
-  if (!out) return <div className="text-sm text-muted">Output of print() from Run / Check appears here.</div>;
+  const t = useT();
+  if (busy) return <div className="text-sm text-muted">{runtime.lab ? t.code.python.runningLab : t.code.python.runningBrowser}</div>;
+  if (!out) return <div className="text-sm text-muted">{t.code.python.consoleIdle}</div>;
   const empty = out.run.stdout === '' && !out.run.error && !out.run.timedOut && !out.run.unavailable;
   return (
     <div className="space-y-2 font-mono text-[13px]">
-      {empty && <div className="text-muted">(no output{out.source === 'run' ? ' — add print(...) to your file to see something' : ''})</div>}
+      {empty && <div className="text-muted">{out.source === 'run' ? t.code.python.noOutputRun : t.code.noOutput}</div>}
       {out.run.stdout && <pre className="whitespace-pre-wrap">{out.run.stdout}</pre>}
       {out.run.error && <pre className="whitespace-pre-wrap text-bad">💥 {out.run.error}</pre>}
       {out.run.unavailable && <div className="text-bad">💻 {out.run.unavailable}</div>}
-      {out.run.timedOut && (
-        <div className="text-bad">
-          ⏱ Stopped after {out.source === 'run' ? runtime.runSeconds : runtime.checkSeconds} seconds (an infinite loop, a too slow algorithm or a server that never
-          stops?)
-        </div>
-      )}
+      {out.run.timedOut && <div className="text-bad">{t.code.python.stopped(out.source === 'run' ? runtime.runSeconds : runtime.checkSeconds)}</div>}
     </div>
   );
 }
@@ -505,6 +494,7 @@ function editorLanguage(file: string): 'python' | 'html' {
 
 function SupportFiles({ files, subject }: { files: Record<string, string>; subject: string | null }) {
   // Empty files (a package's __init__.py) only make the list longer.
+  const t = useT();
   const entries = Object.entries(files).filter(([, code]) => code.trim() !== '');
   if (entries.length === 0) return null;
   return (
@@ -518,7 +508,7 @@ function SupportFiles({ files, subject }: { files: Record<string, string>; subje
             title={
               <span>
                 📄 <span className="font-mono">{name}</span>{' '}
-                <span className="font-normal text-muted">{isSubject ? '— the code you are testing (read-only)' : '— project file (read-only)'}</span>
+                <span className="font-normal text-muted">{isSubject ? t.code.testedFile : t.code.projectFile}</span>
               </span>
             }
           >

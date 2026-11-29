@@ -6,6 +6,7 @@ import { fetchLogin, findOrCreateGist, readGist, SyncError, writeGist } from './
 import { combineProgress, sameProgress } from './merge';
 import { isSignedIn, useAccount } from '../account/accountSync';
 import { ACCOUNTS_ENABLED } from '../account/client';
+import { tr } from '../../i18n';
 
 /**
  * Progress sync between devices (the course on the computer, the website on the phone) through one secret GitHub gist.
@@ -105,7 +106,7 @@ async function runSync(): Promise<void> {
     const remote = fromFile(remoteText);
     // There is a file, but it is not readable progress: stop rather than overwrite the only other copy with this device's.
     if (remoteText !== null && remote === null) {
-      throw new SyncError('The progress file on GitHub could not be read, so nothing was changed. Try again later.', 'other');
+      throw new SyncError(tr().sync.errors.unreadable, 'other');
     }
     const localEpoch = epoch ?? '';
     const nextEpoch = remote && remote.epoch > localEpoch ? remote.epoch : localEpoch;

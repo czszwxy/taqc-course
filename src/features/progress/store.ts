@@ -155,14 +155,19 @@ export type Theme = 'dark' | 'light';
 /** Code editor of code tasks: auto = the simple touch editor on phones / tablets, Monaco elsewhere. */
 export type EditorMode = 'auto' | 'full' | 'simple';
 
+/** Interface language; lesson content stays Ukrainian. Switched in the top bar or with Alt+M (src/i18n). */
+export type Language = 'en' | 'uk';
+
 interface SettingsState {
   theme: Theme;
   /** The course (profession) the learner is studying: course maps, lesson menus and "next lesson" follow it. */
   currentCourseId?: string;
   editorMode: EditorMode;
+  language: Language;
   setTheme: (t: Theme) => void;
   setCurrentCourse: (id: string) => void;
   setEditorMode: (mode: EditorMode) => void;
+  setLanguage: (language: Language) => void;
 }
 
 export const useSettings = create<SettingsState>()(
@@ -170,9 +175,11 @@ export const useSettings = create<SettingsState>()(
     (set) => ({
       theme: 'dark',
       editorMode: 'auto',
+      language: 'en',
       setTheme: (theme) => set({ theme }),
       setCurrentCourse: (currentCourseId) => set({ currentCourseId }),
       setEditorMode: (editorMode) => set({ editorMode }),
+      setLanguage: (language) => set({ language }),
     }),
     { name: STORAGE_KEYS.settings, version: 1 },
   ),

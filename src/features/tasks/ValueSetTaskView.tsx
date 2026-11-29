@@ -6,6 +6,7 @@ import { Callout } from '../../components/ui';
 import { GENERATORS, parseNumberList } from './generators';
 import { ExplanationPanel, FailureList, HintsPanel, NextActions } from './shared';
 import type { TaskViewProps } from './types';
+import { useT } from '../../i18n';
 
 export function ValueSetTaskView({ ct, seed, header, onSimilar, next }: TaskViewProps) {
   const task = ct.task as ValueSetTask;
@@ -15,12 +16,13 @@ export function ValueSetTaskView({ ct, seed, header, onSimilar, next }: TaskView
   const problem = useMemo(() => generator?.(task.generator.params, seed), [generator, task.generator.params, seed]);
   const [input, setInput] = useState('');
   const [result, setResult] = useState<{ passed: boolean; messages: string[] } | null>(null);
+  const t = useT();
 
-  if (!problem) return <div className="p-8 text-bad">Unknown generator "{task.generator.name}"</div>;
+  if (!problem) return <div className="p-8 text-bad">{t.valueSet.unknownGenerator(task.generator.name)}</div>;
   const parsed = parseNumberList(input);
 
   const check = () => {
-    const messages = parsed.invalid.length ? [`Не числа: ${parsed.invalid.map((t) => `\`${t}\``).join(', ')}`] : problem.feedback(parsed.values);
+    const messages = parsed.invalid.length ? [t.valueSet.notNumbers(parsed.invalid.map((v) => `\`${v}\``).join(', '))] : problem.feedback(parsed.values);
     const passed = messages.length === 0;
     setResult({ passed, messages });
     recordAttempt(ct.id, passed);
@@ -29,17 +31,17 @@ export function ValueSetTaskView({ ct, seed, header, onSimilar, next }: TaskView
   return (
     <div className="mx-auto max-w-3xl px-5 py-7 lg:px-8">
       {header}
-      {seed > 0 && <div className="chip chip-accent mb-3">Similar task #{seed}</div>}
+      {seed > 0 && <div className="chip chip-accent mb-3">{t.valueSet.similar(seed)}</div>}
       <Markdown>{problem.statement}</Markdown>
 
       <div className="card mt-5 p-5">
         <label className="label" htmlFor="values">
-          Values to test
+          {t.valueSet.values}
         </label>
         <input
           id="values"
           className="input font-mono"
-          placeholder="e.g. 1, 2, 3"
+          placeholder={t.valueSet.placeholder}
           value={input}
           onChange={(e) => {
             setInput(e.target.value);
@@ -64,15 +66,15 @@ export function ValueSetTaskView({ ct, seed, header, onSimilar, next }: TaskView
         </div>
         {!result?.passed && (
           <button className="btn btn-primary mt-3" disabled={parsed.values.length === 0} onClick={check}>
-            Check
+            {t.common.check}
           </button>
         )}
       </div>
 
       <div className="mt-5 space-y-3">
-        {result && !result.passed && <FailureList title="Not quite — here is what's off:" items={result.messages} />}
+        {result && !result.passed && <FailureList title={t.valueSet.notQuite} items={result.messages} />}
         {result?.passed && (
-          <Callout tone="ok" title="Correct! 🎉">
+          <Callout tone="ok" title={t.valueSet.correct}>
             <Markdown compact>{problem.answerNote}</Markdown>
           </Callout>
         )}

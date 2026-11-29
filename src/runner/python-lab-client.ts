@@ -1,5 +1,6 @@
 import { LAB_ROUTE, type LabPythonJob, type LabPythonResponse, type LabStatus } from '../../server/lab-types';
 import { IS_STATIC_SITE } from '../site';
+import { tr } from '../i18n';
 import type { PythonRunResult } from './python-protocol';
 
 /**
@@ -7,19 +8,18 @@ import type { PythonRunResult } from './python-protocol';
  * through the dev server (server/lab-python-tasks.ts). On the website there is no lab.
  */
 
-export const SITE_PYTHON_LAB_MESSAGE =
-  'This task uses Python packages (FastAPI) that run only in the course on your computer, so on this website it cannot be checked. Write your code here if you like (the draft is saved in this browser), then check it in the course on your computer.';
+/** Messages are read when they are needed, in the interface language of that moment. */
+const siteMessage = (): string => tr().lab.pythonSite;
 
-const NOT_AVAILABLE =
-  'Lab Python tasks run inside the local my-university server. Start the app with the launcher (or npm run dev) and reload this page.';
+const notAvailable = (): string => tr().lab.pythonOffline;
 
 export async function fetchPythonLabStatus(): Promise<LabStatus> {
-  if (IS_STATIC_SITE) return { ready: false, message: SITE_PYTHON_LAB_MESSAGE };
+  if (IS_STATIC_SITE) return { ready: false, message: siteMessage() };
   try {
     const res = await fetch(`${LAB_ROUTE}/python/status`, { cache: 'no-store' });
-    return res.ok ? ((await res.json()) as LabStatus) : { ready: false, message: NOT_AVAILABLE };
+    return res.ok ? ((await res.json()) as LabStatus) : { ready: false, message: notAvailable() };
   } catch {
-    return { ready: false, message: NOT_AVAILABLE };
+    return { ready: false, message: notAvailable() };
   }
 }
 
@@ -28,7 +28,7 @@ const unavailable = (jobs: readonly LabPythonJob[], message: string): PythonRunR
 
 /** Runs the jobs in the lab venv (a few at a time on the server); one result per job, in order. */
 export async function runPythonLabJobs(jobs: readonly LabPythonJob[]): Promise<PythonRunResult[]> {
-  if (IS_STATIC_SITE) return unavailable(jobs, SITE_PYTHON_LAB_MESSAGE);
+  if (IS_STATIC_SITE) return unavailable(jobs, siteMessage());
   try {
     const res = await fetch(`${LAB_ROUTE}/python/run`, {
       method: 'POST',
@@ -38,6 +38,6 @@ export async function runPythonLabJobs(jobs: readonly LabPythonJob[]): Promise<P
     const body = (await res.json()) as LabPythonResponse;
     return body.ok ? body.results : unavailable(jobs, body.message);
   } catch (e) {
-    return unavailable(jobs, `${NOT_AVAILABLE} (${e instanceof Error ? e.message : String(e)})`);
+    return unavailable(jobs, `${notAvailable()} (${e instanceof Error ? e.message : String(e)})`);
   }
 }

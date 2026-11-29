@@ -8,13 +8,15 @@ import { trackClass } from '../components/ui';
 import { useCurrentCourse } from '../app/currentCourse';
 import { stationState, type StationState } from '../app/RouteMap';
 import { Workdesk } from '../features/workdesk/Workdesk';
+import { useT } from '../i18n';
 
 type ProgressInput = Parameters<typeof courseStats>[1];
 
-const STATUS: Record<CourseStatus, { stamp: string; className: string }> = {
-  available: { stamp: 'ready', className: 'text-ok' },
-  'in-progress': { stamp: 'growing', className: 'text-accent-fg' },
-  planned: { stamp: 'coming soon', className: 'text-faint' },
+/** Colour of the status stamp (the words come from the dictionary). */
+const STATUS_TONE: Record<CourseStatus, string> = {
+  available: 'text-ok',
+  'in-progress': 'text-accent-fg',
+  planned: 'text-faint',
 };
 
 /** A module on the mini route: the same states as the stations of the course map ("you are here" is not shown). */
@@ -47,13 +49,14 @@ export function CatalogPage() {
   const current = useCurrentCourse();
   // Once anything is done, the home screen is the learner's desk; before that, the welcome.
   const hasProgress = Object.keys(tasks).length > 0 || Object.keys(theoryRead).length > 0;
+  const t = useT();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
       {current && hasProgress ? <Workdesk course={current} /> : <Welcome />}
 
       <h2 className="mt-12 font-display text-2xl font-bold">
-        <span className="marker">Professions</span>
+        <span className="marker">{t.catalog.professions}</span>
       </h2>
       <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {catalog.courses.map((c, i) => (
@@ -66,16 +69,15 @@ export function CatalogPage() {
 
 /** Shown before the learner has done anything; afterwards the Workdesk takes its place. */
 function Welcome() {
+  const t = useT();
   return (
     <section className="page px-6 py-7 lg:px-10 lg:py-9">
-      <div className="hand text-[1.6rem]">your own university — pick a profession</div>
+      <div className="hand text-[1.6rem]">{t.catalog.welcomeNote}</div>
       <h1 className="mt-1 max-w-3xl font-display text-[2rem] font-bold leading-tight lg:text-[2.6rem]">
-        From zero to your <span className="marker">first job in IT</span>
+        {t.catalog.welcomeTitle}
+        <span className="marker">{t.catalog.welcomeMarked}</span>
       </h1>
-      <p className="mt-3 max-w-2xl text-muted">
-        Self-study courses with theory, practice that is checked automatically, real tools and a portfolio project. Modules that several professions
-        share — testing basics, Git, SQL, HTTP, getting hired — are written once and your progress in them counts in every course that uses them.
-      </p>
+      <p className="mt-3 max-w-2xl text-muted">{t.catalog.welcomeText}</p>
     </section>
   );
 }
@@ -83,7 +85,7 @@ function Welcome() {
 function CourseCard({ course, index, data }: { course: Course; index: number; data: ProgressInput }) {
   const stats = courseStats(course, data);
   const modulesReady = course.modules.filter((m) => m.available).length;
-  const status = STATUS[course.status];
+  const t = useT();
   return (
     <Link
       to={coursePath(course)}
@@ -94,15 +96,15 @@ function CourseCard({ course, index, data }: { course: Course; index: number; da
         <span className="text-[2.2rem] leading-none" aria-hidden="true">
           {course.icon}
         </span>
-        <span className={`font-hand text-[1.3rem] font-bold leading-none ${status.className}`}>{status.stamp}</span>
+        <span className={`font-hand text-[1.3rem] font-bold leading-none ${STATUS_TONE[course.status]}`}>{t.catalog.status[course.status]}</span>
       </div>
       <h3 className="mt-3 font-display text-xl font-bold leading-snug group-hover:text-accent-fg">{course.title}</h3>
       <div className="text-sm font-bold text-track">{course.subtitle}</div>
       <p className="mt-2 line-clamp-4 flex-1 text-sm text-muted">{course.description}</p>
       <MiniRoute course={course} data={data} />
       <div className="mt-2 text-xs tabular-nums text-muted">
-        {modulesReady}/{course.modules.length} modules ready · {course.lessons.length} lessons
-        {stats.percent > 0 && ` · ${stats.percent}% done`}
+        {t.catalog.cardStats(modulesReady, course.modules.length, course.lessons.length)}
+        {stats.percent > 0 && t.catalog.percentDone(stats.percent)}
       </div>
     </Link>
   );

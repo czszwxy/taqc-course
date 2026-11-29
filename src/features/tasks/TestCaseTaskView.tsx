@@ -3,9 +3,10 @@ import { PRIORITIES, TEST_TYPES, type TestCaseModel, type TestCaseTask } from '.
 import { useProgress } from '../progress/store';
 import { Markdown } from '../../components/Markdown';
 import { Callout } from '../../components/ui';
+import { useT, type Dict } from '../../i18n';
 import { checkTestCase, type FormValues } from './forms';
 import { Field, ModelView, Select, StepsEditor, TextArea, TextInput } from './FormFields';
-import { Collapsible, CopyForReview, ExplanationPanel, FailureList, HintsPanel, NextActions, SelfReviewChecklist, PlaygroundLink } from './shared';
+import { Collapsible, CopyForReview, ExplanationPanel, FailureList, HintsPanel, NextActions, SelfReviewChecklist, PlaygroundLink, reviewLines } from './shared';
 import type { TaskViewProps } from './types';
 
 interface TestCaseForm {
@@ -19,21 +20,27 @@ interface TestCaseForm {
 }
 
 const EMPTY: TestCaseForm = { title: '', preconditions: '', testData: '', steps: [''], expectedResult: '', priority: '', type: '' };
+const DRAFT_SAVE_DELAY_MS = 400;
+/** The model answer can be opened after this many failed checks (or earlier with a confirmation). */
+const REVEAL_AFTER_FAILS = 2;
+const SHORT_ROWS = 2;
+const DATA_ROWS = 3;
 
-export function testCaseRows(t: TestCaseModel | TestCaseForm): [string, string | string[]][] {
+export function testCaseRows(tc: TestCaseModel | TestCaseForm, f: Dict['fields']): [string, string | string[]][] {
   return [
-    ['Title', t.title],
-    ['Type', t.type],
-    ['Priority', t.priority],
-    ['Preconditions', t.preconditions],
-    ['Test data', t.testData],
-    ['Steps', t.steps.filter((s) => s.trim())],
-    ['Expected result', t.expectedResult],
+    [f.title, tc.title],
+    [f.type, tc.type],
+    [f.priority, tc.priority],
+    [f.preconditions, tc.preconditions],
+    [f.testData, tc.testData],
+    [f.steps, tc.steps.filter((s) => s.trim())],
+    [f.expectedResult, tc.expectedResult],
   ];
 }
 
 export function TestCaseTaskView({ ct, header, onSimilar, next }: TaskViewProps) {
   const task = ct.task as TestCaseTask;
+  const t = useT();
   const saveDraft = useProgress((s) => s.saveDraft);
   const recordAttempt = useProgress((s) => s.recordAttempt);
   const markSolutionViewed = useProgress((s) => s.markSolutionViewed);
@@ -46,17 +53,17 @@ export function TestCaseTaskView({ ct, header, onSimilar, next }: TaskViewProps)
   const [showModel, setShowModel] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => saveDraft(ct.id, form), 400);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => saveDraft(ct.id, form), DRAFT_SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [form, ct.id, saveDraft]);
 
   const set = <K extends keyof TestCaseForm>(k: K, v: TestCaseForm[K]) => {
-    setForm((f) => ({ ...f, [k]: v }));
+    setForm((prev) => ({ ...prev, [k]: v }));
     if (result && !result.passed) setResult(null);
   };
 
   const submit = () => {
-    const failures = checkTestCase(form as unknown as FormValues, task.rules);
+    const failures = checkTestCase(form as unknown as FormValues, task.rules, t.formRules);
     const passed = failures.length === 0;
     setResult({ passed, failures });
     recordAttempt(ct.id, passed);
@@ -68,23 +75,23 @@ export function TestCaseTaskView({ ct, header, onSimilar, next }: TaskViewProps)
   const locked = Boolean(result?.passed);
 
   const revealModel = () => {
-    if (!solved && failed < 2 && !confirm('Try at least twice before looking at the model answer. Show it anyway?')) return;
+    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm(t.common.modelConfirm)) return;
     markSolutionViewed(ct.id);
     setShowModel(true);
   };
 
   const reviewBundle = () =>
     [
-      `## Task: ${task.title}`,
+      t.tasks.review.task(task.title),
       task.statement,
-      '## My test case',
-      ...testCaseRows(form).map(([k, v]) => `**${k}:** ${Array.isArray(v) ? '\n' + v.map((s, i) => `${i + 1}. ${s}`).join('\n') : v}`),
-      '## Model answer',
-      ...testCaseRows(task.model).map(([k, v]) => `**${k}:** ${Array.isArray(v) ? '\n' + v.map((s, i) => `${i + 1}. ${s}`).join('\n') : v}`),
-      '## Review criteria',
+      t.testCase.reviewMine,
+      ...reviewLines(testCaseRows(form, t.fields)),
+      t.tasks.review.model,
+      ...reviewLines(testCaseRows(task.model, t.fields)),
+      t.tasks.review.criteria,
       ...task.checklist.map((c) => `- ${c}`),
       '',
-      'Please review my test case against the criteria and the model answer. What is good, what is missing, and how would a senior QA improve it?',
+      t.testCase.reviewAsk,
     ].join('\n\n');
 
   return (
@@ -94,34 +101,34 @@ export function TestCaseTaskView({ ct, header, onSimilar, next }: TaskViewProps)
       <PlaygroundLink id={task.playground} />
 
       <div className="card mt-6 space-y-4 p-5">
-        <div className="text-sm font-semibold">Your test case</div>
-        <Field label="Title" required hint="What is checked + under which condition">
-          <TextInput value={form.title} onChange={(v) => set('title', v)} disabled={locked} placeholder="Sign-up: … when …" />
+        <div className="text-sm font-semibold">{t.testCase.yours}</div>
+        <Field label={t.fields.title} required hint={t.testCase.titleHint}>
+          <TextInput value={form.title} onChange={(v) => set('title', v)} disabled={locked} placeholder={t.testCase.titlePlaceholder} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Type" required>
+          <Field label={t.fields.type} required>
             <Select value={form.type} onChange={(v) => set('type', v)} options={TEST_TYPES} disabled={locked} />
           </Field>
-          <Field label="Priority" required>
+          <Field label={t.fields.priority} required>
             <Select value={form.priority} onChange={(v) => set('priority', v)} options={PRIORITIES} disabled={locked} />
           </Field>
         </div>
-        <Field label="Preconditions" hint="State of the system before step 1">
-          <TextArea value={form.preconditions} onChange={(v) => set('preconditions', v)} disabled={locked} rows={2} />
+        <Field label={t.fields.preconditions} hint={t.testCase.preconditionsHint}>
+          <TextArea value={form.preconditions} onChange={(v) => set('preconditions', v)} disabled={locked} rows={SHORT_ROWS} />
         </Field>
-        <Field label="Test data" hint="Exact values you will enter">
-          <TextArea value={form.testData} onChange={(v) => set('testData', v)} disabled={locked} rows={3} />
+        <Field label={t.fields.testData} hint={t.testCase.testDataHint}>
+          <TextArea value={form.testData} onChange={(v) => set('testData', v)} disabled={locked} rows={DATA_ROWS} />
         </Field>
-        <Field label="Steps" required hint="One action per step. Enter adds a new step.">
-          <StepsEditor steps={form.steps} onChange={(s) => set('steps', s)} disabled={locked} placeholder="Open …" />
+        <Field label={t.fields.steps} required hint={t.testCase.stepsHint}>
+          <StepsEditor steps={form.steps} onChange={(s) => set('steps', s)} disabled={locked} placeholder={t.testCase.stepsPlaceholder} />
         </Field>
-        <Field label="Expected result" required hint="Observable and verifiable outcome">
-          <TextArea value={form.expectedResult} onChange={(v) => set('expectedResult', v)} disabled={locked} rows={2} />
+        <Field label={t.fields.expectedResult} required hint={t.testCase.expectedHint}>
+          <TextArea value={form.expectedResult} onChange={(v) => set('expectedResult', v)} disabled={locked} rows={SHORT_ROWS} />
         </Field>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {!locked && (
             <button className="btn btn-primary" onClick={submit}>
-              Submit test case
+              {t.testCase.submit}
             </button>
           )}
           <CopyForReview build={reviewBundle} />
@@ -129,10 +136,10 @@ export function TestCaseTaskView({ ct, header, onSimilar, next }: TaskViewProps)
       </div>
 
       <div className="mt-5 space-y-3">
-        {result && !result.passed && <FailureList title="Your test case needs some fixes:" items={result.failures} />}
+        {result && !result.passed && <FailureList title={t.testCase.needsFixes} items={result.failures} />}
         {result?.passed && (
-          <Callout tone="ok" title="All checks passed 🎉">
-            Automatic checks cover structure and key details. Now compare with the model answer and go through the self-review checklist.
+          <Callout tone="ok" title={t.common.allChecksPassed}>
+            {t.testCase.passedText}
           </Callout>
         )}
         {result && <NextActions passed={result.passed} onSimilar={onSimilar} next={next} />}
@@ -140,14 +147,14 @@ export function TestCaseTaskView({ ct, header, onSimilar, next }: TaskViewProps)
         <HintsPanel taskId={ct.id} hints={task.hints} />
         {showModel ? (
           <>
-            <Collapsible title="📗 Model answer" defaultOpen>
-              <ModelView rows={testCaseRows(task.model)} />
+            <Collapsible title={t.common.modelAnswer} defaultOpen>
+              <ModelView rows={testCaseRows(task.model, t.fields)} />
             </Collapsible>
             <SelfReviewChecklist items={task.checklist} />
           </>
         ) : (
           <button className="btn btn-ghost btn-sm" onClick={revealModel}>
-            👀 Show model answer
+            {t.common.showModel}
           </button>
         )}
       </div>

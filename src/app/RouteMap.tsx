@@ -4,6 +4,7 @@ import type { Course, CourseModule } from '../content/loader';
 import { lessonStats, moduleStats } from '../features/progress/selectors';
 import { trackClass } from '../components/ui';
 import { formatModuleNumber } from '../lib/format';
+import { useT, type Dict } from '../i18n';
 
 type ProgressInput = Parameters<typeof moduleStats>[1];
 type ModuleProgress = ReturnType<typeof moduleStats>;
@@ -54,7 +55,8 @@ export function linePosition(index: number, count: number, size: RowSize = 'larg
 
 /** The "you are here" label next to the current station. */
 export function HereLabel() {
-  return <span className="shrink-0 rounded bg-highlight px-1.5 py-0.5 text-xs font-bold text-highlight-fg">you are here</span>;
+  const t = useT();
+  return <span className="shrink-0 rounded bg-highlight px-1.5 py-0.5 text-xs font-bold text-highlight-fg">{t.routeMap.here}</span>;
 }
 
 export function stationState(m: CourseModule, ms: ModuleProgress, here: string | undefined): StationState {
@@ -64,9 +66,6 @@ export function stationState(m: CourseModule, ms: ModuleProgress, here: string |
   if (ms.started) return 'started';
   return 'ahead';
 }
-
-/** What a screen reader says about a lesson whose marker it cannot see ("you are here" and "coming soon" are visible text). */
-export const STATE_LABEL: Partial<Record<StationState, string>> = { done: 'done', started: 'in progress', ahead: 'not started' };
 
 /** A lesson's state on the line: one rule for the stops on the course map and the stations on the module page. */
 export function lessonState(p: PlannedLesson, data: ProgressInput, here: string | undefined): StationState {
@@ -92,10 +91,10 @@ function stopClass(p: PlannedLesson, data: ProgressInput): string {
 }
 
 /** The count next to the stops: the stops show which lessons are done, the count says how many. */
-function moduleCount(m: CourseModule, ms: ModuleProgress): string {
-  if (!m.available) return 'coming soon';
-  if (ms.started) return `${ms.completed} of ${ms.total} done`;
-  return `${ms.total} lessons`;
+function moduleCount(m: CourseModule, ms: ModuleProgress, t: Dict): string {
+  if (!m.available) return t.common.comingSoon;
+  if (ms.started) return t.routeMap.doneOf(ms.completed, ms.total);
+  return t.common.lessons(ms.total);
 }
 
 /** The left column of a row: a piece of the line (`line` = its position and look) with an optional marker on it. */
@@ -109,6 +108,7 @@ export function Rail({ line, size = 'large', children }: { line: string; size?: 
 }
 
 function Station({ module: m, data, here }: { module: CourseModule; data: ProgressInput; here: string | undefined }) {
+  const t = useT();
   const ms = moduleStats(m, data);
   const state = stationState(m, ms, here);
   return (
@@ -131,7 +131,7 @@ function Station({ module: m, data, here }: { module: CourseModule; data: Progre
               ))}
             </span>
           )}
-          <span className="shrink-0 text-xs tabular-nums text-muted">{moduleCount(m, ms)}</span>
+          <span className="shrink-0 text-xs tabular-nums text-muted">{moduleCount(m, ms, t)}</span>
         </span>
       </Link>
     </li>
@@ -143,9 +143,10 @@ function Station({ module: m, data, here }: { module: CourseModule; data: Progre
  * modules are stations, lessons are stops, and a track change is an interchange.
  */
 export function RouteMap({ course, data, here }: { course: Course; data: ProgressInput; here: string | undefined }) {
+  const t = useT();
   const lastTrack = course.tracks.length - 1;
   return (
-    <ol className="page mt-6 max-w-4xl px-2 py-2 sm:px-4" aria-label="Course route">
+    <ol className="page mt-6 max-w-4xl px-2 py-2 sm:px-4" aria-label={t.routeMap.route}>
       {course.tracks.map((track, i) => (
         <li key={track.id} className={trackClass(i)}>
           <div className="flex">
@@ -169,8 +170,8 @@ export function RouteMap({ course, data, here }: { course: Course; data: Progres
                 <span className="absolute left-1/2 top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-md border-[5px] border-fg bg-surface" />
               </Rail>
               <div className="px-3 py-5">
-                <div className="font-display text-2xl font-bold">First job</div>
-                <div className="text-sm text-muted">End of the line: you are ready to apply.</div>
+                <div className="font-display text-2xl font-bold">{t.routeMap.firstJob}</div>
+                <div className="text-sm text-muted">{t.routeMap.endOfLine}</div>
               </div>
             </div>
           )}

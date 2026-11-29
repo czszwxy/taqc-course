@@ -11,6 +11,8 @@ import { buildPage, linksStylesheet } from '../../runner/web-page';
 import { checkWebTask, type WebCheckResult } from '../../runner/web';
 import type { TestResult } from '../../runner/harness';
 import type { TaskViewProps } from '../tasks/types';
+import { useT } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
 
 type Panel = 'preview' | 'checks';
 type Files = Partial<Record<WebFile, string>>;
@@ -66,6 +68,7 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<WebCheckResult | null>(null);
   const [showSolution, setShowSolution] = useState(false);
+  const t = useT();
 
   const initialFiles = useMemo((): Files => {
     if (!files.data) return {};
@@ -98,7 +101,7 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
 
   const reset = (): void => {
     if (!files.data) return;
-    if (!confirm('Reset every file to the starting code? Your current code will be lost.')) return;
+    if (!confirm(t.code.resetFilesConfirm)) return;
     codeRef.current = { ...files.data.starter };
     editorRef.current?.setValue(files.data.starter[current] ?? '');
     setPreviewFiles({ ...files.data.starter });
@@ -110,12 +113,12 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
   const solved = progress?.status === 'solved';
   const revealSolution = (): void => {
     const early = !solved && failed < ATTEMPTS_BEFORE_SOLUTION;
-    if (early && !confirm('Try at least 3 times before looking at the solution — struggling a bit is how you learn. Show it anyway?')) return;
+    if (early && !confirm(t.code.solutionConfirm)) return;
     markSolutionViewed(ct.id);
     setShowSolution(true);
   };
 
-  if (files.error) return <div className="p-8 text-bad">Could not load the task files: {files.error}</div>;
+  if (files.error) return <div className="p-8 text-bad">{t.code.loadFailed(files.error)}</div>;
   const pageFiles: Files = { ...files.data?.support, ...previewFiles };
 
   return (
@@ -131,7 +134,7 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
             <SolutionFiles data={files.data} />
           ) : (
             <button className="btn btn-ghost btn-sm" onClick={revealSolution}>
-              👀 Show solution {failed < ATTEMPTS_BEFORE_SOLUTION && !solved && <span className="text-faint">(after 3 attempts)</span>}
+              {t.code.showSolution} {failed < ATTEMPTS_BEFORE_SOLUTION && !solved && <span className="text-faint">{t.code.after3}</span>}
             </button>
           )}
         </div>
@@ -140,7 +143,7 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
       {/* On a phone the statement comes first and the page scrolls; the editor and the preview get most of the screen. */}
       <section className="flex h-[88dvh] min-h-[560px] flex-col border-t-2 border-line lg:h-auto lg:min-h-0 lg:border-t-0">
         <div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2">
-          <div className="flex min-w-0 gap-1" role="tablist" aria-label="Files">
+          <div className="flex min-w-0 gap-1" role="tablist" aria-label={t.web.files}>
             {learnerNames.map((name) => (
               <button
                 key={name}
@@ -155,11 +158,11 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
           </div>
           <div className="flex-1" />
           <EditorModeToggle />
-          <button className="btn btn-ghost btn-sm" onClick={reset} disabled={!files.data} title="Reset to the starting code">
-            ↺ <span className="hidden sm:inline">Reset</span>
+          <button className="btn btn-ghost btn-sm" onClick={reset} disabled={!files.data} title={t.code.resetTitle}>
+            ↺ <span className="hidden sm:inline">{t.code.reset}</span>
           </button>
           <button className="btn btn-primary btn-sm" onClick={() => void doCheck()} disabled={!files.data || busy} title="Ctrl+Enter">
-            {busy ? 'Checking…' : '✓ Check'}
+            {busy ? t.code.checking : t.code.check}
           </button>
         </div>
         <div className="min-h-[220px] flex-1">
@@ -177,7 +180,7 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
               }}
             />
           ) : (
-            <div className="p-4 text-sm text-muted">Loading task…</div>
+            <div className="p-4 text-sm text-muted">{t.task.loading}</div>
           )}
         </div>
         <div className="flex h-[45%] min-h-[240px] flex-col border-t border-line bg-surface">
@@ -188,7 +191,7 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
                 onClick={() => setPanel(p)}
                 className={`-mb-px border-b-2 px-3 py-1.5 text-xs font-bold capitalize ${panel === p ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}`}
               >
-                {p}
+                {t.code.panels[p]}
               </button>
             ))}
           </div>
@@ -207,11 +210,9 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
   );
 }
 
-/** What happened in the preview that the learner should know about (links and forms stay inside it). */
-const PREVIEW_NOTES = {
-  link: 'Links do not open other pages in the preview (only #anchors on this page work).',
-  submit: '✅ The form is valid — a real browser would send it now (the preview never sends forms).',
-} as const;
+/** What happened in the preview that the learner should know about (links and forms stay inside it): keys of `t.web`. */
+const PREVIEW_NOTES = { link: 'linkNote', submit: 'submitNote' } as const;
+type NoteKey = (typeof PREVIEW_NOTES)[keyof typeof PREVIEW_NOTES];
 
 /**
  * Live preview of the learner's page in a sandboxed iframe: no scripts; forms validate, but are not sent;
@@ -219,7 +220,8 @@ const PREVIEW_NOTES = {
  */
 function PagePreview({ files }: { files: Files }): ReactElement {
   const [widthId, setWidthId] = useState<PreviewWidth>('full');
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoteKey | null>(null);
+  const t = useT();
   const page = useMemo(() => buildPage(files), [files]);
   const unlinkedCss = files['styles.css'] !== undefined && !linksStylesheet(files['index.html'] ?? '');
   const width = PREVIEW_WIDTHS.find((w) => w.id === widthId)?.width ?? null;
@@ -259,15 +261,15 @@ function PagePreview({ files }: { files: Files }): ReactElement {
             aria-pressed={w.id === widthId}
             className={`rounded-md px-2 py-0.5 ${w.id === widthId ? 'bg-hover font-bold text-fg' : 'text-muted hover:text-fg'}`}
           >
-            {w.label}
+            {w.id === 'full' ? t.web.full : w.label}
           </button>
         ))}
-        {unlinkedCss && <span className="chip chip-warn">styles.css is not linked from index.html</span>}
-        {note && <span className="min-w-0 text-muted [overflow-wrap:anywhere]">{note}</span>}
+        {unlinkedCss && <span className="chip chip-warn">{t.web.unlinkedCss}</span>}
+        {note && <span className="min-w-0 text-muted [overflow-wrap:anywhere]">{t.web[note]}</span>}
       </div>
       <div className="min-h-0 flex-1 overflow-auto bg-sunken">
         <iframe
-          title="Preview of your page"
+          title={t.web.previewTitle}
           sandbox="allow-same-origin allow-forms"
           srcDoc={page}
           onLoad={(e) => onLoad(e.currentTarget)}
@@ -304,36 +306,36 @@ interface ChecksViewProps {
 }
 
 function ChecksView({ result, busy, onSimilar, next }: ChecksViewProps): ReactElement {
-  if (busy) return <div className="text-sm text-muted">⏳ Checking your page…</div>;
+  const t = useT();
+  if (busy) return <div className="text-sm text-muted">{t.web.checking}</div>;
   if (!result) {
     return (
       <div className="text-sm text-muted">
-        Press <b className="text-fg">Check</b> (Ctrl+Enter) to run the hidden checks on your page. The <b className="text-fg">Preview</b> tab shows it as a
-        browser draws it.
+        <Rich text={t.web.idle} />
       </div>
     );
   }
-  const passedCount = result.results.filter((t) => t.passed).length;
+  const passedCount = result.results.filter((test) => test.passed).length;
   return (
     <div className="space-y-3">
       {result.passed ? (
-        <Callout tone="ok" title="All checks passed! 🎉">
-          All {result.results.length} checks are green.
+        <Callout tone="ok" title={t.code.allPassed}>
+          {t.web.allGreen(result.results.length)}
         </Callout>
       ) : (
-        <Callout tone="bad" title="Not passed yet">
-          {result.results.length > 0 ? `${passedCount} of ${result.results.length} checks passed. Each failed check says what is missing.` : 'Fix the problem below and check again.'}
+        <Callout tone="bad" title={t.code.notPassed}>
+          {result.results.length > 0 ? t.web.summary(passedCount, result.results.length) : t.web.fixAndCheck}
         </Callout>
       )}
-      {result.timedOut && <Callout tone="bad" title="⏱ The checks took too long">Check again; if it repeats, reload the page.</Callout>}
+      {result.timedOut && <Callout tone="bad" title={t.web.tooLong}>{t.web.tooLongText}</Callout>}
       {result.runtimeError && (
-        <Callout tone="bad" title="💥 The page could not be checked">
+        <Callout tone="bad" title={t.web.notChecked}>
           <pre className="whitespace-pre-wrap font-mono text-[13px]">{result.runtimeError}</pre>
         </Callout>
       )}
       {result.ruleFailures.length > 0 && (
         <div>
-          <div className="text-sm font-bold text-bad">Task requirements</div>
+          <div className="text-sm font-bold text-bad">{t.code.requirements}</div>
           <ul className="mt-1 space-y-1">
             {result.ruleFailures.map((m) => (
               <li key={m} className="rounded-lg bg-sunken px-3 py-2 text-sm">
@@ -350,6 +352,7 @@ function ChecksView({ result, busy, onSimilar, next }: ChecksViewProps): ReactEl
 }
 
 function SupportFiles({ files }: { files: Files }): ReactElement | null {
+  const t = useT();
   const entries = WEB_FILES.flatMap((name) => (files[name] === undefined ? [] : [[name, files[name] ?? ''] as const]));
   if (entries.length === 0) return null;
   return (
@@ -359,7 +362,7 @@ function SupportFiles({ files }: { files: Files }): ReactElement | null {
           key={name}
           title={
             <span>
-              {ICON_OF[name]} <span className="font-mono">{name}</span> <span className="font-normal text-muted">— part of the page (read-only)</span>
+              {ICON_OF[name]} <span className="font-mono">{name}</span> <span className="font-normal text-muted">{t.web.partOfPage}</span>
             </span>
           }
         >
@@ -371,17 +374,18 @@ function SupportFiles({ files }: { files: Files }): ReactElement | null {
 }
 
 function SolutionFiles({ data }: { data: WebTaskFiles }): ReactElement {
+  const t = useT();
   const names = WEB_FILES.filter((name) => data.solution[name] !== undefined);
   return (
     <div className="card space-y-3 p-4">
-      <div className="text-sm font-bold">📗 Author&apos;s solution</div>
+      <div className="text-sm font-bold">{t.code.authorSolution}</div>
       {names.map((name) => (
         <div key={name}>
           <div className="mb-1 font-mono text-xs text-muted">{name}</div>
           <CodeBlock code={data.solution[name] ?? ''} lang={LANGUAGE_OF[name]} />
         </div>
       ))}
-      <p className="text-xs text-muted">Your page can be different and still correct — what matters is that the checks pass.</p>
+      <p className="text-xs text-muted">{t.web.canDiffer}</p>
     </div>
   );
 }

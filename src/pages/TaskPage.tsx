@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { lessonPath, lessonsById, neighbourLessons, taskPath, tasksById, type Course, type CourseLesson, type CourseTask } from '../content/loader';
 import { useCourseForModule } from '../app/currentCourse';
-import { TASK_TYPE_LABEL, type Task } from '../content/schema';
+import type { Task } from '../content/schema';
+import { useT, type Dict } from '../i18n';
 import { useProgress } from '../features/progress/store';
 import { taskStatus, type Status } from '../features/progress/selectors';
 import { StatusIcon, trackClass } from '../components/ui';
@@ -53,24 +54,24 @@ const TASK_STOP: Record<Status, string> = {
   attempted: 'border-track bg-track/35 text-fg',
   new: 'border-line bg-surface text-muted',
 };
-const TASK_STOP_LABEL: Record<Status, string> = { solved: 'solved', attempted: 'tried', new: 'not started' };
 
 /** The lesson's tasks as numbered stops on a short line; the current one is circled. */
 function TaskStops({ lesson, current, course }: { lesson: CourseLesson; current: CourseTask; course: Course | undefined }) {
   const tasks = useProgress((s) => s.tasks);
+  const t = useT();
   return (
-    <nav aria-label="Tasks in this lesson" className={`relative flex items-center gap-3 ${trackClass(trackIndexOf(course, lesson.moduleSlug))}`}>
+    <nav aria-label={t.task.stopsNav} className={`relative flex items-center gap-3 ${trackClass(trackIndexOf(course, lesson.moduleSlug))}`}>
       <span className="absolute inset-x-1 top-1/2 h-1 -translate-y-1/2 rounded-full bg-track/30" aria-hidden="true" />
-      {lesson.tasks.map((t, i) => {
-        const status = taskStatus(t, tasks);
-        const isCurrent = t === current;
+      {lesson.tasks.map((ct, i) => {
+        const status = taskStatus(ct, tasks);
+        const isCurrent = ct === current;
         return (
           <Link
-            key={t.id}
-            to={taskPath(t)}
+            key={ct.id}
+            to={taskPath(ct)}
             aria-current={isCurrent ? 'page' : undefined}
-            aria-label={`Task ${i + 1} of ${lesson.tasks.length}: ${t.task.title}, ${TASK_STOP_LABEL[status]}`}
-            title={t.task.title}
+            aria-label={t.task.stopLabel(i + 1, lesson.tasks.length, ct.task.title, t.task.stop[status])}
+            title={ct.task.title}
             className={`relative grid h-6 w-6 place-items-center rounded-full border-2 text-xs font-bold tabular-nums transition-colors duration-200 ${TASK_STOP[status]} ${isCurrent ? 'outline-2 outline-offset-2 outline-fg' : ''}`}
           >
             {i + 1}
@@ -84,11 +85,11 @@ function TaskStops({ lesson, current, course }: { lesson: CourseLesson; current:
 /** Task types whose "similar task" is generated from a new seed (re-sampled / re-shuffled) instead of a variant folder. */
 const SEEDED_TYPES: ReadonlySet<Task['type']> = new Set<Task['type']>(['quiz', 'value-set', 'classify', 'order', 'tech-check']);
 
-function nextTarget(lesson: CourseLesson, main: CourseTask, course: Course | undefined): { to: string; label: string } | undefined {
+function nextTarget(lesson: CourseLesson, main: CourseTask, course: Course | undefined, t: Dict): { to: string; label: string } | undefined {
   const nextTask = lesson.tasks[lesson.tasks.indexOf(main) + 1];
-  if (nextTask) return { to: taskPath(nextTask), label: 'Next task' };
+  if (nextTask) return { to: taskPath(nextTask), label: t.task.nextTask };
   const { next: nextLesson } = neighbourLessons(lesson.id, course);
-  if (nextLesson) return { to: lessonPath(nextLesson), label: 'Next lesson' };
+  if (nextLesson) return { to: lessonPath(nextLesson), label: t.task.nextLesson };
   return undefined;
 }
 
@@ -102,6 +103,7 @@ export function TaskPage() {
   const main = tasksById.get(`${moduleSlug}/${lessonSlug}/${taskSlug}`);
   const lesson = main ? lessonsById.get(main.lessonId) : undefined;
   const course = useCourseForModule(lesson?.moduleSlug);
+  const t = useT();
   const vSlug = params.get('v');
   const seed = Number(params.get('seed') ?? '0') || 0;
   const active = main && vSlug ? (main.variants.find((v) => v.slug === vSlug) ?? main) : main;
@@ -132,7 +134,7 @@ export function TaskPage() {
     };
   }
 
-  const next = nextTarget(lesson, main, course);
+  const next = nextTarget(lesson, main, course, t);
 
   const status = taskStatus(main, tasks);
   const attempt = `${active.id}:${seed}`;
@@ -153,16 +155,16 @@ export function TaskPage() {
         <h1 className="font-display text-[1.5rem] font-bold leading-tight">{active.task.title}</h1>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
-        <span className="chip chip-accent">{TASK_TYPE_LABEL[active.task.type]}</span>
-        {status === 'solved' && <span className="chip chip-ok">solved</span>}
+        <span className="chip chip-accent">{t.taskType[active.task.type]}</span>
+        {status === 'solved' && <span className="chip chip-ok">{t.task.solved}</span>}
         {variantIndex > 0 && (
           <span className="chip chip-warn">
-            Similar task {variantIndex} of {main.variants.length}
+            {t.task.similarOf(variantIndex, main.variants.length)}
           </span>
         )}
         {variantIndex > 0 && (
           <button className="chip hover:text-fg" onClick={() => setParams({})}>
-            back to the original task
+            {t.task.backToOriginal}
           </button>
         )}
       </div>
@@ -173,7 +175,7 @@ export function TaskPage() {
   const View = TASK_VIEWS[active.task.type];
 
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-muted">Loading task…</div>}>
+    <Suspense fallback={<div className="p-8 text-sm text-muted">{t.task.loading}</div>}>
       {SPLIT_TYPES.has(active.task.type) ? (
         <View key={`${active.id}:${seed}`} {...props} />
       ) : (

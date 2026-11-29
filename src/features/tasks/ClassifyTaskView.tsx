@@ -6,6 +6,7 @@ import { Callout } from '../../components/ui';
 import { hashString, mulberry32, shuffle } from '../../lib/random';
 import { ExplanationPanel, HintsPanel, NextActions } from './shared';
 import type { TaskViewProps } from './types';
+import { useT } from '../../i18n';
 
 type Item = ClassifyTask['items'][number];
 
@@ -33,6 +34,7 @@ export function ClassifyTaskView({ ct, seed, header, onSimilar, next }: TaskView
   const items = useMemo(() => pickItems(task, ct.id, seed), [task, ct.id, seed]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const t = useT();
 
   const labelOf = (categoryId: string): string => task.categories.find((c) => c.id === categoryId)?.label ?? categoryId;
   const correctCount = items.filter((it) => answers[it.id] === it.category).length;
@@ -49,11 +51,11 @@ export function ClassifyTaskView({ ct, seed, header, onSimilar, next }: TaskView
   return (
     <div className="mx-auto max-w-3xl px-5 py-7 lg:px-8">
       {header}
-      {seed > 0 && <div className="chip chip-accent mb-3">New set #{seed}</div>}
+      {seed > 0 && <div className="chip chip-accent mb-3">{t.classify.newSet(seed)}</div>}
       <Markdown>{task.statement}</Markdown>
       <p className="mt-2 text-sm text-muted">
-        {items.length} items · pass mark {Math.round(task.passScore * PERCENT)}%
-        {task.items.length > items.length && ` · a retry draws a new set from ${task.items.length} items`}
+        {t.classify.meta(items.length, Math.round(task.passScore * PERCENT))}
+        {task.items.length > items.length && t.classify.retryDraws(task.items.length)}
       </p>
 
       {hasDescriptions && (
@@ -69,12 +71,12 @@ export function ClassifyTaskView({ ct, seed, header, onSimilar, next }: TaskView
 
       {submitted && (
         <div className="mt-5 space-y-3">
-          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? `Passed: ${correctCount}/${items.length} 🎉` : `Not yet: ${correctCount}/${items.length}`}>
+          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? t.quiz.passed(correctCount, items.length) : t.quiz.notYet(correctCount, items.length)}>
             {passed
-              ? 'Read the explanations below — they are the most valuable part.'
-              : 'Read why each wrong item belongs to another category, then try a new set.'}
+              ? t.classify.passedText
+              : t.classify.failedText}
           </Callout>
-          <NextActions passed={passed} onSimilar={onSimilar} similarLabel="New set of items" next={next} />
+          <NextActions passed={passed} onSimilar={onSimilar} similarLabel={t.classify.newSetButton} next={next} />
         </div>
       )}
 
@@ -90,7 +92,7 @@ export function ClassifyTaskView({ ct, seed, header, onSimilar, next }: TaskView
                   {it.text}
                 </Markdown>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2 pl-7" role="radiogroup" aria-label={`Category for item ${n + 1}`}>
+              <div className="mt-3 flex flex-wrap gap-2 pl-7" role="radiogroup" aria-label={t.classify.categoryFor(n + 1)}>
                 {task.categories.map((c) => (
                   <button
                     key={c.id}
@@ -109,7 +111,7 @@ export function ClassifyTaskView({ ct, seed, header, onSimilar, next }: TaskView
                 <div className="mt-3 rounded-lg bg-hover px-3 py-2 pl-7 text-sm">
                   {!ok && (
                     <div className="mb-1 font-semibold text-bad">
-                      Correct: {labelOf(it.category)}
+                      {t.classify.correct(labelOf(it.category))}
                     </div>
                   )}
                   {it.explain && <Markdown compact>{it.explain}</Markdown>}
@@ -123,7 +125,7 @@ export function ClassifyTaskView({ ct, seed, header, onSimilar, next }: TaskView
       <div className="mt-6 space-y-4">
         {!submitted && (
           <button className="btn btn-primary" disabled={!allAnswered} onClick={submit}>
-            Check answers
+            {t.common.checkAnswers}
           </button>
         )}
         {task.explanation && (failed > 0 || (submitted && passed)) && <ExplanationPanel text={task.explanation} />}

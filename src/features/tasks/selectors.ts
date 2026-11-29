@@ -1,4 +1,8 @@
 import type { SelectorChallenge, SelectorTask } from '../../content/schema';
+import { en, type Dict } from '../../i18n/en';
+
+/** Feedback texts in the interface language (English for the validator). */
+type CheckTexts = Dict['selector']['check_'];
 
 /**
  * Pure helpers for selector tasks. They work with any DOM `Document`:
@@ -39,26 +43,21 @@ export function prepareSnippet(doc: Document): Map<string, Element[]> {
 
 export type SelectorRun = { ok: true; elements: Element[] } | { ok: false; error: string };
 
-function evaluateXPath(doc: Document, expression: string): SelectorRun {
+function evaluateXPath(doc: Document, expression: string, m: CheckTexts): SelectorRun {
   const result = doc.evaluate(expression, doc, null, ORDERED_NODE_SNAPSHOT_TYPE, null);
   const nodes = Array.from({ length: result.snapshotLength }, (_, i) => result.snapshotItem(i));
   const onlyElements = nodes.every((n) => n?.nodeType === ELEMENT_NODE);
-  if (!onlyElements) return { ok: false, error: 'The XPath must select elements, not text or attributes (remove /text() or /@attr at the end).' };
+  if (!onlyElements) return { ok: false, error: m.xpathElements };
   return { ok: true, elements: nodes as Element[] };
 }
 
-const INVALID_MESSAGE: Record<SelectorTask['syntax'], string> = {
-  css: 'This is not a valid CSS selector. Check brackets, quotes and special characters.',
-  xpath: 'This is not a valid XPath expression. Check slashes, brackets and quotes.',
-};
-
-export function runSelector(doc: Document, syntax: SelectorTask['syntax'], selector: string): SelectorRun {
+export function runSelector(doc: Document, syntax: SelectorTask['syntax'], selector: string, m: CheckTexts = en.selector.check_): SelectorRun {
   const trimmed = selector.trim();
-  if (!trimmed) return { ok: false, error: 'Enter a selector.' };
+  if (!trimmed) return { ok: false, error: m.empty };
   try {
-    return syntax === 'css' ? { ok: true, elements: Array.from(doc.querySelectorAll(trimmed)) } : evaluateXPath(doc, trimmed);
+    return syntax === 'css' ? { ok: true, elements: Array.from(doc.querySelectorAll(trimmed)) } : evaluateXPath(doc, trimmed, m);
   } catch {
-    return { ok: false, error: INVALID_MESSAGE[syntax] };
+    return { ok: false, error: m.invalid[syntax] };
   }
 }
 
@@ -69,19 +68,22 @@ export interface ChallengeResult {
   message: string;
 }
 
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`;
-}
-
-export function checkChallenge(doc: Document, syntax: SelectorTask['syntax'], challenge: SelectorChallenge, expected: Element[], selector: string): ChallengeResult {
-  const run = runSelector(doc, syntax, selector);
+export function checkChallenge(
+  doc: Document,
+  syntax: SelectorTask['syntax'],
+  challenge: SelectorChallenge,
+  expected: Element[],
+  selector: string,
+  m: CheckTexts = en.selector.check_,
+): ChallengeResult {
+  const run = runSelector(doc, syntax, selector, m);
   if (!run.ok) return { status: 'invalid', message: run.error };
 
   const extra = run.elements.filter((el) => !expected.includes(el)).length;
   const missing = expected.filter((el) => !run.elements.includes(el)).length;
   if (extra > 0 || missing > 0) {
-    const details = [extra > 0 ? `${plural(extra, 'extra element')} selected` : '', missing > 0 ? `${plural(missing, 'target')} missing` : ''].filter(Boolean);
-    return { status: 'wrong', message: `Matches ${plural(run.elements.length, 'element')}: ${details.join(', ')}.` };
+    const details = [extra > 0 ? m.extra(extra) : '', missing > 0 ? m.missing(missing) : ''].filter(Boolean);
+    return { status: 'wrong', message: m.wrong(run.elements.length, details.join(', ')) };
   }
 
   /*
@@ -91,7 +93,7 @@ export function checkChallenge(doc: Document, syntax: SelectorTask['syntax'], ch
    */
   const broken = challenge.rules.find((r) => (r.kind === 'require') !== new RegExp(r.pattern, r.flags ?? 'i').test(selector));
   if (broken) return { status: 'rule', message: broken.message };
-  return { status: 'correct', message: `Matches exactly the ${plural(expected.length, 'target element')}.` };
+  return { status: 'correct', message: m.exact(expected.length) };
 }
 
 const PREVIEW_STYLE = `

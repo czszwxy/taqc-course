@@ -1,4 +1,5 @@
 import { createContext, useContext, useId, type ReactNode } from 'react';
+import { useT } from '../../i18n';
 
 /** Ids of the Field around an input, so the label and the hint are linked to it (screen readers, getByLabel in tests). */
 interface FieldIds {
@@ -66,10 +67,11 @@ export function TextArea({ value, onChange, placeholder, disabled, rows = DEFAUL
 }
 
 export function Select({ value, onChange, options, disabled }: { value: string; onChange: (v: string) => void; options: readonly string[]; disabled?: boolean }) {
+  const t = useT();
   const field = useContext(FieldContext);
   return (
     <select id={field?.inputId} aria-describedby={field?.hintId} aria-required={field?.required} className="select" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-      <option value="">— choose —</option>
+      <option value="">{t.tasks.choose}</option>
       {options.map((o) => (
         <option key={o} value={o}>
           {o}
@@ -84,14 +86,13 @@ interface StepsEditorProps {
   onChange: (s: string[]) => void;
   disabled?: boolean;
   placeholder?: string;
-  /** What one line is called in button and input names: "step" for test steps, "item" for list answers. */
-  itemName?: string;
+  /** What one line is called in button and input names: a test step or an item of a list answer. */
+  itemName?: 'step' | 'item';
 }
-
-const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function StepsEditor({ steps, onChange, disabled, placeholder, itemName = 'step' }: StepsEditorProps) {
   const field = useContext(FieldContext);
+  const line = useT().tasks.line[itemName];
   const list = steps.length ? steps : [''];
   const set = (i: number, v: string) => onChange(list.map((s, j) => (j === i ? v : s)));
   return (
@@ -101,7 +102,7 @@ export function StepsEditor({ steps, onChange, disabled, placeholder, itemName =
           <span className="w-5 text-right text-xs font-semibold tabular-nums text-faint">{i + 1}.</span>
           <input
             id={i === 0 ? field?.inputId : undefined}
-            aria-label={`${capitalize(itemName)} ${i + 1}`}
+            aria-label={line.label(i + 1)}
             aria-required={i === 0 ? field?.required : undefined}
             className="input"
             value={s}
@@ -120,14 +121,14 @@ export function StepsEditor({ steps, onChange, disabled, placeholder, itemName =
             className="btn btn-ghost btn-sm"
             disabled={disabled || list.length === 1}
             onClick={() => onChange(list.filter((_, j) => j !== i))}
-            aria-label={`Remove ${itemName} ${i + 1}`}
+            aria-label={line.remove(i + 1)}
           >
             ✕
           </button>
         </div>
       ))}
       <button type="button" className="btn btn-ghost btn-sm" disabled={disabled} onClick={() => onChange([...list, ''])}>
-        + Add {itemName}
+        {line.add}
       </button>
     </div>
   );

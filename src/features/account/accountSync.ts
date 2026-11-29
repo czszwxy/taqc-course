@@ -6,6 +6,7 @@ import { combineProgress, sameProgress, stableStringify } from '../sync/merge';
 import { useDailyGoal } from '../workdesk/goal';
 import { ACCOUNTS_ENABLED, getSupabase } from './client';
 import { newerSettings, type SyncedSettings } from './rules';
+import { tr } from '../../i18n';
 
 /**
  * Progress sync of a signed-in account: this browser keeps the working copy (localStorage), the account's row in
@@ -75,9 +76,6 @@ export const hasUnsyncedChanges = (): boolean => {
   return changes !== syncedChanges;
 };
 
-export const NO_CONNECTION = 'No connection. Check the internet and try again.';
-const SESSION_ENDED = 'Your session has ended. Sign in again to keep syncing — your progress stays in this browser.';
-
 /**
  * Browser wording of a request that never reached the server. Matches "TypeError: Failed to fetch",
  * "AuthRetryableFetchError", "NetworkError when attempting…", "Load failed" (Safari); rejects "Invalid login credentials".
@@ -90,9 +88,9 @@ const BAD_TOKEN = /jwt/i;
 /** A Supabase / network error as a message for the learner. */
 export function accountError(error: { message?: string; code?: string; status?: number; name?: string }): AccountError {
   const text = `${error.name ?? ''} ${error.message ?? ''}`;
-  if (NETWORK_FAILURE.test(text)) return new AccountError(NO_CONNECTION, 'network');
-  if (error.code === 'PGRST301' || BAD_TOKEN.test(text)) return new AccountError(SESSION_ENDED, 'session');
-  return new AccountError(`Something went wrong (${error.message ?? 'unknown error'}). Try again.`);
+  if (NETWORK_FAILURE.test(text)) return new AccountError(tr().account.errors.offline, 'network');
+  if (error.code === 'PGRST301' || BAD_TOKEN.test(text)) return new AccountError(tr().account.errors.sessionEnded, 'session');
+  return new AccountError(tr().account.errors.unknown(error.message ?? tr().account.errors.unknownError));
 }
 
 /* ---------- local copies ---------- */
@@ -110,13 +108,14 @@ function applying(fn: () => void): void {
 }
 
 export function localSettings(updatedAt: string): SyncedSettings {
-  const { theme, editorMode, currentCourseId } = useSettings.getState();
-  return { theme, editorMode, ...(currentCourseId ? { currentCourseId } : {}), goal: useDailyGoal.getState().goal, updatedAt };
+  const { theme, editorMode, currentCourseId, language } = useSettings.getState();
+  return { theme, editorMode, ...(currentCourseId ? { currentCourseId } : {}), goal: useDailyGoal.getState().goal, language, updatedAt };
 }
 
 function applySettings(settings: SyncedSettings): void {
   applying(() => {
-    useSettings.setState({ theme: settings.theme, editorMode: settings.editorMode, currentCourseId: settings.currentCourseId });
+    const language = settings.language ?? useSettings.getState().language;
+    useSettings.setState({ theme: settings.theme, editorMode: settings.editorMode, currentCourseId: settings.currentCourseId, language });
     useDailyGoal.setState({ goal: settings.goal });
   });
 }
@@ -164,7 +163,7 @@ async function readRow<T>(columns: string, userId: string): Promise<T> {
   const { data, error } = await supabase.from('progress').select(columns).eq('user_id', userId).maybeSingle();
   if (error) throw accountError(error);
   // No row while signed in: the account was deleted (or the session belongs to nobody any more).
-  if (!data) throw new AccountError('This account no longer exists. Sign in again or create a new account — your progress stays in this browser.', 'session');
+  if (!data) throw new AccountError(tr().account.errors.gone, 'session');
   return data as T;
 }
 
@@ -201,7 +200,7 @@ async function syncOnce(userId: string, changesAtStart: number): Promise<Outcome
   const row = await readRow<ProgressRow>('data, epoch, settings, rev', userId);
   const remote = isProgress(row.data) ? { data: row.data, epoch: row.epoch } : null;
   // A saved row that is not progress: stop rather than overwrite the only other copy.
-  if (remote === null && row.rev > 0) throw new AccountError('The progress saved in your account could not be read, so nothing was changed.');
+  if (remote === null && row.rev > 0) throw new AccountError(tr().account.errors.unreadable);
   // The first sync of this browser joins the account's epoch (signing in = combine, not reset).
   const baseEpoch = state.rev === undefined ? row.epoch : localEpoch;
   const local = snapshotProgress();
@@ -226,10 +225,10 @@ async function runSync(): Promise<void> {
   try {
     const supabase = await getSupabase();
     const { data } = await supabase.auth.getSession();
-    if (!data.session) throw new AccountError(SESSION_ENDED, 'session');
+    if (!data.session) throw new AccountError(tr().account.errors.sessionEnded, 'session');
     const attempts = Array.from({ length: MAX_SAVE_ATTEMPTS });
     const outcome = await attempts.reduce<Promise<Outcome | null>>(async (previous) => (await previous) ?? syncOnce(user.id, changes), Promise.resolve(null));
-    if (!outcome) throw new AccountError('Another device kept saving at the same time. Try again in a moment.');
+    if (!outcome) throw new AccountError(tr().account.errors.busy);
     useAccount.setState({ ...outcome, syncedChanges: changes, status: 'ok', error: undefined, errorKind: undefined, lastSyncedAt: new Date().toISOString() });
   } catch (e) {
     const error = e instanceof AccountError ? e : accountError(e instanceof Error ? e : { message: String(e) });

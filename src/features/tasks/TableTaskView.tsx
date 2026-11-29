@@ -5,6 +5,7 @@ import { Markdown } from '../../components/Markdown';
 import { Callout } from '../../components/ui';
 import { ExplanationPanel, HintsPanel, NextActions, PlaygroundLink } from './shared';
 import type { TaskViewProps } from './types';
+import { useT } from '../../i18n';
 
 /** Correct answers can be revealed after this many failed checks (or earlier with a confirmation). */
 const REVEAL_AFTER_FAILS = 2;
@@ -61,6 +62,7 @@ export function TableTaskView({ ct, header, onSimilar, next }: TaskViewProps) {
   const [answers, setAnswers] = useState<Answers>({});
   const [checked, setChecked] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const t = useT();
 
   const totalCells = task.rows.length * task.answerColumns.length;
   const isRowCorrect = (rowIndex: number): boolean =>
@@ -83,7 +85,7 @@ export function TableTaskView({ ct, header, onSimilar, next }: TaskViewProps) {
   };
 
   const reveal = (): void => {
-    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm('Try a couple of times before looking at the answers. Show them anyway?')) return;
+    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm(t.common.revealConfirm)) return;
     markSolutionViewed(ct.id);
     setRevealed(true);
   };
@@ -116,7 +118,7 @@ export function TableTaskView({ ct, header, onSimilar, next }: TaskViewProps) {
                 <label key={col.id} className="block">
                   <span className="mb-1 block text-xs font-semibold text-accent-fg">{col.label}</span>
                   <AnswerSelect
-                    label={`${col.label}, row ${r + 1}`}
+                    label={t.table.row(col.label, r + 1)}
                     options={col.options}
                     value={answers[r]?.[col.id]}
                     correct={row.answers[col.id] ?? ''}
@@ -163,7 +165,7 @@ export function TableTaskView({ ct, header, onSimilar, next }: TaskViewProps) {
                 {task.answerColumns.map((col) => (
                   <td key={col.id} className="min-w-[9.5rem] border-l-2 border-l-accent/30 px-2 py-1.5 align-top">
                     <AnswerSelect
-                      label={`${col.label}, row ${r + 1}`}
+                      label={t.table.row(col.label, r + 1)}
                       options={col.options}
                       value={answers[r]?.[col.id]}
                       correct={row.answers[col.id] ?? ''}
@@ -183,12 +185,12 @@ export function TableTaskView({ ct, header, onSimilar, next }: TaskViewProps) {
       <div className="mt-5 space-y-3">
         {!(checked && passed) && (
           <button className="btn btn-primary" onClick={check} disabled={!allFilled}>
-            Check table
+            {t.table.check}
           </button>
         )}
         {checked && (
-          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? 'All cells are correct! 🎉' : `${correctCells} of ${totalCells} cells are correct`}>
-            {passed ? 'The table is complete and correct.' : 'Red cells are wrong. Read the notes for those rows, fix and check again.'}
+          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? t.table.allCorrect : t.table.someCorrect(correctCells, totalCells)}>
+            {passed ? t.table.correctText : t.table.wrongText}
           </Callout>
         )}
         {checked && !passed && wrongRows.some(({ row }) => row.explain) && (
@@ -210,7 +212,7 @@ export function TableTaskView({ ct, header, onSimilar, next }: TaskViewProps) {
         <HintsPanel taskId={ct.id} hints={task.hints} />
         {!revealed && !(checked && passed) && (
           <button className="btn btn-ghost btn-sm" onClick={reveal}>
-            👀 Show correct answers
+            {t.common.showAnswers}
           </button>
         )}
       </div>

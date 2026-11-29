@@ -6,6 +6,7 @@ import { Callout } from '../../components/ui';
 import { hashString, mulberry32, shuffle } from '../../lib/random';
 import { HintsPanel, NextActions, PlaygroundLink } from './shared';
 import type { TaskViewProps } from './types';
+import { useT } from '../../i18n';
 
 type Answer = number[] | string;
 
@@ -45,6 +46,7 @@ export function QuizTaskView({ ct, seed, header, onSimilar, next }: TaskViewProp
   const questions = useMemo(() => buildQuiz(task, ct.id, seed), [task, ct.id, seed]);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [submitted, setSubmitted] = useState(false);
+  const t = useT();
 
   const results = questions.map((p) => isCorrect(p.question, answers[p.question.id]));
   const score = results.filter(Boolean).length;
@@ -72,18 +74,18 @@ export function QuizTaskView({ ct, seed, header, onSimilar, next }: TaskViewProp
       {task.intro && <Markdown>{task.intro}</Markdown>}
       <PlaygroundLink id={task.playground} />
       <p className="mt-2 text-sm text-muted">
-        {questions.length} questions · pass mark {Math.round(task.passScore * 100)}%
-        {task.questions.length > questions.length && ` · a retry draws a new set from ${task.questions.length} questions`}
+        {t.quiz.meta(questions.length, Math.round(task.passScore * 100))}
+        {task.questions.length > questions.length && t.quiz.retryDraws(task.questions.length)}
       </p>
 
       {submitted && (
         <div className="mt-5 space-y-3">
-          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? `Passed: ${score}/${questions.length} 🎉` : `Not yet: ${score}/${questions.length}`}>
+          <Callout tone={passed ? 'ok' : 'bad'} title={passed ? t.quiz.passed(score, questions.length) : t.quiz.notYet(score, questions.length)}>
             {passed
-              ? 'Read the explanations below — even for the questions you got right.'
-              : `You need ${Math.ceil(task.passScore * questions.length)} correct answers. Read the explanations for the wrong ones, then try a new set of questions.`}
+              ? t.quiz.passedText
+              : t.quiz.failedText(Math.ceil(task.passScore * questions.length))}
           </Callout>
-          <NextActions passed={passed} onSimilar={onSimilar} similarLabel="New set of questions" next={next} />
+          <NextActions passed={passed} onSimilar={onSimilar} similarLabel={t.quiz.newSet} next={next} />
         </div>
       )}
 
@@ -98,9 +100,9 @@ export function QuizTaskView({ ct, seed, header, onSimilar, next }: TaskViewProp
                 <span className="pt-0.5 text-sm font-semibold tabular-nums text-faint">{n + 1}.</span>
                 <div className="min-w-0 flex-1">
                   <Markdown compact>{q.text}</Markdown>
-                  {q.kind === 'multiple' && <div className="text-xs font-medium text-muted">Select all that apply</div>}
+                  {q.kind === 'multiple' && <div className="text-xs font-medium text-muted">{t.quiz.selectAll}</div>}
                 </div>
-                {submitted && <span className={`chip ${ok ? 'chip-ok' : 'chip-bad'}`}>{ok ? 'correct' : 'wrong'}</span>}
+                {submitted && <span className={`chip ${ok ? 'chip-ok' : 'chip-bad'}`}>{ok ? t.quiz.correct : t.quiz.wrong}</span>}
               </div>
               {q.code && (
                 <div className="mt-2">
@@ -112,14 +114,14 @@ export function QuizTaskView({ ct, seed, header, onSimilar, next }: TaskViewProp
                 <div className="mt-3">
                   <input
                     className="input font-mono"
-                    placeholder={q.placeholder ?? 'Your answer'}
+                    placeholder={q.placeholder ?? t.quiz.yourAnswer}
                     value={typeof a === 'string' ? a : ''}
                     disabled={submitted}
                     onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
                   />
                   {submitted && !ok && (
                     <div className="mt-2 text-sm text-muted">
-                      Correct answer: <code className="font-mono text-ok">{q.accept[0]}</code>
+                      {t.quiz.correctAnswer}<code className="font-mono text-ok">{q.accept[0]}</code>
                     </div>
                   )}
                 </div>
@@ -165,10 +167,10 @@ export function QuizTaskView({ ct, seed, header, onSimilar, next }: TaskViewProp
       <div className="mt-6 space-y-4">
         {!submitted ? (
           <button className="btn btn-primary" disabled={!allAnswered} onClick={submit}>
-            Check answers
+            {t.common.checkAnswers}
           </button>
         ) : (
-          <NextActions passed={passed} onSimilar={onSimilar} similarLabel="New set of questions" next={next} />
+          <NextActions passed={passed} onSimilar={onSimilar} similarLabel={t.quiz.newSet} next={next} />
         )}
         <HintsPanel taskId={ct.id} hints={task.hints} />
       </div>

@@ -1,5 +1,6 @@
 import type { ProgressData } from '../progress/store';
 import type { IconName } from '../../components/icons';
+import type { Dict } from '../../i18n/en';
 
 /**
  * Pure numbers behind the Workdesk (the home screen once the learner has started): days with a solved task,
@@ -73,8 +74,8 @@ export interface DeskFacts {
 export type StickerTone = 'warn' | 'ok' | 'accent' | 'bad';
 
 export interface Sticker {
-  id: string;
-  title: string;
+  /** Also the key of its name in the dictionary (`t.stickers`). */
+  id: keyof Dict['stickers'];
   icon: IconName;
   tone: StickerTone;
   earned: (f: DeskFacts) => boolean;
@@ -89,18 +90,18 @@ const BUSY_DAY = 3;
 
 /** In the order they are usually earned: the first one not earned yet is shown as "Next". Every rule only ever turns true. */
 export const STICKERS: Sticker[] = [
-  { id: 'first-task', title: 'First task solved', icon: 'checklist', tone: 'ok', earned: (f) => f.solvedCount >= 1 },
-  { id: 'first-lesson', title: 'First lesson complete', icon: 'docs', tone: 'accent', earned: (f) => f.lessonsDone >= 1 },
-  { id: 'first-goal', title: '3 tasks in one day', icon: 'compass', tone: 'bad', earned: (f) => f.bestDay >= BUSY_DAY },
-  { id: 'streak-3', title: '3 days in a row', icon: 'sun', tone: 'warn', earned: (f) => f.bestStreak >= SHORT_STREAK },
-  { id: 'first-bug', title: 'First bug report', icon: 'bug', tone: 'warn', earned: (f) => f.solvedTypes.has('bug-report') },
-  { id: 'first-code', title: 'First code check green', icon: 'tool', tone: 'ok', earned: (f) => f.solvedTypes.has('code') || f.solvedTypes.has('python') },
-  { id: 'ten-tasks', title: '10 tasks solved', icon: 'auto', tone: 'accent', earned: (f) => f.solvedCount >= TEN },
-  { id: 'first-sql', title: 'First SQL query', icon: 'search', tone: 'accent', earned: (f) => f.solvedTypes.has('sql') },
-  { id: 'module', title: 'Module finished', icon: 'courses', tone: 'ok', earned: (f) => f.modulesDone >= 1 },
-  { id: 'streak-7', title: '7 days in a row', icon: 'repeat', tone: 'warn', earned: (f) => f.bestStreak >= WEEK_STREAK },
-  { id: 'first-playwright', title: 'First Playwright test', icon: 'desktop', tone: 'bad', earned: (f) => f.solvedTypes.has('playwright') },
-  { id: 'fifty-tasks', title: '50 tasks solved', icon: 'hint', tone: 'accent', earned: (f) => f.solvedCount >= FIFTY },
+  { id: 'first-task', icon: 'checklist', tone: 'ok', earned: (f) => f.solvedCount >= 1 },
+  { id: 'first-lesson', icon: 'docs', tone: 'accent', earned: (f) => f.lessonsDone >= 1 },
+  { id: 'first-goal', icon: 'compass', tone: 'bad', earned: (f) => f.bestDay >= BUSY_DAY },
+  { id: 'streak-3', icon: 'sun', tone: 'warn', earned: (f) => f.bestStreak >= SHORT_STREAK },
+  { id: 'first-bug', icon: 'bug', tone: 'warn', earned: (f) => f.solvedTypes.has('bug-report') },
+  { id: 'first-code', icon: 'tool', tone: 'ok', earned: (f) => f.solvedTypes.has('code') || f.solvedTypes.has('python') },
+  { id: 'ten-tasks', icon: 'auto', tone: 'accent', earned: (f) => f.solvedCount >= TEN },
+  { id: 'first-sql', icon: 'search', tone: 'accent', earned: (f) => f.solvedTypes.has('sql') },
+  { id: 'module', icon: 'courses', tone: 'ok', earned: (f) => f.modulesDone >= 1 },
+  { id: 'streak-7', icon: 'repeat', tone: 'warn', earned: (f) => f.bestStreak >= WEEK_STREAK },
+  { id: 'first-playwright', icon: 'desktop', tone: 'bad', earned: (f) => f.solvedTypes.has('playwright') },
+  { id: 'fifty-tasks', icon: 'hint', tone: 'accent', earned: (f) => f.solvedCount >= FIFTY },
 ];
 
 /** Course progress (percent) where each rank starts. */
@@ -108,9 +109,13 @@ const EXPLORER_FROM = 10;
 const PRACTITIONER_FROM = 35;
 const ALMOST_FROM = 70;
 
+/** A rank's English name, also the key of its name in the dictionary (`t.ranks`). */
+export type RankTitle = keyof Dict['ranks'];
+
 /** Ranks along the route, by course progress (percent of lessons). */
-const RANKS = [
-  { title: 'Beginner', from: 0 },
+const FIRST_RANK: { title: RankTitle; from: number } = { title: 'Beginner', from: 0 };
+const RANKS: { title: RankTitle; from: number }[] = [
+  FIRST_RANK,
   { title: 'Explorer', from: EXPLORER_FROM },
   { title: 'Practitioner', from: PRACTITIONER_FROM },
   { title: 'Almost there', from: ALMOST_FROM },
@@ -118,15 +123,15 @@ const RANKS = [
 ];
 
 export interface Rank {
-  title: string;
-  next?: string;
+  title: RankTitle;
+  next?: RankTitle;
   /** 0…1: the way from this rank to the next. */
   progress: number;
 }
 
 export function rankOf(percent: number): Rank {
   const index = RANKS.reduce((at, r, i) => (percent >= r.from ? i : at), 0);
-  const current = RANKS[index] ?? { title: '', from: 0 };
+  const current = RANKS[index] ?? FIRST_RANK;
   const next = RANKS[index + 1];
   if (!next) return { title: current.title, progress: 1 };
   return { title: current.title, next: next.title, progress: Math.min(1, (percent - current.from) / (next.from - current.from)) };

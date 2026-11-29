@@ -3,11 +3,23 @@
  * Shared by the UI and scripts/validate-content.ts.
  */
 import type { FieldRule, KnownBug } from '../../content/schema';
+import { en, type Dict } from '../../i18n/en';
+
+type RuleTexts = Dict['formRules'];
 
 export type FormValues = Record<string, string | string[]>;
 
+/*
+ * Task-defined pattern from content JSON, case-insensitive with the u flag, e.g. "негатив|negative":
+ * matches "Negative test", rejects "positive".
+ * https://regex101.com/?regex=%D0%BD%D0%B5%D0%B3%D0%B0%D1%82%D0%B8%D0%B2%7Cnegative&flags=iu&testString=Negative%20test
+ */
 const re = (pattern: string) => new RegExp(pattern, 'iu');
-const asList = (v: FieldRule['value']): string[] => (Array.isArray(v) ? v : v === undefined ? [] : [String(v)]);
+
+function asList(v: FieldRule['value']): string[] {
+  if (Array.isArray(v)) return v;
+  return v === undefined ? [] : [String(v)];
+}
 
 export function fieldText(values: FormValues, field: string): string {
   if (field === 'any') {
@@ -19,120 +31,84 @@ export function fieldText(values: FormValues, field: string): string {
   return Array.isArray(v) ? v.join('\n') : (v ?? '');
 }
 
+/** Filled lines of a list field (or of a text field, one item per line). */
+function filledItems(values: FormValues, field: string, text: string): string[] {
+  const v = values[field];
+  return Array.isArray(v) ? v.filter((s) => s.trim()) : text.split('\n').filter((s) => s.trim());
+}
+
+/** One check per rule kind: `text` = the field's trimmed text. */
+const CHECKS: Record<FieldRule['check'], (r: FieldRule, text: string, values: FormValues) => boolean> = {
+  required: (_r, text) => text.length > 0,
+  minLength: (r, text) => text.length >= Number(r.value),
+  minItems: (r, text, values) => filledItems(values, r.field, text).length >= Number(r.value),
+  mentionsAny: (r, text) => asList(r.value).some((p) => re(p).test(text)),
+  mentionsAll: (r, text) => asList(r.value).every((p) => re(p).test(text)),
+  notMentions: (r, text) => !asList(r.value).some((p) => re(p).test(text)),
+  equals: (r, text) => text.toLowerCase() === String(r.value).toLowerCase(),
+  oneOf: (r, text) => asList(r.value).some((v) => v.toLowerCase() === text.toLowerCase()),
+};
+
 export function evaluateRules(rules: FieldRule[], values: FormValues): string[] {
-  const failures: string[] = [];
-  for (const r of rules) {
-    const text = fieldText(values, r.field).trim();
-    let ok = true;
-    switch (r.check) {
-      case 'required':
-        ok = text.length > 0;
-        break;
-      case 'minLength':
-        ok = text.length >= Number(r.value);
-        break;
-      case 'minItems': {
-        const v = values[r.field];
-        const items = Array.isArray(v) ? v.filter((s) => s.trim()) : text.split('\n').filter((s) => s.trim());
-        ok = items.length >= Number(r.value);
-        break;
-      }
-      case 'mentionsAny':
-        ok = asList(r.value).some((p) => re(p).test(text));
-        break;
-      case 'mentionsAll':
-        ok = asList(r.value).every((p) => re(p).test(text));
-        break;
-      case 'notMentions':
-        ok = !asList(r.value).some((p) => re(p).test(text));
-        break;
-      case 'equals':
-        ok = text.toLowerCase() === String(r.value).toLowerCase();
-        break;
-      case 'oneOf':
-        ok = asList(r.value).some((v) => v.toLowerCase() === text.toLowerCase());
-        break;
-    }
-    if (!ok) failures.push(r.message);
-  }
-  return failures;
+  return rules.filter((r) => !CHECKS[r.check](r, fieldText(values, r.field).trim(), values)).map((r) => r.message);
 }
 
 const VAGUE = '^(it )?(works?|ok|okay|good|correct|fine|працює|все працює|ок|добре|норм)\\.?$';
 const VAGUE_BUG = "^(it )?(doesn.?t work|not working|broken|не працює|баг|bug|error|помилка|зламано)\\.?!?$";
 
-export const TEST_CASE_BUILTIN_RULES: FieldRule[] = [
-  {
-    field: 'title',
-    check: 'minLength',
-    value: 10,
-    message: 'Title is too short. Say what is checked and under which condition (at least 10 characters).',
-  },
-  { field: 'steps', check: 'minItems', value: 1, message: 'Add at least one step.' },
-  { field: 'expectedResult', check: 'minLength', value: 5, message: 'Expected result is required: what exactly should happen?' },
-  {
-    field: 'expectedResult',
-    check: 'notMentions',
-    value: [VAGUE],
-    message: 'Expected result is too vague ("works", "ok"). Describe the observable outcome: a message, a page, a value.',
-  },
-  { field: 'priority', check: 'required', message: 'Choose a priority.' },
-  { field: 'type', check: 'required', message: 'Choose whether this is a positive or a negative test.' },
+/** Shortest acceptable answers of the built-in rules (characters, or steps for `minItems`). */
+const MIN_CASE_TITLE = 10;
+const MIN_CASE_STEPS = 1;
+const MIN_CASE_EXPECTED = 5;
+const MIN_BUG_TITLE = 15;
+const MIN_BUG_STEPS = 2;
+const MIN_BUG_RESULT = 10;
+const MIN = {
+  caseTitle: MIN_CASE_TITLE,
+  caseSteps: MIN_CASE_STEPS,
+  caseExpected: MIN_CASE_EXPECTED,
+  bugTitle: MIN_BUG_TITLE,
+  bugSteps: MIN_BUG_STEPS,
+  bugActual: MIN_BUG_RESULT,
+  bugExpected: MIN_BUG_RESULT,
+} as const;
+
+/** Built-in quality rules; `m` = their messages in the interface language (English for the validator). */
+const testCaseRules = (m: RuleTexts): FieldRule[] => [
+  { field: 'title', check: 'minLength', value: MIN.caseTitle, message: m.caseTitle },
+  { field: 'steps', check: 'minItems', value: MIN.caseSteps, message: m.caseSteps },
+  { field: 'expectedResult', check: 'minLength', value: MIN.caseExpected, message: m.caseExpected },
+  { field: 'expectedResult', check: 'notMentions', value: [VAGUE], message: m.caseVague },
+  { field: 'priority', check: 'required', message: m.casePriority },
+  { field: 'type', check: 'required', message: m.caseType },
 ];
 
-export const BUG_REPORT_BUILTIN_RULES: FieldRule[] = [
-  {
-    field: 'title',
-    check: 'minLength',
-    value: 15,
-    message: 'Summary is too short. Say what is wrong, where and when — e.g. "Sign-up: age 18 is rejected although it is valid".',
-  },
-  {
-    field: 'environment',
-    check: 'required',
-    message: 'Add the environment: browser + version and OS (e.g. "Chrome 131, Windows 11"). Bugs often depend on it.',
-  },
-  {
-    field: 'steps',
-    check: 'minItems',
-    value: 2,
-    message: 'Add at least 2 steps to reproduce — a developer must be able to repeat the bug without asking you.',
-  },
-  {
-    field: 'actualResult',
-    check: 'minLength',
-    value: 10,
-    message: 'Actual result is too short: describe exactly what happened (which message, which state).',
-  },
-  {
-    field: 'actualResult',
-    check: 'notMentions',
-    value: [VAGUE_BUG],
-    message: 'Actual result is vague ("doesn\'t work"). Write the observable behaviour: what you saw, which text, which value.',
-  },
-  {
-    field: 'expectedResult',
-    check: 'minLength',
-    value: 10,
-    message: 'Expected result is too short: what should have happened according to the requirements?',
-  },
-  { field: 'severity', check: 'required', message: 'Choose a severity (how bad the impact is).' },
-  { field: 'priority', check: 'required', message: 'Choose a priority (how soon it should be fixed).' },
+const bugReportRules = (m: RuleTexts): FieldRule[] => [
+  { field: 'title', check: 'minLength', value: MIN.bugTitle, message: m.bugTitle },
+  { field: 'environment', check: 'required', message: m.bugEnvironment },
+  { field: 'steps', check: 'minItems', value: MIN.bugSteps, message: m.bugSteps },
+  { field: 'actualResult', check: 'minLength', value: MIN.bugActual, message: m.bugActual },
+  { field: 'actualResult', check: 'notMentions', value: [VAGUE_BUG], message: m.bugVague },
+  { field: 'expectedResult', check: 'minLength', value: MIN.bugExpected, message: m.bugExpected },
+  { field: 'severity', check: 'required', message: m.bugSeverity },
+  { field: 'priority', check: 'required', message: m.bugPriority },
 ];
 
+/*
+ * Runs of whitespace (spaces, tabs, new lines), collapsed to one space: matches "  " and "\n\t", rejects "a".
+ * https://regex101.com/?regex=%5Cs%2B&flags=g&testString=Error%20%20shown%0A%20below
+ */
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
-export function checkTestCase(values: FormValues, rules: FieldRule[]): string[] {
-  return [...evaluateRules(TEST_CASE_BUILTIN_RULES, values), ...evaluateRules(rules, values)];
+export function checkTestCase(values: FormValues, rules: FieldRule[], m: RuleTexts = en.formRules): string[] {
+  return [...evaluateRules(testCaseRules(m), values), ...evaluateRules(rules, values)];
 }
 
-export function checkBugReportQuality(values: FormValues): string[] {
-  const failures = evaluateRules(BUG_REPORT_BUILTIN_RULES, values);
+export function checkBugReportQuality(values: FormValues, m: RuleTexts = en.formRules): string[] {
+  const failures = evaluateRules(bugReportRules(m), values);
   const actual = norm(fieldText(values, 'actualResult'));
-  if (actual && actual === norm(fieldText(values, 'expectedResult'))) {
-    failures.push('Actual and expected results are the same — then it is not a bug. Actual = what happened, expected = what should happen.');
-  }
-  return failures;
+  const same = Boolean(actual) && actual === norm(fieldText(values, 'expectedResult'));
+  return same ? [...failures, m.bugSame] : failures;
 }
 
 export interface BugMatch {

@@ -5,6 +5,7 @@ import { courseStats } from '../features/progress/selectors';
 import { useAutoSync, useSync } from '../features/sync/sync';
 import { useAccount, useAccountSync } from '../features/account/accountSync';
 import { ACCOUNTS_ENABLED } from '../features/account/client';
+import { LANGUAGES, LANGUAGE_SHORTCUT, useLanguageShortcut, useT } from '../i18n';
 import { useCurrentCourse } from './currentCourse';
 import { Icon } from '../components/icons';
 import { switchTheme } from './theme';
@@ -18,11 +19,42 @@ const ICON_SIZE = 18;
 
 function navClass({ isActive }: { isActive: boolean }): string {
   const state = isActive ? 'bg-highlight text-highlight-fg' : 'text-muted hover:bg-hover hover:text-fg';
-  return `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-bold transition-colors ${state}`;
+  return `inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-bold transition-colors sm:px-2.5 ${state}`;
+}
+
+/** On phones the logo is the way home: the Professions link is the same link and the bar is full at 375px. */
+function professionsClass(state: { isActive: boolean }): string {
+  return `${navClass(state)} max-sm:hidden`;
+}
+
+/** EN / УК: one click on the wanted language; Alt+M (useLanguageShortcut) toggles from anywhere. */
+function LanguageSwitch() {
+  const t = useT();
+  const language = useSettings((s) => s.language);
+  const setLanguage = useSettings((s) => s.setLanguage);
+  return (
+    <div role="group" aria-label={t.layout.language} className="flex shrink-0 rounded-md border border-line p-0.5 text-xs font-bold sm:mr-1">
+      {LANGUAGES.map((l) => (
+        <button
+          key={l.id}
+          type="button"
+          lang={l.id}
+          aria-pressed={language === l.id}
+          title={`${l.title} (${LANGUAGE_SHORTCUT})`}
+          onClick={() => setLanguage(l.id)}
+          className={`rounded px-1 py-1 leading-none transition-colors sm:px-1.5 ${language === l.id ? 'bg-highlight text-highlight-fg' : 'text-muted hover:text-fg'}`}
+        >
+          <span aria-hidden="true">{l.code}</span>
+          <span className="sr-only">{l.name}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** App chrome: a notebook-style top bar (no sidebar). Lesson pages add their own module menu. */
 export function Layout() {
+  const t = useT();
   const theme = useSettings((s) => s.theme);
   const tasks = useProgress((s) => s.tasks);
   const theoryRead = useProgress((s) => s.theoryRead);
@@ -32,6 +64,7 @@ export function Layout() {
   const stats = current && inCourse ? courseStats(current, { tasks, theoryRead }) : undefined;
   useAutoSync();
   useAccountSync();
+  useLanguageShortcut();
   const login = useAccount((s) => s.user?.login);
   const accountFailed = useAccount((s) => s.status === 'error' && Boolean(s.user));
   const syncFailed = useSync((s) => s.status === 'error' && Boolean(s.token));
@@ -41,14 +74,18 @@ export function Layout() {
   return (
     <div className="app flex h-full flex-col">
       <header className="shrink-0 border-b-2 border-line bg-surface">
-        <div className={`mx-auto flex h-14 items-center gap-1 ${onTask ? 'px-5 lg:px-6' : 'max-w-6xl px-4 lg:px-8'}`}>
-          <Link to="/" className="mr-2 shrink-0 font-display text-[1.25rem] font-bold leading-none sm:mr-4" title="All professions">
+        <div className={`mx-auto flex h-14 items-center gap-1 ${onTask ? 'px-3 sm:px-5 lg:px-6' : 'max-w-6xl px-3 sm:px-4 lg:px-8'}`}>
+          <Link
+            to="/"
+            className="mr-1 shrink-0 font-display text-[1.1rem] font-bold leading-none sm:mr-4 sm:text-[1.25rem]"
+            title={t.layout.allProfessions}
+          >
             my-<span className="marker">university</span>
           </Link>
-          <nav className="flex min-w-0 items-center gap-1" aria-label="Main">
-            <NavLink to="/" end className={navClass} title="All professions">
+          <nav className="flex min-w-0 items-center gap-1" aria-label={t.layout.mainNav}>
+            <NavLink to="/" end className={professionsClass} title={t.layout.allProfessions}>
               <Icon name="courses" size={ICON_SIZE} />
-              <span className="hidden md:inline">Professions</span>
+              <span className="hidden md:inline">{t.layout.professions}</span>
             </NavLink>
             <NavLink to="/playground" className={navClass} title="Bug Playground">
               <Icon name="bug" size={ICON_SIZE} />
@@ -57,18 +94,23 @@ export function Layout() {
           </nav>
           <div className="flex-1" />
           {stats && (
-            <span className="mr-2 hidden text-sm text-muted lg:inline" title={`Lessons completed in ${current?.title}`}>
+            <span className="mr-2 hidden text-sm text-muted lg:inline" title={t.layout.lessonsTitle(current?.title ?? '')}>
               <span className="font-bold tabular-nums text-fg">
                 {stats.lessonsCompleted}/{stats.lessonsTotal}
               </span>{' '}
-              lessons
+              {t.layout.lessons}
             </span>
           )}
+          <LanguageSwitch />
+          {/* Says the new language after a switch (a shortcut press changes nothing a screen reader would notice otherwise). */}
+          <span className="sr-only" aria-live="polite">
+            {t.languageNow}
+          </span>
           <button
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm max-sm:px-2"
             onClick={() => switchTheme(theme === 'dark' ? 'light' : 'dark')}
-            aria-label="Toggle theme"
-            title={theme === 'dark' ? 'Switch to paper (light) theme' : 'Switch to blueprint (dark) theme'}
+            aria-label={t.layout.toggleTheme}
+            title={theme === 'dark' ? t.layout.toLight : t.layout.toDark}
           >
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={ICON_SIZE} />
           </button>
@@ -76,17 +118,17 @@ export function Layout() {
             <NavLink
               to="/account"
               className={navClass}
-              aria-label={login ? `Your account: ${login}` : 'Sign in'}
-              title={accountFailed ? 'Account sync problem — open your account' : 'Your account'}
+              aria-label={login ? t.layout.accountOf(login) : t.layout.signIn}
+              title={accountFailed ? t.layout.accountProblem : t.layout.yourAccount}
             >
               <span className="relative block">
                 <Icon name="user" size={ICON_SIZE} />
                 {accountFailed && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-bad" aria-hidden="true" />}
               </span>
-              <span className="hidden max-w-[10rem] truncate sm:inline">{login ?? 'Sign in'}</span>
+              <span className="hidden max-w-[10rem] truncate sm:inline">{login ?? t.layout.signIn}</span>
             </NavLink>
           )}
-          <NavLink to="/settings" className={navClass} aria-label="Settings" title={syncFailed ? 'Sync problem — open Settings' : 'Settings & progress'}>
+          <NavLink to="/settings" className={navClass} aria-label={t.layout.settings} title={syncFailed ? t.layout.syncProblem : t.layout.settingsTitle}>
             <span className="relative block">
               <Icon name="settings" size={ICON_SIZE} />
               {syncFailed && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-bad" aria-hidden="true" />}
@@ -97,7 +139,7 @@ export function Layout() {
 
       {catalog.errors.length > 0 && (
         <div className="border-b border-bad/30 bg-bad-soft px-4 py-2 text-xs text-bad">
-          <strong>Content errors ({catalog.errors.length}):</strong>
+          <strong>{t.layout.contentErrors(catalog.errors.length)}</strong>
           <ul className="mt-1 list-disc pl-5">
             {catalog.errors.slice(0, MAX_SHOWN_ERRORS).map((e) => (
               <li key={e} className="font-mono">

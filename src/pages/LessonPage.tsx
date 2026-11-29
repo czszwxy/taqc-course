@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { lessonPath, lessonsById, loadLessonMarkdown, neighbourLessons, taskPath, type Course, type CourseLesson } from '../content/loader';
-import { TASK_TYPE_LABEL } from '../content/schema';
 import { useProgress } from '../features/progress/store';
 import { lessonStats, taskStatus } from '../features/progress/selectors';
 import { Markdown } from '../components/Markdown';
@@ -11,6 +10,7 @@ import { useAsync } from '../lib/useAsync';
 import { formatModuleNumber } from '../lib/format';
 import { LessonMenu } from '../app/LessonMenu';
 import { useCourseForModule } from '../app/currentCourse';
+import { useT } from '../i18n';
 import { NotFound } from './NotFound';
 
 type Tab = 'theory' | 'resources' | 'practice';
@@ -25,7 +25,8 @@ export function LessonPage() {
   const setLast = useProgress((s) => s.setLast);
   const lesson = lessonsById.get(`${moduleSlug}/${lessonSlug}`);
   const course = useCourseForModule(lesson?.moduleSlug);
-  const tab = (['theory', 'resources', 'practice'].includes(params.get('tab') ?? '') ? params.get('tab') : 'theory') as Tab;
+  const t = useT();
+  const tab =(['theory', 'resources', 'practice'].includes(params.get('tab') ?? '') ? params.get('tab') : 'theory') as Tab;
 
   useEffect(() => {
     if (lesson) setLast(location.pathname + location.search, lesson.title);
@@ -50,7 +51,7 @@ export function LessonPage() {
       <div className="min-w-0 max-w-[50rem] flex-1">
         <details className="mb-5 lg:hidden">
           <summary className="btn btn-secondary btn-sm cursor-pointer list-none">
-            <Icon name="menu" size={MENU_ICON_SIZE} /> Lessons in this module
+            <Icon name="menu" size={MENU_ICON_SIZE} /> {t.module.lessonsNav}
           </summary>
           <div className="enter mt-3">
             <LessonMenu course={course} module={m} />
@@ -59,15 +60,15 @@ export function LessonPage() {
 
         <div className="text-xs font-bold text-muted">
           <Link to={`/module/${m.slug}`} className="hover:text-accent-fg">
-            Module {formatModuleNumber(m.number)} · {m.title}
+            {t.common.module(formatModuleNumber(m.number))} · {m.title}
           </Link>
         </div>
         <h1 className="mt-1 font-display text-[1.75rem] font-bold leading-tight lg:text-[2rem]">{lesson.title}</h1>
         <p className="mt-1.5 text-sm text-muted">
-          {lesson.summary} · <span className="whitespace-nowrap">~{lesson.minutes} min</span>
+          {lesson.summary} · <span className="whitespace-nowrap">{t.lesson.about(lesson.minutes)}</span>
         </p>
 
-        <LessonTabs lesson={lesson} tab={tab} onChange={(t) => setParams(t === 'theory' ? {} : { tab: t })} />
+        <LessonTabs lesson={lesson} tab={tab} onChange={(next) => setParams(next === 'theory' ? {} : { tab: next })} />
 
         <div key={tab} className="enter mt-6">
           {tab === 'theory' && <TheoryTab lesson={lesson} onPractice={() => setParams({ tab: 'practice' })} />}
@@ -85,11 +86,12 @@ function LessonTabs({ lesson, tab, onChange }: { lesson: CourseLesson; tab: Tab;
   const tasks = useProgress((s) => s.tasks);
   const theoryRead = useProgress((s) => s.theoryRead);
   const s = lessonStats(lesson, { tasks, theoryRead });
+  const t = useT();
   // The resources count is hidden on phones: three tabs with badges are wider than a 375px screen.
   const items: { id: Tab; label: string; badge?: string; wideOnly?: boolean }[] = [
-    { id: 'theory', label: 'Theory', badge: s.theory ? '✓' : undefined },
-    { id: 'resources', label: 'Resources', badge: String(lesson.resources.length), wideOnly: true },
-    { id: 'practice', label: 'Practice', badge: `${s.solved}/${s.required}` },
+    { id: 'theory', label: t.lesson.tabs.theory, badge: s.theory ? '✓' : undefined },
+    { id: 'resources', label: t.lesson.tabs.resources, badge: String(lesson.resources.length), wideOnly: true },
+    { id: 'practice', label: t.lesson.tabs.practice, badge: `${s.solved}/${s.required}` },
   ];
   return (
     <div className="mt-5 flex items-end gap-1 border-b-2 border-line">
@@ -113,9 +115,10 @@ function TheoryTab({ lesson, onPractice }: { lesson: CourseLesson; onPractice: (
   const md = useAsync(() => loadLessonMarkdown(lesson.id), [lesson.id]);
   const read = useProgress((s) => Boolean(s.theoryRead[lesson.id]));
   const setTheoryRead = useProgress((s) => s.setTheoryRead);
+  const t = useT();
 
-  if (md.loading) return <div className="text-sm text-muted">Loading…</div>;
-  if (md.error) return <Empty>Could not load theory: {md.error}</Empty>;
+  if (md.loading) return <div className="text-sm text-muted">{t.common.loading}</div>;
+  if (md.error) return <Empty>{t.lesson.loadFailed(md.error)}</Empty>;
 
   return (
     <div className="page px-5 py-6 sm:px-8 sm:py-8">
@@ -128,11 +131,11 @@ function TheoryTab({ lesson, onPractice }: { lesson: CourseLesson; onPractice: (
             if (!read) onPractice();
           }}
         >
-          {read ? '✓ Theory read (undo)' : '✓ Mark as read & go to practice'}
+          {read ? t.lesson.readUndo : t.lesson.markRead}
         </button>
         {read && (
           <button className="btn btn-primary" onClick={onPractice}>
-            Go to practice →
+            {t.lesson.goPractice}
           </button>
         )}
       </div>
@@ -145,12 +148,14 @@ const KIND_ICON: Record<string, IconName> = { docs: 'docs', article: 'article', 
 function ResourcesTab({ lesson }: { lesson: CourseLesson }) {
   const verified = useProgress((s) => s.verifiedLinks);
   const toggleVerified = useProgress((s) => s.toggleVerified);
-  if (lesson.resources.length === 0) return <Empty>No external resources for this lesson yet.</Empty>;
+  const t = useT();
+  if (lesson.resources.length === 0) return <Empty>{t.lesson.noResources}</Empty>;
   return (
     <div>
       <p className="mb-4 text-sm text-muted">
-        Extra materials to go deeper. Links marked <span className="chip chip-warn">needs verification</span> were added by the
-        course author and haven&apos;t been checked yet — open them and mark them as checked.
+        {t.lesson.resourcesBefore}
+        <span className="chip chip-warn">{t.lesson.needsVerification}</span>
+        {t.lesson.resourcesAfter}
       </p>
       <div className="space-y-2">
         {lesson.resources.map((r) => {
@@ -167,15 +172,15 @@ function ResourcesTab({ lesson }: { lesson: CourseLesson }) {
                 <div className="mt-0.5 truncate text-xs text-faint">{r.url}</div>
                 {r.note && <div className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">{r.note}</div>}
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="chip">{r.kind}</span>
+                  <span className="chip">{t.lesson.kind[r.kind] ?? r.kind}</span>
                   <span className="chip">{r.lang === 'uk' ? 'Українська' : 'English'}</span>
-                  {isVerified ? <span className="chip chip-ok">checked</span> : <span className="chip chip-warn">needs verification</span>}
+                  {isVerified ? <span className="chip chip-ok">{t.lesson.checked}</span> : <span className="chip chip-warn">{t.lesson.needsVerification}</span>}
                 </div>
               </div>
               {r.needsVerification && (
                 <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-muted">
                   <input type="checkbox" checked={Boolean(verified[r.url])} onChange={() => toggleVerified(r.url)} />
-                  I checked it
+                  {t.lesson.iChecked}
                 </label>
               )}
             </div>
@@ -188,23 +193,24 @@ function ResourcesTab({ lesson }: { lesson: CourseLesson }) {
 
 function PracticeTab({ lesson }: { lesson: CourseLesson }) {
   const tasks = useProgress((s) => s.tasks);
-  if (lesson.tasks.length === 0) return <Empty>No practice tasks in this lesson yet.</Empty>;
+  const t = useT();
+  if (lesson.tasks.length === 0) return <Empty>{t.lesson.noTasks}</Empty>;
   return (
     <div className="space-y-2">
-      {lesson.tasks.map((t, i) => {
-        const st = taskStatus(t, tasks);
-        const p = tasks[t.id];
+      {lesson.tasks.map((ct, i) => {
+        const st = taskStatus(ct, tasks);
+        const p = tasks[ct.id];
         return (
-          <Link key={t.id} to={taskPath(t)} className="card flex items-center gap-3 px-4 py-3 transition-colors hover:border-accent/60">
+          <Link key={ct.id} to={taskPath(ct)} className="card flex items-center gap-3 px-4 py-3 transition-colors hover:border-accent/60">
             <StatusIcon status={st} size={18} />
             <span className="w-5 text-sm tabular-nums text-faint">{i + 1}</span>
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{t.task.title}</div>
+              <div className="font-medium">{ct.task.title}</div>
               <div className="mt-0.5 flex flex-wrap gap-1.5 text-xs text-muted">
-                <span className="chip">{TASK_TYPE_LABEL[t.task.type]}</span>
-                {t.variants.length > 0 && <span className="chip">+{t.variants.length} similar</span>}
-                {t.task.optional && <span className="chip">optional</span>}
-                {p && p.attempts > 0 && <span>{p.attempts} attempt(s)</span>}
+                <span className="chip">{t.taskType[ct.task.type]}</span>
+                {ct.variants.length > 0 && <span className="chip">{t.lesson.similar(ct.variants.length)}</span>}
+                {ct.task.optional && <span className="chip">{t.lesson.optional}</span>}
+                {p && p.attempts > 0 && <span>{t.lesson.attempts(p.attempts)}</span>}
               </div>
             </div>
             <span className="text-sm text-muted">→</span>

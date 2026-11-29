@@ -8,15 +8,15 @@ import { Icon } from '../components/icons';
 import { RouteMap } from '../app/RouteMap';
 import { learnPathParts } from '../app/currentCourse';
 import { NotFound } from './NotFound';
+import { useT, type Dict } from '../i18n';
 
 type ProgressInput = Parameters<typeof moduleStats>[1];
 
-function heroNote(done: number, total: number): string {
-  if (total === 0) return 'this course is being written';
-  // A no-break space keeps the arrow with its words when the note wraps next to the button on a phone.
-  if (done === 0) return '← start here!';
-  if (done === total) return 'all done — you are ready! 🎉';
-  return `${done} of ${total} lessons done — keep going!`;
+function heroNote(done: number, total: number, t: Dict): string {
+  if (total === 0) return t.course.writing;
+  if (done === 0) return t.course.startHere;
+  if (done === total) return t.course.allDone;
+  return t.course.keepGoing(done, total);
 }
 
 /** The last visited page, if it is a lesson or task of this course. */
@@ -40,6 +40,7 @@ export function CoursePage() {
   const theoryRead = useProgress((s) => s.theoryRead);
   const last = useProgress((s) => s.last);
   const setCurrentCourse = useSettings((s) => s.setCurrentCourse);
+  const t = useT();
 
   useEffect(() => {
     if (course) setCurrentCourse(course.id);
@@ -55,7 +56,7 @@ export function CoursePage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
       <Link to="/" className="text-xs font-bold text-muted hover:text-fg">
-        ← All professions
+        {t.course.allProfessions}
       </Link>
       <section className="page relative mt-3 px-6 py-7 lg:px-10 lg:py-9">
         <div className="hand text-[1.6rem]">{course.tagline}</div>
@@ -71,32 +72,34 @@ export function CoursePage() {
           <div className="flex min-w-0 items-center gap-3">
             {continueTo && (
               <Link to={continueTo.path} className="btn btn-primary min-w-0 whitespace-normal text-left">
-                {continueTo.title ? `Continue: ${continueTo.title}` : 'Start learning'} →
+                {continueTo.title ? t.course.continueTo(continueTo.title) : t.course.start} →
               </Link>
             )}
-            <span className="hand min-w-0 text-[1.4rem]">{heroNote(stats.lessonsCompleted, stats.lessonsTotal)}</span>
+            <span className="hand min-w-0 text-[1.4rem]">{heroNote(stats.lessonsCompleted, stats.lessonsTotal, t)}</span>
           </div>
           <Link to="/playground" className="btn btn-secondary">
             <Icon name="bug" /> Bug Playground
           </Link>
         </div>
         <div className="mt-7 grid max-w-2xl grid-cols-3 gap-3">
-          <Stat label="Lessons completed" value={`${stats.lessonsCompleted}/${stats.lessonsTotal}`} />
-          <Stat label="Tasks solved" value={`${stats.tasksSolved}/${stats.tasksTotal}`} />
-          <Stat label="Course progress" value={`${stats.percent}%`} />
+          <Stat label={t.course.lessonsCompleted} value={`${stats.lessonsCompleted}/${stats.lessonsTotal}`} />
+          <Stat label={t.course.tasksSolved} value={`${stats.tasksSolved}/${stats.tasksTotal}`} />
+          <Stat label={t.course.progress} value={`${stats.percent}%`} />
         </div>
         {course.status !== 'available' && (
           <div className="mt-6 max-w-2xl">
-            <Callout tone="warn" title="This course is still being written">
-              Stations marked <b>coming soon</b> (on a dotted line) are in the plan. Ready modules can be studied right away — many are shared with other
-              professions.
+            <Callout tone="warn" title={t.course.writingTitle}>
+              {t.course.writingBefore}
+              <b>{t.common.comingSoon}</b>
+              {t.course.writingAfter}
             </Callout>
           </div>
         )}
       </section>
 
       <h2 className="mt-12 font-display text-2xl font-bold">
-        Course <span className="marker">map</span>
+        {t.course.mapTitle}
+        <span className="marker">{t.course.mapMarked}</span>
       </h2>
       <RouteMap course={course} data={data} here={hereSlug(course, data, resume)} />
     </div>

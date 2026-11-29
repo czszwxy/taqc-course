@@ -3,6 +3,7 @@ import Editor, { type OnMount } from '@monaco-editor/react';
 import { monaco } from '../monaco/setup';
 import { useSettings } from '../features/progress/store';
 import type { CodeEditorProps } from './CodeEditor';
+import { useT } from '../i18n';
 
 /**
  * The full editor (Monaco, the editor of VS Code). Loaded lazily by CodeEditor only when it is shown,
@@ -15,6 +16,7 @@ const MONACO_PADDING_TOP = 12;
 
 export default function MonacoCodeEditor({ path, language, initialValue, tabSize, onChange, onSubmit, onReady }: CodeEditorProps): ReactElement {
   const theme = useSettings((s) => s.theme);
+  const t = useT();
   const submitRef = useRef(onSubmit);
   submitRef.current = onSubmit;
 
@@ -32,7 +34,7 @@ export default function MonacoCodeEditor({ path, language, initialValue, tabSize
       theme={theme === 'dark' ? 'qa-dark' : 'qa-light'}
       onChange={(value) => onChange(value ?? '')}
       onMount={onMount}
-      loading={<div className="p-4 text-sm text-muted">Loading editor…</div>}
+      loading={<div className="p-4 text-sm text-muted">{t.editor.loading}</div>}
       options={{
         minimap: { enabled: false },
         fontSize: MONACO_FONT_SIZE,

@@ -7,6 +7,7 @@ import { evaluateRules, type FormValues } from './forms';
 import { Field, ModelView, StepsEditor, TextArea, TextInput } from './FormFields';
 import { Collapsible, CopyForReview, ExplanationPanel, FailureList, HintsPanel, NextActions, SelfReviewChecklist, PlaygroundLink } from './shared';
 import type { TaskViewProps } from './types';
+import { useT } from '../../i18n';
 
 /** The model answer can be opened after this many failed checks (or earlier with a confirmation). */
 const REVEAL_AFTER_FAILS = 2;
@@ -51,10 +52,11 @@ export function WrittenTaskView({ ct, header, onSimilar, next }: TaskViewProps) 
   });
   const [result, setResult] = useState<{ passed: boolean; failures: string[] } | null>(null);
   const [showModel, setShowModel] = useState(false);
+  const t = useT();
 
   useEffect(() => {
-    const t = setTimeout(() => saveDraft(ct.id, values), DRAFT_SAVE_DELAY_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => saveDraft(ct.id, values), DRAFT_SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [values, ct.id, saveDraft]);
 
   const setField = (id: string, v: string | string[]): void => {
@@ -63,7 +65,7 @@ export function WrittenTaskView({ ct, header, onSimilar, next }: TaskViewProps) 
   };
 
   const submit = (): void => {
-    const missing = task.fields.filter((f) => !isFilled(values[f.id])).map((f) => `Fill in “${f.label}”.`);
+    const missing = task.fields.filter((f) => !isFilled(values[f.id])).map((f) => t.written.fillIn(f.label));
     const failures = [...missing, ...evaluateRules(task.rules, values)];
     const passed = failures.length === 0;
     setResult({ passed, failures });
@@ -72,7 +74,7 @@ export function WrittenTaskView({ ct, header, onSimilar, next }: TaskViewProps) 
   };
 
   const revealModel = (): void => {
-    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm('Try at least twice before looking at the model answer. Show it anyway?')) return;
+    if (!solved && failed < REVEAL_AFTER_FAILS && !confirm(t.common.modelConfirm)) return;
     markSolutionViewed(ct.id);
     setShowModel(true);
   };
@@ -80,16 +82,16 @@ export function WrittenTaskView({ ct, header, onSimilar, next }: TaskViewProps) 
   const modelRows: [string, string | string[]][] = task.fields.map((f) => [f.label, task.model[f.id] ?? '']);
   const reviewBundle = (): string =>
     [
-      `## Task: ${task.title}`,
+      t.tasks.review.task(task.title),
       task.statement,
-      '## My answer',
+      t.tasks.review.myAnswer,
       ...task.fields.map((f) => `**${f.label}:**\n${asText(values[f.id])}`),
-      '## Model answer',
+      t.tasks.review.model,
       ...task.fields.map((f) => `**${f.label}:**\n${asText(task.model[f.id])}`),
-      '## Review criteria',
+      t.tasks.review.criteria,
       ...task.checklist.map((c) => `- ${c}`),
       '',
-      'Please review my answer against the criteria and the model answer. What is good, what is missing, and how would an experienced QA engineer improve it?',
+      t.written.reviewAsk,
     ].join('\n\n');
 
   const locked = Boolean(result?.passed);
@@ -109,7 +111,7 @@ export function WrittenTaskView({ ct, header, onSimilar, next }: TaskViewProps) 
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {!locked && (
             <button className="btn btn-primary" onClick={submit}>
-              Check my answer
+              {t.written.check}
             </button>
           )}
           <CopyForReview build={reviewBundle} />
@@ -117,10 +119,10 @@ export function WrittenTaskView({ ct, header, onSimilar, next }: TaskViewProps) 
       </div>
 
       <div className="mt-5 space-y-3">
-        {result && !result.passed && <FailureList title="Your answer needs some work:" items={result.failures} />}
+        {result && !result.passed && <FailureList title={t.written.needsWork} items={result.failures} />}
         {result?.passed && (
-          <Callout tone="ok" title="All checks passed 🎉">
-            Automatic checks cover structure and key points. Now compare with the model answer and go through the self-review checklist.
+          <Callout tone="ok" title={t.common.allChecksPassed}>
+            {t.written.passedText}
           </Callout>
         )}
         {result && <NextActions passed={result.passed} onSimilar={onSimilar} next={next} />}
@@ -128,14 +130,14 @@ export function WrittenTaskView({ ct, header, onSimilar, next }: TaskViewProps) 
         <HintsPanel taskId={ct.id} hints={task.hints} />
         {showModel ? (
           <>
-            <Collapsible title="📗 Model answer" defaultOpen>
+            <Collapsible title={t.common.modelAnswer} defaultOpen>
               <ModelView rows={modelRows} />
             </Collapsible>
             <SelfReviewChecklist items={task.checklist} />
           </>
         ) : (
           <button className="btn btn-ghost btn-sm" onClick={revealModel}>
-            👀 Show model answer
+            {t.common.showModel}
           </button>
         )}
       </div>

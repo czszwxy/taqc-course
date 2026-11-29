@@ -3,9 +3,10 @@ import { PRIORITIES, SEVERITIES, type BugReportModel, type BugReportTask, type K
 import { useProgress } from '../progress/store';
 import { Markdown } from '../../components/Markdown';
 import { Callout, ProgressBar } from '../../components/ui';
+import { useT, type Dict } from '../../i18n';
 import { checkBugReportQuality, matchBug, type FormValues } from './forms';
 import { Field, ModelView, Select, StepsEditor, TextArea, TextInput } from './FormFields';
-import { Collapsible, CopyForReview, ExplanationPanel, FailureList, HintsPanel, NextActions, SelfReviewChecklist, PlaygroundLink } from './shared';
+import { Collapsible, CopyForReview, ExplanationPanel, FailureList, HintsPanel, NextActions, SelfReviewChecklist, PlaygroundLink, reviewLines } from './shared';
 import type { TaskViewProps } from './types';
 
 interface BugForm {
@@ -38,6 +39,9 @@ const EMPTY: BugForm = {
   priority: '',
   attachments: '',
 };
+const DRAFT_SAVE_DELAY_MS = 400;
+const PERCENT = 100;
+const SHORT_ROWS = 2;
 
 type Outcome =
   | { kind: 'quality'; failures: string[] }
@@ -46,23 +50,31 @@ type Outcome =
   | { kind: 'severity'; bug: KnownBug }
   | { kind: 'found'; bug: KnownBug };
 
-export function bugRows(b: BugReportModel | BugForm): [string, string | string[]][] {
+export function bugRows(b: BugReportModel | BugForm, f: Dict['fields']): [string, string | string[]][] {
   return [
-    ['Summary', b.title],
-    ['Severity', b.severity],
-    ['Priority', b.priority],
-    ['Environment', b.environment],
-    ['Preconditions', b.preconditions],
-    ['Steps to reproduce', b.steps.filter((s) => s.trim())],
-    ['Test data', b.testData],
-    ['Actual result', b.actualResult],
-    ['Expected result', b.expectedResult],
-    ['Attachments', b.attachments],
+    [f.summary, b.title],
+    [f.severity, b.severity],
+    [f.priority, b.priority],
+    [f.environment, b.environment],
+    [f.preconditions, b.preconditions],
+    [f.stepsToReproduce, b.steps.filter((s) => s.trim())],
+    [f.testData, b.testData],
+    [f.actualResult, b.actualResult],
+    [f.expectedResult, b.expectedResult],
+    [f.attachments, b.attachments],
   ];
+}
+
+/** What the "Bug found" callout says: all found, the goal reached with bugs still hiding, or how many are left to the goal. */
+function foundText(found: number, total: number, goal: number, t: Dict): string {
+  if (found >= total) return t.bugReport.allFound;
+  if (found >= goal) return t.bugReport.goalReached(total - found);
+  return t.bugReport.toGoal(goal - found);
 }
 
 export function BugReportTaskView({ ct, header, next }: TaskViewProps) {
   const task = ct.task as BugReportTask;
+  const t = useT();
   const saveDraft = useProgress((s) => s.saveDraft);
   const recordAttempt = useProgress((s) => s.recordAttempt);
   const markSolutionViewed = useProgress((s) => s.markSolutionViewed);
@@ -78,8 +90,8 @@ export function BugReportTaskView({ ct, header, next }: TaskViewProps) {
   const { form, found } = draft;
 
   useEffect(() => {
-    const t = setTimeout(() => saveDraft(ct.id, draft), 400);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => saveDraft(ct.id, draft), DRAFT_SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [draft, ct.id, saveDraft]);
 
   const set = <K extends keyof BugForm>(k: K, v: BugForm[K]) => {
@@ -89,7 +101,7 @@ export function BugReportTaskView({ ct, header, next }: TaskViewProps) {
 
   const submit = () => {
     const values = form as unknown as FormValues;
-    const failures = checkBugReportQuality(values);
+    const failures = checkBugReportQuality(values, t.formRules);
     let result: Outcome;
     let newFound = found;
     if (failures.length) result = { kind: 'quality', failures };
@@ -121,14 +133,14 @@ export function BugReportTaskView({ ct, header, next }: TaskViewProps) {
 
   const reviewBundle = () =>
     [
-      `## Task: ${task.title}`,
+      t.tasks.review.task(task.title),
       task.statement,
-      '## My bug report',
-      ...bugRows(form).map(([k, v]) => `**${k}:** ${Array.isArray(v) ? '\n' + v.map((s, i) => `${i + 1}. ${s}`).join('\n') : v}`),
-      '## Review criteria',
+      t.bugReport.reviewMine,
+      ...reviewLines(bugRows(form, t.fields)),
+      t.tasks.review.criteria,
       ...task.checklist.map((c) => `- ${c}`),
       '',
-      'Please review my bug report like a senior QA / team lead would: clarity, reproducibility, severity & priority, anything missing.',
+      t.bugReport.reviewAsk,
     ].join('\n\n');
 
   return (
@@ -139,18 +151,16 @@ export function BugReportTaskView({ ct, header, next }: TaskViewProps) {
 
       <div className="card mt-5 p-4">
         <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="font-semibold">
-            Bugs found: {found.length} / {task.bugs.length}
-          </span>
-          <span className={goalReached ? 'chip chip-ok' : 'chip'}>goal: {task.minBugs}</span>
+          <span className="font-semibold">{t.bugReport.found(found.length, task.bugs.length)}</span>
+          <span className={goalReached ? 'chip chip-ok' : 'chip'}>{t.bugReport.goal(task.minBugs)}</span>
         </div>
-        <ProgressBar className="mt-2" percent={(found.length / task.bugs.length) * 100} tone={goalReached ? 'ok' : 'accent'} />
+        <ProgressBar className="mt-2" percent={(found.length / task.bugs.length) * PERCENT} tone={goalReached ? 'ok' : 'accent'} />
         {foundBugs.length > 0 && (
           <div className="mt-3 space-y-2">
             {foundBugs.map((b) => (
               <Collapsible key={b.id} title={`✓ ${b.title}`}>
-                <div className="mb-2 text-xs text-muted">Model bug report:</div>
-                <ModelView rows={bugRows(b.model)} />
+                <div className="mb-2 text-xs text-muted">{t.bugReport.modelReport}</div>
+                <ModelView rows={bugRows(b.model, t.fields)} />
               </Collapsible>
             ))}
           </div>
@@ -158,49 +168,49 @@ export function BugReportTaskView({ ct, header, next }: TaskViewProps) {
       </div>
 
       <div id="bug-form" className="card mt-5 space-y-4 p-5">
-        <div className="text-sm font-semibold">New bug report</div>
-        <Field label="Summary (title)" required hint="What is wrong + where + when. No “Bug:” prefix, no emotions.">
-          <TextInput value={form.title} onChange={(v) => set('title', v)} disabled={locked} placeholder="Sign-up: … is … when …" />
+        <div className="text-sm font-semibold">{t.bugReport.newReport}</div>
+        <Field label={t.bugReport.summaryLabel} required hint={t.bugReport.summaryHint}>
+          <TextInput value={form.title} onChange={(v) => set('title', v)} disabled={locked} placeholder={t.bugReport.summaryPlaceholder} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Severity" required hint="Impact on the user/system">
+          <Field label={t.fields.severity} required hint={t.bugReport.severityHint}>
             <Select value={form.severity} onChange={(v) => set('severity', v)} options={SEVERITIES} disabled={locked} />
           </Field>
-          <Field label="Priority" required hint="How soon to fix">
+          <Field label={t.fields.priority} required hint={t.bugReport.priorityHint}>
             <Select value={form.priority} onChange={(v) => set('priority', v)} options={PRIORITIES} disabled={locked} />
           </Field>
-          <Field label="Environment" required>
+          <Field label={t.fields.environment} required>
             <TextInput value={form.environment} onChange={(v) => set('environment', v)} disabled={locked} placeholder="Chrome 131, Windows 11" />
           </Field>
         </div>
-        <Field label="Preconditions">
-          <TextArea value={form.preconditions} onChange={(v) => set('preconditions', v)} disabled={locked} rows={2} />
+        <Field label={t.fields.preconditions}>
+          <TextArea value={form.preconditions} onChange={(v) => set('preconditions', v)} disabled={locked} rows={SHORT_ROWS} />
         </Field>
-        <Field label="Steps to reproduce" required hint="Numbered, one action per step. Enter adds a new step.">
-          <StepsEditor steps={form.steps} onChange={(s) => set('steps', s)} disabled={locked} placeholder="Open …" />
+        <Field label={t.fields.stepsToReproduce} required hint={t.bugReport.stepsHint}>
+          <StepsEditor steps={form.steps} onChange={(s) => set('steps', s)} disabled={locked} placeholder={t.testCase.stepsPlaceholder} />
         </Field>
-        <Field label="Test data" hint="Exact values you used">
-          <TextArea value={form.testData} onChange={(v) => set('testData', v)} disabled={locked} rows={2} />
+        <Field label={t.fields.testData} hint={t.bugReport.testDataHint}>
+          <TextArea value={form.testData} onChange={(v) => set('testData', v)} disabled={locked} rows={SHORT_ROWS} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Actual result" required>
+          <Field label={t.fields.actualResult} required>
             <TextArea value={form.actualResult} onChange={(v) => set('actualResult', v)} disabled={locked} />
           </Field>
-          <Field label="Expected result" required hint="Refer to the requirement">
+          <Field label={t.fields.expectedResult} required hint={t.bugReport.expectedHint}>
             <TextArea value={form.expectedResult} onChange={(v) => set('expectedResult', v)} disabled={locked} />
           </Field>
         </div>
-        <Field label="Attachments" hint="What you would attach in a real tracker: screenshot, video, console log…">
+        <Field label={t.fields.attachments} hint={t.bugReport.attachmentsHint}>
           <TextInput value={form.attachments} onChange={(v) => set('attachments', v)} disabled={locked} />
         </Field>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {!locked ? (
             <button className="btn btn-primary" onClick={submit}>
-              Submit bug report
+              {t.bugReport.submit}
             </button>
           ) : (
             <button className="btn btn-primary" onClick={startNewReport}>
-              + Report another bug
+              {t.bugReport.another}
             </button>
           )}
           <CopyForReview build={reviewBundle} />
@@ -208,35 +218,29 @@ export function BugReportTaskView({ ct, header, next }: TaskViewProps) {
       </div>
 
       <div className="mt-5 space-y-3">
-        {outcome?.kind === 'quality' && <FailureList title="The report isn't ready to file yet:" items={outcome.failures} />}
+        {outcome?.kind === 'quality' && <FailureList title={t.bugReport.notReady} items={outcome.failures} />}
         {outcome?.kind === 'unmatched' && (
-          <Callout tone="warn" title="We couldn't match this report to a known bug">
-            Either this behaviour matches the requirements (re-read them!), or the report doesn't name the key details: the exact field, the
-            exact value you entered, and what the page did. Make the summary and actual result specific.
+          <Callout tone="warn" title={t.bugReport.unmatchedTitle}>
+            {t.bugReport.unmatchedText}
           </Callout>
         )}
         {outcome?.kind === 'duplicate' && (
-          <Callout tone="warn" title={`Duplicate: “${outcome.bug.title}”`}>
-            You already reported this bug. In a real team you would search the tracker first — duplicates waste everybody's time. Look for a
-            different bug.
+          <Callout tone="warn" title={t.bugReport.duplicateTitle(outcome.bug.title)}>
+            {t.bugReport.duplicateText}
           </Callout>
         )}
         {outcome?.kind === 'severity' && (
-          <Callout tone="warn" title="Good find — but check the severity">
-            <Markdown compact>{`You found **${outcome.bug.title}**, but severity “${form.severity}” doesn't fit. Expected: ${outcome.bug.severity.join(' or ')}. ${outcome.bug.severityWhy}`}</Markdown>
+          <Callout tone="warn" title={t.bugReport.severityTitle}>
+            <Markdown compact>{t.bugReport.severityText(outcome.bug.title, form.severity, outcome.bug.severity, outcome.bug.severityWhy)}</Markdown>
           </Callout>
         )}
         {outcome?.kind === 'found' && (
           <>
-            <Callout tone="ok" title={`Bug found: ${outcome.bug.title} 🎉`}>
-              {goalReached
-                ? found.length === task.bugs.length
-                  ? 'You found every bug on this page. Excellent work!'
-                  : `Goal reached! ${task.bugs.length - found.length} more bug(s) are still hiding — keep hunting if you like.`
-                : `${task.minBugs - found.length} more to reach the goal.`}
+            <Callout tone="ok" title={t.bugReport.foundTitle(outcome.bug.title)}>
+              {foundText(found.length, task.bugs.length, task.minBugs, t)}
             </Callout>
-            <Collapsible title="📗 Compare with the model report" defaultOpen>
-              <ModelView rows={bugRows(outcome.bug.model)} />
+            <Collapsible title={t.bugReport.compare} defaultOpen>
+              <ModelView rows={bugRows(outcome.bug.model, t.fields)} />
             </Collapsible>
             <SelfReviewChecklist items={task.checklist} />
           </>
@@ -246,12 +250,12 @@ export function BugReportTaskView({ ct, header, next }: TaskViewProps) {
         <HintsPanel taskId={ct.id} hints={task.hints} />
         {hiddenBugs.length > 0 &&
           (revealAll ? (
-            <Collapsible title={`🙈 Remaining bugs (${hiddenBugs.length})`} defaultOpen>
+            <Collapsible title={t.bugReport.remaining(hiddenBugs.length)} defaultOpen>
               <div className="space-y-4">
                 {hiddenBugs.map((b) => (
                   <div key={b.id}>
                     <div className="mb-1 font-semibold">{b.title}</div>
-                    <ModelView rows={bugRows(b.model)} />
+                    <ModelView rows={bugRows(b.model, t.fields)} />
                   </div>
                 ))}
               </div>
@@ -260,12 +264,12 @@ export function BugReportTaskView({ ct, header, next }: TaskViewProps) {
             <button
               className="btn btn-ghost btn-sm"
               onClick={() => {
-                if (!goalReached && !confirm('Reveal all remaining bugs? Try to find them yourself first — this is the core skill.')) return;
+                if (!goalReached && !confirm(t.bugReport.revealConfirm)) return;
                 markSolutionViewed(ct.id);
                 setRevealAll(true);
               }}
             >
-              🙈 Reveal remaining bugs
+              {t.bugReport.reveal}
             </button>
           ))}
       </div>

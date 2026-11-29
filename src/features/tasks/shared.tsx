@@ -4,6 +4,7 @@ import { useProgress } from '../progress/store';
 import { Markdown } from '../../components/Markdown';
 import { PLAYGROUND_PAGES } from '../../playground/registry';
 import { Icon, type IconName } from '../../components/icons';
+import { useT } from '../../i18n';
 
 const TITLE_ICON_SIZE = 16;
 
@@ -20,6 +21,7 @@ function IconTitle({ icon, children }: { icon: IconName; children: ReactNode }) 
 export function HintsPanel({ taskId, hints }: { taskId: string; hints: string[] }) {
   const used = useProgress((s) => s.tasks[taskId]?.hintsUsed ?? 0);
   const reveal = useProgress((s) => s.revealHint);
+  const t = useT();
   if (hints.length === 0) return null;
   const shown = Math.min(used, hints.length);
   return (
@@ -27,12 +29,12 @@ export function HintsPanel({ taskId, hints }: { taskId: string; hints: string[] 
       <div className="flex items-center justify-between gap-3">
         <div className="text-sm font-semibold">
           <IconTitle icon="hint">
-            Hints <span className="font-normal text-muted">({shown}/{hints.length})</span>
+            {t.tasks.hints} <span className="font-normal text-muted">({shown}/{hints.length})</span>
           </IconTitle>
         </div>
         {shown < hints.length && (
           <button className="btn btn-secondary btn-sm" onClick={() => reveal(taskId, shown + 1)}>
-            Show hint {shown + 1}
+            {t.tasks.showHint(shown + 1)}
           </button>
         )}
       </div>
@@ -66,8 +68,9 @@ export function Collapsible({ title, children, defaultOpen = false }: { title: R
 }
 
 export function ExplanationPanel({ text, defaultOpen }: { text: string; defaultOpen?: boolean }) {
+  const t = useT();
   return (
-    <Collapsible title={<IconTitle icon="compass">How to approach it</IconTitle>} defaultOpen={defaultOpen}>
+    <Collapsible title={<IconTitle icon="compass">{t.tasks.approach}</IconTitle>} defaultOpen={defaultOpen}>
       <Markdown compact>{text}</Markdown>
     </Collapsible>
   );
@@ -75,7 +78,7 @@ export function ExplanationPanel({ text, defaultOpen }: { text: string; defaultO
 
 export function NextActions({
   onSimilar,
-  similarLabel = 'Try a similar task',
+  similarLabel,
   next,
   onRetry,
   passed,
@@ -86,16 +89,17 @@ export function NextActions({
   onRetry?: () => void;
   passed: boolean;
 }) {
+  const t = useT();
   return (
     <div className="flex flex-wrap items-center gap-2">
       {!passed && onRetry && (
         <button className="btn btn-secondary" onClick={onRetry}>
-          ↺ Fix and try again
+          {t.tasks.retry}
         </button>
       )}
       {onSimilar && (
         <button className={`btn ${passed ? 'btn-secondary' : 'btn-primary'}`} onClick={onSimilar}>
-          <Icon name="repeat" size={TITLE_ICON_SIZE} /> {similarLabel}
+          <Icon name="repeat" size={TITLE_ICON_SIZE} /> {similarLabel ?? t.tasks.similar}
         </button>
       )}
       {next && (
@@ -128,15 +132,16 @@ export function FailureList({ title, items }: { title: string; items: string[] }
 
 export function SelfReviewChecklist({ items }: { items: string[] }) {
   const [checked, setChecked] = useState<Set<number>>(new Set());
+  const t = useT();
   if (items.length === 0) return null;
   return (
     <div className="enter card p-4">
       <div className="text-sm font-semibold">
         <IconTitle icon="checklist">
-          Self-review checklist <span className="font-normal text-muted">({checked.size}/{items.length})</span>
+          {t.tasks.checklist} <span className="font-normal text-muted">({checked.size}/{items.length})</span>
         </IconTitle>
       </div>
-      <p className="mt-1 text-xs text-muted">Compare your answer with the model answer and honestly tick what you did.</p>
+      <p className="mt-1 text-xs text-muted">{t.tasks.checklistNote}</p>
       <ul className="mt-3 space-y-1.5">
         {items.map((it, i) => (
           <li key={i}>
@@ -168,6 +173,7 @@ const COPIED_FEEDBACK_MS = 2000;
 /** Copies text built on click to the clipboard and briefly confirms it. */
 export function CopyButton({ label, build, title, className = 'btn btn-ghost btn-sm' }: { label: ReactNode; build: () => string; title?: string; className?: string }) {
   const [copied, setCopied] = useState(false);
+  const t = useT();
   return (
     <button
       className={className}
@@ -182,22 +188,31 @@ export function CopyButton({ label, build, title, className = 'btn btn-ghost btn
       }}
       title={title}
     >
-      {copied ? '✓ Copied' : label}
+      {copied ? t.tasks.copied : label}
     </button>
   );
 }
 
+/** Rows of a structured answer (test case, bug report) as "**Label:** value" lines of a review bundle; lists become numbered lines. */
+export function reviewLines(rows: [string, string | string[]][]): string[] {
+  return rows.map(([label, value]) => {
+    const text = Array.isArray(value) ? `\n${value.map((s, i) => `${i + 1}. ${s}`).join('\n')}` : value;
+    return `**${label}:** ${text}`;
+  });
+}
+
 /** Builds a Markdown bundle the learner can paste into a chat with Claude for a detailed review. */
 export function CopyForReview({ build }: { build: () => string }) {
+  const t = useT();
   return (
     <CopyButton
       label={
         <>
-          <Icon name="copy" size={TITLE_ICON_SIZE} /> Copy for review
+          <Icon name="copy" size={TITLE_ICON_SIZE} /> {t.tasks.copyForReview}
         </>
       }
       build={build}
-      title="Copies the task, your answer, the model answer and the criteria — paste it into a chat with Claude for detailed feedback"
+      title={t.tasks.copyForReviewTitle}
     />
   );
 }
@@ -205,10 +220,11 @@ export function CopyForReview({ build }: { build: () => string }) {
 /** "Open <page> in a new tab" button for tasks that practise on a Bug Playground page. */
 export function PlaygroundLink({ id }: { id?: string }) {
   const page = id ? PLAYGROUND_PAGES.find((p) => p.id === id) : undefined;
+  const t = useT();
   if (!page) return null;
   return (
     <Link to={page.path} target="_blank" className="btn btn-secondary mt-3 max-w-full whitespace-normal text-left">
-      <Icon name="bug" /> Open “{page.title}” in a new tab ↗
+      <Icon name="bug" /> {t.tasks.openPage(page.title)}
     </Link>
   );
 }

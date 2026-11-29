@@ -1,5 +1,6 @@
-import type { EditorMode, Theme } from '../progress/store';
+import type { EditorMode, Language, Theme } from '../progress/store';
 import type { DailyGoal } from '../workdesk/goal';
+import { en, type Dict } from '../../i18n/en';
 
 /**
  * Pure rules of user accounts. Supabase Auth knows users only by email, so every account signs in with a stand-in
@@ -18,7 +19,6 @@ const LOGIN_PATTERN = /^[a-z0-9][a-z0-9._-]{2,29}$/;
  * https://regex101.com/?regex=%5E%5B%5E%5Cs%40%5D%2B%40%5B%5E%5Cs%40%5D%2B%5C.%5B%5E%5Cs%40%5D%2B%24&testString=anna%40example.com
  */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const LOGIN_RULE = '3–30 characters: letters a–z, digits, dots, hyphens or underscores, starting with a letter or digit.';
 
 export interface SignUpForm {
   firstName: string;
@@ -40,6 +40,8 @@ export interface SyncedSettings {
   editorMode: EditorMode;
   currentCourseId?: string;
   goal: DailyGoal;
+  /** Missing in rows saved before the language switch existed: the browser keeps its own then. */
+  language?: Language;
   updatedAt: string;
 }
 
@@ -51,33 +53,36 @@ export const isEmail = (identifier: string): boolean => identifier.includes('@')
 const errorsOf = (pairs: [Field, string | false][]): FieldErrors =>
   Object.fromEntries(pairs.filter((pair): pair is [Field, string] => pair[1] !== false));
 
-function nameError(raw: string, label: string): string | false {
+/** Messages in the interface language: the page passes `t.rules`; English when called without (npm test). */
+type RuleTexts = Dict['rules'];
+
+function nameError(raw: string, empty: string, m: RuleTexts): string | false {
   const name = raw.trim();
-  if (!name) return `Enter your ${label}.`;
-  return name.length > MAX_NAME_LENGTH && `Use up to ${MAX_NAME_LENGTH} characters.`;
+  if (!name) return empty;
+  return name.length > MAX_NAME_LENGTH && m.nameTooLong(MAX_NAME_LENGTH);
 }
 
-function emailError(raw: string): string | false {
+function emailError(raw: string, m: RuleTexts): string | false {
   const email = normalizeEmail(raw);
-  if (!email) return 'Enter your email.';
-  return !EMAIL_PATTERN.test(email) && 'Enter an email like name@example.com.';
+  if (!email) return m.email;
+  return !EMAIL_PATTERN.test(email) && m.badEmail;
 }
 
-export function validateSignUp(form: SignUpForm): FieldErrors {
+export function validateSignUp(form: SignUpForm, m: RuleTexts = en.rules): FieldErrors {
   return errorsOf([
-    ['firstName', nameError(form.firstName, 'first name')],
-    ['lastName', nameError(form.lastName, 'last name')],
-    ['login', !LOGIN_PATTERN.test(normalizeLogin(form.login)) && `Use ${LOGIN_RULE}`],
-    ['email', form.withEmail && emailError(form.email)],
-    ['password', form.password.length < MIN_PASSWORD_LENGTH && `Use at least ${MIN_PASSWORD_LENGTH} characters.`],
-    ['repeat', form.repeat !== form.password && "The passwords don't match."],
+    ['firstName', nameError(form.firstName, m.firstName, m)],
+    ['lastName', nameError(form.lastName, m.lastName, m)],
+    ['login', !LOGIN_PATTERN.test(normalizeLogin(form.login)) && m.badLogin(m.loginRule)],
+    ['email', form.withEmail && emailError(form.email, m)],
+    ['password', form.password.length < MIN_PASSWORD_LENGTH && m.shortPassword(MIN_PASSWORD_LENGTH)],
+    ['repeat', form.repeat !== form.password && m.mismatch],
   ]);
 }
 
-export function validateSignIn(identifier: string, password: string): FieldErrors {
+export function validateSignIn(identifier: string, password: string, m: RuleTexts = en.rules): FieldErrors {
   return errorsOf([
-    ['identifier', !identifier.trim() && 'Enter your login or email.'],
-    ['password', !password && 'Enter your password.'],
+    ['identifier', !identifier.trim() && m.identifier],
+    ['password', !password && m.password],
   ]);
 }
 
