@@ -105,6 +105,9 @@ export const en = {
 
   lesson: {
     about: (minutes: number) => `~${minutes} min`,
+    textSize: 'Text size',
+    textSmaller: 'Smaller text',
+    textBigger: 'Bigger text',
     tabs: { theory: 'Theory', resources: 'Resources', practice: 'Practice' },
     loadFailed: (error: string) => `Could not load theory: ${error}`,
     readUndo: '✓ Theory read (undo)',

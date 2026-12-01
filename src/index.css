@@ -387,7 +387,8 @@
 
   /* ---------- Lesson prose ---------- */
   .prose-lesson {
-    font-size: 1.0625rem;
+    /* --read-scale = the learner's A− / A+ choice on the theory tab (src/app/readingSize.ts). */
+    font-size: calc(1.0625rem * var(--read-scale, 1));
     line-height: 1.78;
     color: var(--c-fg);
     max-width: 46rem;
@@ -836,9 +837,27 @@
   transform: rotate(var(--rot, 0deg));
   transition: transform 200ms var(--ease-out);
 }
+/* Pointed at, a sticker straightens and tilts toward the cursor (--tx / --ty from Workdesk.tsx) with a moving glare. */
 @media (hover: hover) and (pointer: fine) {
+  .sticker {
+    position: relative;
+  }
   .sticker:hover {
-    transform: rotate(0deg) scale(1.08);
+    transform: perspective(240px) rotateX(var(--ty, 0deg)) rotateY(var(--tx, 0deg)) scale(1.12);
+    transition-duration: 120ms;
+  }
+  .sticker::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.45), transparent 60%);
+    opacity: 0;
+    transition: opacity 150ms ease;
+    pointer-events: none;
+  }
+  .sticker:hover::after {
+    opacity: 1;
   }
 }
 .sticker-land {
@@ -892,6 +911,9 @@
   }
   .sticker:hover {
     transform: rotate(var(--rot, 0deg));
+  }
+  .sticker:hover::after {
+    opacity: 0;
   }
   .tick-draw {
     animation: none;

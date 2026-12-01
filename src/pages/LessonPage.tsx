@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
+import { READING_SCALES, useReadingSize } from '../app/readingSize';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { lessonPath, lessonsById, loadLessonMarkdown, neighbourLessons, taskPath, type Course, type CourseLesson } from '../content/loader';
 import { useProgress } from '../features/progress/store';
@@ -115,13 +116,22 @@ function TheoryTab({ lesson, onPractice }: { lesson: CourseLesson; onPractice: (
   const md = useAsync(() => loadLessonMarkdown(lesson.id), [lesson.id]);
   const read = useProgress((s) => Boolean(s.theoryRead[lesson.id]));
   const setTheoryRead = useProgress((s) => s.setTheoryRead);
+  const { step, setStep } = useReadingSize();
   const t = useT();
 
   if (md.loading) return <div className="text-sm text-muted">{t.common.loading}</div>;
   if (md.error) return <Empty>{t.lesson.loadFailed(md.error)}</Empty>;
 
   return (
-    <div className="page px-5 py-6 sm:px-8 sm:py-8">
+    <div className="page px-5 py-6 sm:px-8 sm:py-8" style={{ '--read-scale': READING_SCALES[step] } as CSSProperties}>
+      <div className="mb-2 flex justify-end gap-1" role="group" aria-label={t.lesson.textSize}>
+        <button className="btn btn-secondary btn-sm" onClick={() => setStep(step - 1)} disabled={step === 0} aria-label={t.lesson.textSmaller} title={t.lesson.textSmaller}>
+          A−
+        </button>
+        <button className="btn btn-secondary btn-sm" onClick={() => setStep(step + 1)} disabled={step === READING_SCALES.length - 1} aria-label={t.lesson.textBigger} title={t.lesson.textBigger}>
+          A+
+        </button>
+      </div>
       <Markdown>{md.data ?? ''}</Markdown>
       <div className="mt-10 flex flex-wrap items-center gap-3 border-t-2 border-dashed border-line pt-6">
         <button

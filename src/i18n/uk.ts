@@ -105,6 +105,9 @@ export const uk: Dict = {
 
   lesson: {
     about: (minutes) => `~${minutes} хв`,
+    textSize: 'Розмір тексту',
+    textSmaller: 'Менший текст',
+    textBigger: 'Більший текст',
     tabs: { theory: 'Теорія', resources: 'Ресурси', practice: 'Практика' },
     loadFailed: (error) => `Не вдалося завантажити теорію: ${error}`,
     readUndo: '✓ Теорію прочитано (скасувати)',

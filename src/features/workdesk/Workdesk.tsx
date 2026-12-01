@@ -103,6 +103,23 @@ function ringOffset(done: number, goal: number): number {
   return RING_LENGTH * (1 - Math.min(done, goal) / goal);
 }
 
+const STICKER_TILT_DEG = 36;
+const HALF = 0.5;
+const PERCENT = 100;
+
+/** The sticker under the pointer leans toward it; the glare follows (CSS shows both only on hover, not with reduced motion). */
+function tiltSticker(e: { target: EventTarget; clientX: number; clientY: number }): void {
+  const sticker = (e.target as Element).closest<HTMLElement>('.sticker');
+  if (!sticker) return;
+  const r = sticker.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - HALF;
+  const y = (e.clientY - r.top) / r.height - HALF;
+  sticker.style.setProperty('--tx', `${x * STICKER_TILT_DEG}deg`);
+  sticker.style.setProperty('--ty', `${-y * STICKER_TILT_DEG}deg`);
+  sticker.style.setProperty('--gx', `${(x + HALF) * PERCENT}%`);
+  sticker.style.setProperty('--gy', `${(y + HALF) * PERCENT}%`);
+}
+
 function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -284,7 +301,7 @@ export function Workdesk({ course }: { course: Course }) {
           <div className="text-xs font-bold text-muted">
             {t.workdesk.stickersOf(earned.length, STICKERS.length)}
           </div>
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <ul className="mt-3 flex flex-wrap gap-2" onPointerMove={tiltSticker}>
             {STICKERS.map((s, i) => {
               const has = earned.includes(s.id);
               return (
