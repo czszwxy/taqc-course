@@ -1,5 +1,5 @@
 # Builds the course as a static website and publishes it on GitHub Pages after every push to main:
-#   https://czszwxy.github.io/taqc-course/
+#   https://courses.kuznyakodu.com.ua/ (custom domain in Settings → Pages)
 # The website has no server: the Gadgetly API is answered in the browser (src/site/mockApi.ts) and Playwright
 # tasks show "runs on your computer". One-time setup: repository Settings → Pages → Source: GitHub Actions.
 name: Deploy website
@@ -31,7 +31,7 @@ jobs:
       - name: Build the website
         run: npm run build
         env:
-          VITE_BASE: /taqc-course/
+          VITE_BASE: /
           VITE_STATIC_SITE: '1'
       # GitHub Pages serves 404.html for unknown paths: the app then opens that page itself (links like /learn/... work after a reload).
       - run: cp dist/index.html dist/404.html
