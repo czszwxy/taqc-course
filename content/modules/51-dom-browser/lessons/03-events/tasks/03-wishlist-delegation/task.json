@@ -1,0 +1,11 @@
+{
+  "type": "web",
+  "title": "Remove items with one delegated listener",
+  "statement": "У списку бажань кожен товар має кнопку «✕». Товари можуть з'являтися й пізніше (наприклад, коли людина додає їх з каталогу), тож обробник на кожній кнопці не підходить. Допиши `main.ts` (HTML і CSS не змінюй):\n\n1. **Один** обробник `click` на `#wishlist` (делегування): клік по кнопці `.remove` прибирає її `<li>`; клік по назві товару нічого не прибирає.\n2. Після кожного видалення `#wishlist-count` показує, скільки товарів лишилося у списку.\n3. Коли список порожній, показується `#empty`.\n\nCheck додасть у список ще один товар уже **після** запуску скрипта — його кнопка теж має працювати.",
+  "hints": [
+    "`list.addEventListener('click', (event) => { … })` — і всередині: `if (!(event.target instanceof Element)) return;`.",
+    "`const button = event.target.closest('.remove'); if (!button) return; button.closest('li')?.remove();`",
+    "Після видалення: `const left = list.querySelectorAll('li').length;` → `#wishlist-count` і `empty.hidden = left > 0;`."
+  ],
+  "explanation": "Подія кліку спливає від кнопки до `<ul>`, тож одного обробника на списку досить для всіх кнопок — і тих, що з'являться пізніше. `closest('.remove')` знаходить кнопку навіть тоді, коли клікнули по значку всередині неї, і повертає null, якщо клік був деінде.\n\nТипові помилки: `querySelectorAll('.remove').forEach(…addEventListener)` — нові товари не працюватимуть; перевірка `event.target.classList.contains('remove')` — не спрацює, якщо в кнопці є вкладений елемент; лічильник, що зменшується на 1, замість підрахунку того, що справді лишилося."
+}

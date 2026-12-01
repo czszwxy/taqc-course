@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gadgetly Pods 2 — Gadgetly</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.ts"></script>
+</head>
+<body>
+  <main class="product">
+    <h1>Навушники Gadgetly Pods 2</h1>
+    <div class="tabs">
+      <div role="tablist" aria-label="Про товар">
+        <button role="tab" type="button" id="tab-about" aria-selected="true" aria-controls="panel-about" tabindex="0">Опис</button>
+        <button role="tab" type="button" id="tab-specs" aria-selected="false" aria-controls="panel-specs" tabindex="-1">Характеристики</button>
+        <button role="tab" type="button" id="tab-reviews" aria-selected="false" aria-controls="panel-reviews" tabindex="-1">Відгуки</button>
+      </div>
+      <div role="tabpanel" id="panel-about" aria-labelledby="tab-about">
+        <p>Активне шумозаглушення і до 30 годин роботи з футляром.</p>
+      </div>
+      <div role="tabpanel" id="panel-specs" aria-labelledby="tab-specs" hidden>
+        <p>Bluetooth 5.3, IPX4, вага 4,5 г кожен навушник.</p>
+      </div>
+      <div role="tabpanel" id="panel-reviews" aria-labelledby="tab-reviews" hidden>
+        <p>«Нарешті тиша в метро» — Олена, ★★★★★</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "type": "table",
+  "title": "What does the expression return?",
+  "statement": "Сторінка бібліотеки:\n\n```html\n<article class=\"book\" id=\"book-17\" data-copies=\"3\">\n  <h2 class=\"book-title\">Тіні забутих предків</h2>\n  <input id=\"note\" type=\"text\">\n</article>\n```\n\nЩо поверне кожен вираз? Поле `#note` порожнє.",
+  "givenColumns": ["Вираз"],
+  "answerColumns": [
+    {
+      "id": "result",
+      "label": "Результат",
+      "options": ["елемент", "null", "undefined", "порожній NodeList", "рядок", "число", "true"]
+    }
+  ],
+  "rows": [
+    { "given": ["`document.querySelector('.book-title')`"], "answers": { "result": "елемент" } },
+    { "given": ["`document.querySelector('.author')`"], "answers": { "result": "null" } },
+    { "given": ["`document.querySelectorAll('.author')`"], "answers": { "result": "порожній NodeList" } },
+    { "given": ["`document.getElementById('#book-17')`"], "answers": { "result": "null" }, "explain": "getElementById приймає id без решітки." },
+    { "given": ["`document.querySelector('.book')?.dataset.copies`"], "answers": { "result": "рядок" }, "explain": "\"3\" — dataset завжди повертає рядки." },
+    { "given": ["`Number(document.querySelector<HTMLElement>('.book')?.dataset.copies)`"], "answers": { "result": "число" } },
+    { "given": ["`document.querySelector<HTMLElement>('.book')?.dataset.author`"], "answers": { "result": "undefined" }, "explain": "Атрибута data-author немає: у dataset такого ключа просто немає." },
+    { "given": ["`document.querySelector('.book')?.getAttribute('data-author')`"], "answers": { "result": "null" }, "explain": "getAttribute для відсутнього атрибута повертає null, а не undefined." },
+    { "given": ["`document.querySelector<HTMLInputElement>('#note')?.value`"], "answers": { "result": "рядок" }, "explain": "Порожнє поле — порожній рядок \"\", не null." },
+    { "given": ["`document.querySelector('h2')?.closest('.book') !== null`"], "answers": { "result": "true" } }
+  ],
+  "hints": [
+    "querySelector → елемент або null; querySelectorAll → завжди NodeList (можливо, порожній).",
+    "Усе, що читається з HTML як текст (dataset, value, getAttribute), — рядки; відсутній атрибут: getAttribute → null, dataset → undefined."
+  ],
+  "explanation": "Пам'ятати про null і рядки — половина роботи з DOM. Відсутній елемент дає null, а не помилку, — помилка з'явиться пізніше, коли код звернеться до його властивості. А все, що приходить з HTML, — текст: без Number(...) арифметика перетворюється на склеювання рядків."
+}

@@ -256,7 +256,7 @@ export function TechCheckTaskView({ ct, seed, header, onSimilar, next }: TaskVie
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {topics.map((topic) => (
-              <span key={topic} className="chip">
+              <span key={topic} className="chip whitespace-normal">
                 {topic}
               </span>
             ))}
@@ -326,7 +326,8 @@ export function TechCheckTaskView({ ct, seed, header, onSimilar, next }: TaskVie
           <span className="font-semibold text-muted">
             {t.techCheck.questionOf(index + 1, session.length)}
           </span>
-          <span className="chip">{topicLabel(q.module, course)}</span>
+          {/* Module titles can be longer than a phone screen: these chips wrap. */}
+          <span className="chip whitespace-normal">{topicLabel(q.module, course)}</span>
         </div>
         <div className="mt-3 text-[1.05rem]">
           <Markdown>{q.question}</Markdown>

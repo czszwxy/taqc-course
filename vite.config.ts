@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { isNeededLibFile } from './src/runner/lib-files';
+import { DOM_LIBS, isNeededLibFile } from './src/runner/lib-files';
+import { bundleFrameRuntime } from './server/frame-runtime-build';
 import { PYTHON_PACKAGE_WHEELS, PYTHON_PACKAGES_DIR } from './src/runner/python-packages';
 import { API_BASE, API_FIXED_BASE, mockApiMiddleware } from './server/mock-api';
 import { labMiddleware } from './server/lab-runner';
@@ -41,6 +42,49 @@ function tsLibs(): Plugin {
           .map((file) => [file, fs.readFileSync(path.join(dir, file), 'utf8')]),
       );
       return `export default ${JSON.stringify(map)};`;
+    },
+  };
+}
+
+/**
+ * The browser (DOM) type definitions for the scripts of web page tasks, as a separate virtual module: the compile
+ * worker imports it lazily, so code tasks never download lib.dom.d.ts (~1.4 MB).
+ */
+function tsDomLibs(): Plugin {
+  const id = 'virtual:ts-dom-libs';
+  const resolved = '\0' + id;
+  return {
+    name: 'my-university:ts-dom-libs',
+    resolveId(source) {
+      return source === id ? resolved : null;
+    },
+    load(loadId) {
+      if (loadId !== resolved) return null;
+      const dir = path.join(path.dirname(require.resolve('typescript/package.json')), 'lib');
+      const map = Object.fromEntries(DOM_LIBS.map((file) => [file, fs.readFileSync(path.join(dir, file), 'utf8')]));
+      return `export default ${JSON.stringify(map)};`;
+    },
+  };
+}
+
+/**
+ * The runtime that runs inside the sandboxed page of a scripted web task (src/runner/dom/runtime.ts), bundled by
+ * esbuild into one script and exposed as a string: the page has its own origin, so it cannot load app modules.
+ */
+function frameRuntime(): Plugin {
+  const id = 'virtual:frame-runtime';
+  const resolved = '\0' + id;
+  const root = path.dirname(fileURLToPath(import.meta.url));
+  return {
+    name: 'my-university:frame-runtime',
+    resolveId(source) {
+      return source === id ? resolved : null;
+    },
+    async load(loadId) {
+      if (loadId !== resolved) return null;
+      const bundle = await bundleFrameRuntime(root);
+      bundle.inputs.forEach((file) => this.addWatchFile(file));
+      return `export default ${JSON.stringify(bundle.code)};`;
     },
   };
 }
@@ -125,11 +169,13 @@ function mockApi(): Plugin {
 export default defineConfig({
   // "/" for the local app; the GitHub Pages build sets VITE_BASE=/taqc-course/ (see .github/workflows/deploy-site.yml).
   base: process.env['VITE_BASE'] ?? '/',
-  plugins: [react(), tailwindcss(), tsLibs(), mockApi(), playwrightLab(), pyodideAssets()],
+  plugins: [react(), tailwindcss(), tsLibs(), tsDomLibs(), frameRuntime(), mockApi(), playwrightLab(), pyodideAssets()],
   worker: {
     format: 'es',
-    plugins: () => [tsLibs()],
+    plugins: () => [tsLibs(), tsDomLibs()],
   },
+  // Only the app's own page: the pages of web tasks (content/**/index.html) load a main.ts that is not an app module.
+  optimizeDeps: { entries: ['index.html'] },
   server: {
     port: DEV_PORT,
     strictPort: true,

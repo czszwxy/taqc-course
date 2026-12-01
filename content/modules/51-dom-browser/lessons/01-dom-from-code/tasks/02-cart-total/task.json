@@ -1,0 +1,15 @@
+{
+  "type": "web",
+  "title": "Count the cart from data attributes",
+  "statement": "Рядки кошика несуть свої дані в атрибутах: `data-price` (ціна в гривнях) і `data-qty` (кількість). Допиши `main.ts` так, щоб скрипт порахував кошик сам (HTML і CSS не змінюй):\n\n1. `#items-count` — скільки всього товарів (сума кількостей).\n2. `#cart-total` — загальна сума у форматі `1234 грн` (ціна × кількість для кожного рядка).\n3. `#free-delivery` показується (без `hidden`), коли сума від `3000` грн, і лишається схованим, коли менша.\n\nЧисла бери з атрибутів, а не пиши готові: завтра в кошику будуть інші товари. Вкладка **Console** покаже, що друкує `console.log` і які помилки кидає скрипт.",
+  "codeRules": [
+    { "kind": "require", "pattern": "dataset|getAttribute", "message": "Бери ціну й кількість з data-атрибутів: dataset.price / dataset.qty.", "file": "main.ts" },
+    { "kind": "forbid", "pattern": "3\\s?000\\s*грн", "message": "Не пиши готову суму — скрипт має порахувати її з атрибутів.", "file": "main.ts" }
+  ],
+  "hints": [
+    "Пройди всі рядки: `lines.forEach((line) => { … })`. Усередині `Number(line.dataset.price)` і `Number(line.dataset.qty)`.",
+    "Тримай дві змінні: `let items = 0; let total = 0;` — додавай кількість і `price * qty`.",
+    "Виведення: `` totalOutput.textContent = `${total} грн`; `` Показ блоку: `freeDelivery.hidden = total < 3000;` — «від 3000» означає, що рівно 3000 теж дає безкоштовну доставку."
+  ],
+  "explanation": "`dataset` дає дані, які HTML приніс для скрипта, — але завжди рядками. Без `Number(...)` плюс склеює рядки, і кошик покаже «01800150900». Елементи для виводу варто знайти один раз і перевірити на null, а `hidden` — звичайна властивість HTMLElement: `true` ховає елемент, `false` показує.\n\nТипові помилки: `dataset.price + dataset.qty` без перетворення на числа, `innerHTML` для простого тексту, готова сума в коді замість обчислення."
+}

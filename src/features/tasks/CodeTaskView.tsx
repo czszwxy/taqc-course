@@ -13,8 +13,8 @@ import {
   type LogEntry,
   type SuiteResult,
 } from '../../runner/client';
-import { TS_TIPS } from '../../runner/ts-tips';
 import { CodeBlock, Markdown } from '../../components/Markdown';
+import { DiagnosticList } from './DiagnosticList';
 import { Callout } from '../../components/ui';
 import { useAsync } from '../../lib/useAsync';
 import { Collapsible, ExplanationPanel, HintsPanel, NextActions } from './shared';
@@ -232,23 +232,6 @@ export default function CodeTaskView({ ct, header, onSimilar, next }: TaskViewPr
         </div>
       </section>
     </div>
-  );
-}
-
-function DiagnosticList({ items }: { items: CompileDiagnostic[] }) {
-  const t = useT();
-  return (
-    <ul className="mt-2 space-y-2">
-      {items.map((d, i) => (
-        <li key={i} className="rounded-lg bg-sunken px-3 py-2 text-sm">
-          <div className="font-mono text-xs text-bad">
-            {d.line > 0 && t.web.at(d.line, d.column)}TS{d.code}
-          </div>
-          <div className="mt-0.5 whitespace-pre-wrap font-mono text-[13px]">{d.message}</div>
-          {TS_TIPS[d.code] && <div className="mt-1 text-xs text-muted">💡 {TS_TIPS[d.code]}</div>}
-        </li>
-      ))}
-    </ul>
   );
 }
 

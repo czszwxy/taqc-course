@@ -1,8 +1,9 @@
 import { executeModules, type ExecOutput } from './harness';
-import { accessibleDescription, accessibleName, cleanText, headings, isHidden, role } from './web-a11y';
-import { cssRules, formatRgba, simulateFocus, textContrast, toRgba } from './web-css';
+import { pageGlobals } from './web-globals';
 import { buildPage, evaluateWebRules } from './web-page';
 import type { WebFile, WebRule } from '../content/schema';
+import type { CompileDiagnostic } from './compiler';
+import type { PageLog } from './dom/protocol';
 
 /**
  * Runs the hidden checks of a web page task (tests.js) against the rendered page.
@@ -48,42 +49,13 @@ function waitForLoad(frame: HTMLIFrameElement): Promise<boolean> {
   });
 }
 
-/** `value`, or a failed check with `message` when it is missing (e.g. `must($('h1'), 'The page has no <h1>.')`). */
-function must<T>(value: T | null | undefined, message: string): T {
-  if (value === null || value === undefined) throw Object.assign(new Error(message), { name: 'Missing' });
-  return value;
-}
-
 /** Globals the checks see: the page's document and window plus small helpers (documented in CLAUDE.md). */
 function checkGlobals(frame: HTMLIFrameElement, doc: Document, win: Window): Record<string, unknown> {
-  return {
-    document: doc,
-    window: win,
-    must,
-    $: (selector: string) => doc.querySelector(selector),
-    $$: (selector: string) => Array.from(doc.querySelectorAll(selector)),
-    text: (el: Element | null) => cleanText(el?.textContent ?? ''),
-    css: (el: Element, property: string) => win.getComputedStyle(el).getPropertyValue(property),
-    box: (el: Element) => el.getBoundingClientRect(),
-    /** A color property as "rgb(r, g, b)" whatever syntax the CSS used, e.g. color(btn, 'background-color'). */
-    color: (el: Element, property = 'color') => formatRgba(toRgba(win.getComputedStyle(el).getPropertyValue(property))),
-    /** Any CSS color written in a check ("#1d4ed8") in the same "rgb(…)" format. */
-    rgb: (value: string) => formatRgba(toRgba(value)),
-    contrast: textContrast,
-    cssRules: () => cssRules(doc),
-    role,
-    accessibleName,
-    accessibleDescription,
-    isHidden,
-    headings: () => headings(doc),
-    simulateFocus: (el: Element) => simulateFocus(doc, el),
-    /** Resizes the page (like turning a phone or resizing the window) and waits for the new layout. */
-    setViewport: async (width: number, height: number = CHECK_FRAME_HEIGHT) => {
-      frame.style.setProperty('width', `${width}px`);
-      frame.style.setProperty('height', `${height}px`);
-      await applyLayout(frame, doc);
-    },
-  };
+  return pageGlobals(doc, win, async (width: number, height: number = CHECK_FRAME_HEIGHT) => {
+    frame.style.setProperty('width', `${width}px`);
+    frame.style.setProperty('height', `${height}px`);
+    await applyLayout(frame, doc);
+  });
 }
 
 function withTimeout(run: Promise<ExecOutput>): Promise<ExecOutput> {
@@ -120,6 +92,12 @@ export interface WebCheckResult extends ExecOutput {
   passed: boolean;
   /** Messages of the task's code rules the learner's files break. */
   ruleFailures: string[];
+  /** Scripted pages (main.ts): TypeScript errors in the learner's script. */
+  codeErrors?: CompileDiagnostic[];
+  /** Scripted pages: uncaught errors the page's script threw while the checks ran. */
+  pageErrors?: string[];
+  /** Scripted pages: what the page printed to the console. */
+  pageLogs?: PageLog[];
 }
 
 /** Checks a web page task: code rules on the learner's files, then the hidden checks on the page built from all files. */

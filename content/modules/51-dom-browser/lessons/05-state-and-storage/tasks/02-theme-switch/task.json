@@ -1,0 +1,16 @@
+{
+  "type": "web",
+  "title": "A theme switch that remembers",
+  "visits": [
+    { "id": "first", "label": "First visit" },
+    { "id": "saved-dark", "label": "Saved dark theme", "localStorage": { "gadgetly:theme": "dark" } },
+    { "id": "strange", "label": "Strange saved value", "localStorage": { "gadgetly:theme": "purple" } }
+  ],
+  "statement": "Кнопка `#theme-toggle` перемикає світлу й темну тему сайту і має пам'ятати вибір. Допиши `main.ts` (HTML і CSS не змінюй):\n\n1. Тема — атрибут `data-theme` на `<html>`: `\"light\"` або `\"dark\"` (`document.documentElement.dataset.theme`).\n2. Кнопка має `aria-pressed=\"true\"`, коли тема темна, і `\"false\"`, коли світла.\n3. Клік перемикає тему й зберігає її в localStorage під ключем `gadgetly:theme`.\n4. На старті тема береться зі сховища, але лише якщо там `\"light\"` чи `\"dark\"`; будь-що інше (або нічого) — світла тема.\n\nCheck відкриє сторінку тричі: вперше, зі збереженою темною темою і з дивним значенням у сховищі. У Preview перевір сам(а): перемкни тему й натисни **↻ Reload**.",
+  "hints": [
+    "Функція `apply(theme)`: `document.documentElement.dataset.theme = theme; toggle.setAttribute('aria-pressed', String(theme === 'dark'));`.",
+    "Старт: `const saved = localStorage.getItem(KEY); let theme: Theme = saved === 'dark' || saved === 'light' ? saved : 'light';` і одразу `apply(theme)`.",
+    "Клік: `theme = theme === 'dark' ? 'light' : 'dark'; localStorage.setItem(KEY, theme); apply(theme);`."
+  ],
+  "explanation": "Тема — найменший приклад стану: одне значення, одна функція, що показує його на сторінці, і сховище, що пам'ятає між візитами. Значення зі сховища не можна брати на віру: його могла записати стара версія сайту чи людина в DevTools, тож дозволені лише відомі варіанти, решта — тема за замовчуванням.\n\nТипові помилки: зберігати, але не читати на старті; `aria-pressed` лише після кліку (на старті кнопка «не натиснута» навіть у темній темі); тема «purple» потрапляє в `data-theme` як є."
+}

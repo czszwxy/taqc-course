@@ -1,0 +1,77 @@
+{
+  "type": "quiz",
+  "title": "Events quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "target-vs-current",
+      "kind": "single",
+      "text": "Обробник висить на `<ul id=\"album\">`, клікнули по `<img>` усередині `<li>`. Що в `event.target` і `event.currentTarget`?",
+      "options": [
+        { "text": "target — `<img>`, currentTarget — `<ul>`", "correct": true },
+        { "text": "Обидва — `<ul>`" },
+        { "text": "target — `<li>`, currentTarget — `<img>`" }
+      ]
+    },
+    {
+      "id": "delegation-new",
+      "kind": "single",
+      "text": "Кнопки «Видалити» нових коментарів, доданих після завантаження, не працюють. Найпростіше виправлення?",
+      "options": [
+        { "text": "Один обробник на списку коментарів + `event.target.closest('.delete')` (делегування)", "correct": true },
+        { "text": "Додати обробники ще раз через секунду" },
+        { "text": "`stopPropagation()` на кнопках", "explain": "Це навпаки зупинить спливання — делегування перестане працювати." }
+      ]
+    },
+    {
+      "id": "button-type",
+      "kind": "single",
+      "text": "Кнопка «+» для кількості стоїть у формі, і клік по ній перезавантажує сторінку. Чому?",
+      "options": [
+        { "text": "Кнопка у формі за замовчуванням має type=\"submit\" і надсилає форму; потрібен type=\"button\"", "correct": true },
+        { "text": "Обробник click не спрацював" },
+        { "text": "Бракує event.stopPropagation()" }
+      ]
+    },
+    {
+      "id": "target-narrow",
+      "kind": "single",
+      "text": "Чому TypeScript не дає написати `event.target.closest('.photo')` одразу?",
+      "options": [
+        { "text": "target має тип `EventTarget | null` — спершу треба перевірити `event.target instanceof Element`", "correct": true },
+        { "text": "closest не існує в TypeScript" },
+        { "text": "Бо target завжди null у click" }
+      ]
+    },
+    {
+      "id": "remove-listener",
+      "kind": "single",
+      "text": "`btn.addEventListener('click', () => save()); btn.removeEventListener('click', () => save());` — обробник знято?",
+      "options": [
+        { "text": "Ні: кожна стрілка — нова функція; знімати треба ту саму функцію (збережену в змінну)", "correct": true },
+        { "text": "Так" },
+        { "text": "Так, але лише в TypeScript" }
+      ]
+    },
+    {
+      "id": "disabled-click",
+      "kind": "single",
+      "text": "Що отримує обробник click вимкненої кнопки (`disabled`)?",
+      "options": [
+        { "text": "Нічого: вимкнена кнопка не отримує click", "correct": true },
+        { "text": "Подію з event.disabled = true" },
+        { "text": "Подію, але preventDefault уже викликано" }
+      ]
+    },
+    {
+      "id": "key",
+      "kind": "single",
+      "text": "Як дізнатися, що в keydown натиснули стрілку праворуч?",
+      "options": [
+        { "text": "`event.key === 'ArrowRight'`", "correct": true },
+        { "text": "`event.keyCode === 'right'`" },
+        { "text": "`event.target === 'ArrowRight'`" }
+      ]
+    }
+  ]
+}

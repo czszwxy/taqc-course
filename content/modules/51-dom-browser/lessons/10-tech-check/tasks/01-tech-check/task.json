@@ -1,0 +1,239 @@
+{
+  "type": "tech-check",
+  "title": "Tech check: TypeScript & the DOM",
+  "intro": "Технічна частина співбесіди junior frontend-розробника: основи TypeScript, типи й дані, класи, модулі й async, DOM і браузерні API. Відповідай уголос і наводь приклади з власного коду.",
+  "show": 12,
+  "secondsPerQuestion": 120,
+  "passScore": 0.8,
+  "hints": [
+    "Коротке визначення + приклад коду + наслідок («тому я пишу…»).",
+    "Де можна — пов'язуй з браузером: event loop, DOM, безпека."
+  ],
+  "explanation": "Питання про мову перевіряють, чи ти розумієш, що робить код, а не лише пам'ятаєш синтаксис. Якщо бал низький — повтори модулі з позначкою «revisit», розв'яжи кілька задач ще раз і поясни вголос кожен рядок рішення. Потім візьми новий набір питань.",
+  "questions": [
+    {
+      "id": "let-const-var",
+      "module": "11-ts-basics",
+      "question": "Чим відрізняються let, const і var?",
+      "answer": "const — змінну не можна переприсвоїти (але вміст об'єкта чи масиву змінювати можна); let — можна. Обидві мають блочну область видимості і «тимчасову мертву зону»: до оголошення їх не можна використати. var має функціональну область видимості й «піднімається» (hoisting) зі значенням undefined, тож з ним легко отримати баг. У сучасному коді — const за замовчуванням, let, коли значення змінюється, var — ніколи.",
+      "keyPoints": ["const — без переприсвоєння, об'єкт усе одно змінний", "let — можна переприсвоїти", "Блочна область видимості", "var — функціональна область і hoisting", "const за замовчуванням"]
+    },
+    {
+      "id": "equality",
+      "module": "11-ts-basics",
+      "question": "Чим === відрізняється від ==?",
+      "answer": "=== порівнює без приведення типів: різні типи — завжди false. == спершу приводить типи, тому 0 == '' і null == undefined — true, а результат важко передбачити. Я пишу === завжди; TypeScript ще й попереджає, коли порівнюю значення типів, що не перетинаються.",
+      "keyPoints": ["=== без приведення типів", "== приводить типи", "Приклад несподіванки: 0 == ''", "Завжди ==="]
+    },
+    {
+      "id": "truthy",
+      "module": "11-ts-basics",
+      "question": "Які значення в JavaScript «хибні» (falsy) і де це підводить?",
+      "answer": "false, 0, -0, 0n, '', null, undefined і NaN — усе інше truthy, навіть '0', [] і {}. Підводить, коли 0 чи порожній рядок — нормальне значення: `if (qty)` пропустить кількість 0, а `price || 100` замінить ціну 0 на 100. Для «є значення чи ні» краще `??` (лише null / undefined) або явне порівняння.",
+      "keyPoints": ["Перелік falsy", "[] і {} — truthy", "0 і '' як нормальні значення", "?? замість || для значень за замовчуванням"]
+    },
+    {
+      "id": "type-inference",
+      "module": "11-ts-basics",
+      "question": "Що таке виведення типів (type inference) і коли тип треба писати явно?",
+      "answer": "TypeScript сам виводить тип із значення: `const count = 3` — number, `const names = ['a']` — string[]. Явно пишу там, де значення немає або воно неповне: параметри функцій, тип результату публічних функцій, порожній масив чи null на старті (`let selected: Product | null = null`). Анотація скрізь — шум; її відсутність у параметрах — неявний any (у strict-режимі помилка).",
+      "keyPoints": ["Тип виводиться зі значення", "Параметри функцій — явно", "Порожній масив / null на старті — явно", "strict забороняє неявний any"]
+    },
+    {
+      "id": "functions",
+      "module": "11-ts-basics",
+      "question": "Чим стрілкова функція відрізняється від звичайної?",
+      "answer": "Коротший запис і, головне, власного this у стрілки немає — вона бере this з місця, де її створили. Тому стрілки зручні для колбеків в обробниках і методах масивів. Звичайна function має власний this (залежить від виклику) і піднімається (можна викликати до оголошення). Конструктором стрілка бути не може.",
+      "keyPoints": ["Коротший запис", "Немає власного this", "Зручно для колбеків", "function піднімається й має свій this"]
+    },
+    {
+      "id": "scope-closure",
+      "module": "11-ts-basics",
+      "question": "Що таке замикання (closure)? Наведи приклад.",
+      "answer": "Функція пам'ятає змінні з області, де її створили, навіть коли та область уже закінчилася. Приклад: `function counter() { let n = 0; return () => ++n; }` — кожен виклик повернутої функції бачить своє n. В інтерфейсі це звично: обробник кліку пам'ятає змінні модуля (стан, таймер debounce).",
+      "keyPoints": ["Функція пам'ятає змінні місця створення", "Приклад лічильника", "Кожне замикання — свої змінні", "Обробники подій і таймери"]
+    },
+    {
+      "id": "loops-arrays",
+      "module": "11-ts-basics",
+      "question": "for, for...of, forEach — що коли використовуєш?",
+      "answer": "for з індексом — коли потрібен індекс чи нестандартний крок. for...of — найчитабельніше пройти значення масиву чи NodeList, працює з break / continue і await усередині. forEach — коротко, але без break і без очікування await. Для перетворень даних — map / filter / reduce, бо вони повертають новий масив і не змінюють старий.",
+      "keyPoints": ["for — індекс і крок", "for...of — значення, break, await", "forEach не зупиняється і не чекає await", "map / filter / reduce для перетворень"]
+    },
+    {
+      "id": "strict",
+      "module": "11-ts-basics",
+      "question": "Що вмикає режим strict у TypeScript і навіщо?",
+      "answer": "Набір перевірок, серед яких головні — strictNullChecks (null і undefined — окремі типи, їх треба обробити) і noImplicitAny (параметр без типу — помилка). Через це querySelector повертає Element | null, і компілятор не дає звернутися до властивості без перевірки. Strict ловить найчастіші помилки до запуску — у нових проєктах його вмикають завжди.",
+      "keyPoints": ["strictNullChecks", "noImplicitAny", "Приклад з querySelector", "Помилки до запуску"]
+    },
+    {
+      "id": "type-vs-interface",
+      "module": "12-ts-types-data",
+      "question": "Чим type відрізняється від interface?",
+      "answer": "Обидва описують форму об'єкта. interface можна розширювати (extends) і доповнювати повторним оголошенням — зручно для форм об'єктів і класів. type — ширший: union, literal-типи, кортежі, типи з утиліт (`type Status = 'new' | 'paid'`). На практиці: interface для об'єктів, type для решти — і головне — одноманітність у проєкті.",
+      "keyPoints": ["Обидва описують об'єкти", "interface — extends і злиття оголошень", "type — union, literal, кортежі", "Домовленість у команді"]
+    },
+    {
+      "id": "union-narrowing",
+      "module": "12-ts-types-data",
+      "question": "Що таке union-тип і звуження (narrowing)?",
+      "answer": "Union `A | B` — значення одного з типів. Користуватися властивостями, що є лише в одному з них, можна після звуження: typeof, instanceof, `in`, порівняння з літералом або discriminated union з полем-міткою (`status: 'ok' | 'error'`). Наприклад, `if (event.target instanceof HTMLInputElement) event.target.value` — до перевірки target лише EventTarget.",
+      "keyPoints": ["A | B — один з типів", "typeof / instanceof / in", "Discriminated union", "Приклад звуження"]
+    },
+    {
+      "id": "unknown-any",
+      "module": "12-ts-types-data",
+      "question": "Чим unknown відрізняється від any? Що з ними робити з даними з API чи localStorage?",
+      "answer": "any вимикає перевірку типів: з ним можна все, і помилка проявиться в рантаймі. unknown — «щось невідоме»: з ним нічого не можна, поки не перевіриш тип. Дані ззовні (JSON.parse, response.json(), localStorage) — це unknown за суттю: перевіряю type guard'ом (`value is Cart`) і лише тоді користуюся. any — крайній захід, з коментарем чому.",
+      "keyPoints": ["any вимикає перевірку", "unknown вимагає перевірки", "Зовнішні дані — unknown", "Type guard `value is T`"]
+    },
+    {
+      "id": "generics",
+      "module": "12-ts-types-data",
+      "question": "Що таке generics і навіщо вони?",
+      "answer": "Параметр типу: функція чи тип працює з різними типами, зберігаючи зв'язок між входом і виходом. `function first<T>(items: T[]): T | undefined` — для масиву рядків поверне рядок. З DOM: `querySelector<HTMLInputElement>('#email')`. Обмеження `T extends …` вимагають від типу певних властивостей.",
+      "keyPoints": ["Параметр типу", "Зв'язок входу й виходу", "Приклад first<T> чи querySelector<T>", "extends для обмежень"]
+    },
+    {
+      "id": "utility-types",
+      "module": "12-ts-types-data",
+      "question": "Які utility types ти використовуєш?",
+      "answer": "Partial<T> — усі поля необов'язкові (оновлення, PATCH), Pick / Omit — частина полів (форма без id), Readonly<T> — захист від змін, Record<K, V> — словник (`Record<string, number>` для кількостей), ReturnType — тип результату функції. Вони дозволяють не дублювати інтерфейси, а виводити один з іншого.",
+      "keyPoints": ["Partial", "Pick / Omit", "Record", "Readonly / ReturnType", "Не дублювати типи"]
+    },
+    {
+      "id": "array-methods",
+      "module": "12-ts-types-data",
+      "question": "Поясни map, filter, find і reduce на прикладі кошика.",
+      "answer": "map перетворює кожен елемент: рядки кошика → картки. filter лишає потрібні: товари в наявності. find — перший, що підходить, або undefined: рядок з id. reduce згортає в одне значення: сума `lines.reduce((sum, l) => sum + l.qty * l.price, 0)` — початкове значення 0 обов'язкове. Усі вони не змінюють вихідний масив.",
+      "keyPoints": ["map — перетворення", "filter — відбір", "find — перший або undefined", "reduce — сума з початковим значенням", "Не змінюють масив"]
+    },
+    {
+      "id": "destructuring-spread",
+      "module": "12-ts-types-data",
+      "question": "Навіщо деструктуризація і spread? Як оновити об'єкт стану без мутації?",
+      "answer": "Деструктуризація дістає поля в змінні: `const { id, qty = 1 } = line`. Spread копіює: `{ ...line, qty: line.qty + 1 }` — новий об'єкт з оновленим полем, `[...items, newItem]` — новий масив. Оновлення без мутації робить зміни передбачуваними: старий стан лишається незмінним, легше порівнювати й налагоджувати (так працює й React).",
+      "keyPoints": ["Деструктуризація зі значенням за замовчуванням", "{ ...obj, field } — копія з оновленням", "[...arr, item] — новий масив", "Без мутації — передбачувано"]
+    },
+    {
+      "id": "optional-nullish",
+      "module": "12-ts-types-data",
+      "question": "Що роблять ?. і ???",
+      "answer": "Optional chaining `a?.b` повертає undefined, якщо a — null чи undefined, замість помилки: `el.closest('li')?.dataset.id`. Nullish coalescing `x ?? 'default'` бере значення за замовчуванням лише для null / undefined, на відміну від `||`, який замінює й 0 та ''. Разом: `localStorage.getItem(key) ?? '[]'`.",
+      "keyPoints": ["?. — undefined замість помилки", "?? — лише для null / undefined", "Відмінність від ||", "Приклад з DOM чи localStorage"]
+    },
+    {
+      "id": "classes",
+      "module": "13-ts-oop-async",
+      "question": "Навіщо класи у frontend-коді і що означають private та readonly?",
+      "answer": "Клас поєднує дані й методи над ними: Cart з items і add / remove / total. private — поле чи метод доступні лише всередині класу (TypeScript перевіряє при компіляції, #field — ще й у рантаймі), readonly — значення не можна змінити після створення. Це інкапсуляція: стан змінюється лише через методи, тож він завжди узгоджений.",
+      "keyPoints": ["Дані + методи", "private (і #) — лише всередині", "readonly — незмінне після створення", "Інкапсуляція узгодженого стану"]
+    },
+    {
+      "id": "modules",
+      "module": "13-ts-oop-async",
+      "question": "Що таке модулі (import / export) і чим named export відрізняється від default?",
+      "answer": "Кожен файл — окрема область видимості; назовні видно лише те, що експортовано. Named export (`export function load`) імпортують за точною назвою — автодоповнення й перейменування працюють надійно. Default export (один на файл) можна імпортувати під будь-якою назвою — тому в командах часто домовляються про named. `import type` імпортує лише тип, без коду.",
+      "keyPoints": ["Файл — своя область видимості", "Named — за назвою", "Default — будь-яка назва", "import type"]
+    },
+    {
+      "id": "event-loop",
+      "module": "13-ts-oop-async",
+      "question": "Як працює event loop? Чому `setTimeout(fn, 0)` не виконується одразу?",
+      "answer": "JavaScript виконує один код за раз. Асинхронні результати (таймери, мережа, події) стають у черги, і event loop бере наступну задачу, лише коли поточний код закінчився. Спершу виконуються мікрозадачі (Promise.then, await), потім наступна задача з черги (таймер). Тому setTimeout(fn, 0) — після поточного коду й після мікрозадач, а довгий синхронний цикл «заморожує» сторінку: ні кліків, ні перемальовування.",
+      "keyPoints": ["Один код за раз", "Черги задач", "Мікрозадачі раніше за таймери", "Довгий код блокує сторінку"]
+    },
+    {
+      "id": "promise",
+      "module": "13-ts-oop-async",
+      "question": "Що таке Promise і які в нього стани?",
+      "answer": "Об'єкт-«обіцянка» результату, якого ще немає. Стани: pending (очікує), fulfilled (є значення), rejected (помилка); змінюється один раз. Результат беруть через then / catch або await. Promise.all чекає всі й падає на першій помилці, allSettled — чекає всі й повертає статус кожного, race — перший, що завершився (зручно для таймауту).",
+      "keyPoints": ["Майбутній результат", "pending / fulfilled / rejected", "then / catch / await", "Promise.all / allSettled / race"]
+    },
+    {
+      "id": "async-await-errors",
+      "module": "13-ts-oop-async",
+      "question": "Як обробляти помилки з async / await?",
+      "answer": "try / catch навколо await — rejected Promise стає звичайним винятком. finally — для того, що треба зробити завжди (зняти «завантаження»). Тип помилки в catch — unknown: перевіряю `error instanceof Error`. Важливо: fetch не кидає на 404 / 500, тож перевіряю response.ok і кидаю власну помилку (HttpError зі статусом).",
+      "keyPoints": ["try / catch навколо await", "finally", "catch (error: unknown)", "response.ok для fetch"]
+    },
+    {
+      "id": "sequential-parallel",
+      "module": "13-ts-oop-async",
+      "question": "Як виконати кілька запитів паралельно, а не по черзі?",
+      "answer": "Не чекати кожен окремо в циклі, а запустити всі й чекати разом: `const [user, orders] = await Promise.all([getUser(), getOrders()])`. Послідовно (await у циклі) — лише коли наступний запит залежить від попереднього. Якщо частина може впасти, а решта потрібна — Promise.allSettled.",
+      "keyPoints": ["Promise.all для незалежних запитів", "await у циклі — послідовно", "Коли послідовність потрібна", "allSettled для часткових помилок"]
+    },
+    {
+      "id": "custom-errors",
+      "module": "13-ts-oop-async",
+      "question": "Навіщо власні класи помилок?",
+      "answer": "Щоб відрізняти види помилок і нести дані: `class HttpError extends Error { constructor(readonly status: number) {…} }`. Тоді в catch можна вирішити: `if (error instanceof HttpError && error.status === 401)` — на сторінку входу, інакше — загальне повідомлення. Без класів лишається розбирати текст повідомлення.",
+      "keyPoints": ["extends Error", "Додаткові поля (status)", "instanceof у catch", "Різна реакція на різні помилки"]
+    },
+    {
+      "id": "dom-select",
+      "module": "51-dom-browser",
+      "question": "Як знайти елемент з TypeScript і що робити з null?",
+      "answer": "querySelector — перший за CSS-селектором або null, querySelectorAll — NodeList (може бути порожнім), getElementById — за id без #. Тип уточнюю generic'ом: `querySelector<HTMLInputElement>('#email')`. null не ховаю за `!`, а перевіряю й кидаю зрозумілу помилку: `if (!form) throw new Error('Немає #signup')`. І скрипт підключаю з type=\"module\", щоб HTML уже був розібраний.",
+      "keyPoints": ["querySelector / querySelectorAll / getElementById", "Generic для типу елемента", "Перевірка null замість !", "type=\"module\" / defer"]
+    },
+    {
+      "id": "xss",
+      "module": "51-dom-browser",
+      "question": "Чим textContent відрізняється від innerHTML і що таке XSS?",
+      "answer": "textContent записує текст — теги показуються як символи. innerHTML розбирає рядок як HTML і створює елементи. Якщо в innerHTML потрапляють дані від людини, туди можна вставити `<img src=x onerror=…>` — і браузер виконає чужий код у кожного, хто відкриє сторінку: це XSS. Дані — лише через textContent, а розмітку будую з createElement чи <template>.",
+      "keyPoints": ["textContent — текст", "innerHTML — розмітка", "XSS: чужий код через дані", "createElement / template"]
+    },
+    {
+      "id": "delegation",
+      "module": "51-dom-browser",
+      "question": "Що таке спливання подій і делегування?",
+      "answer": "Подія після цілі спливає вгору по предках до document. Тому можна повісити один обробник на батька і через `event.target.closest('.delete')` дізнатися, по чому клікнули. Переваги: один обробник замість сотні, і він працює для елементів, доданих пізніше. event.target — де сталася подія, currentTarget — чий обробник.",
+      "keyPoints": ["Спливання до document", "Один обробник на батькові", "closest для пошуку кнопки", "Працює для нових елементів"]
+    },
+    {
+      "id": "prevent-default",
+      "module": "51-dom-browser",
+      "question": "Що робить event.preventDefault() і коли він потрібен?",
+      "answer": "Скасовує дію браузера за замовчуванням: форма не надсилається й сторінка не перезавантажується, посилання не переходить. Потрібен, коли форму обробляє скрипт (submit → перевірка → fetch). Не плутати зі stopPropagation, який зупиняє спливання, — його вживають рідко, бо він ламає делегування.",
+      "keyPoints": ["Скасовує дію браузера", "submit форми й посилання", "Не те саме, що stopPropagation", "stopPropagation ламає делегування"]
+    },
+    {
+      "id": "state-render",
+      "module": "51-dom-browser",
+      "question": "Як ти організовуєш стан інтерфейсу без фреймворку?",
+      "answer": "Стан — один об'єкт або кілька змінних з типами (товари, обране, фільтр). Обробники подій лише змінюють стан і викликають save() і render(), а сторінку малює одна функція render() зі стану. Так лічильник, кнопки й список не розходяться. Це та сама ідея, на якій побудовані React і інші фреймворки.",
+      "keyPoints": ["Стан окремо від DOM", "Обробники змінюють стан", "render() малює все", "Основа React"]
+    },
+    {
+      "id": "storage",
+      "module": "51-dom-browser",
+      "question": "Як працювати з localStorage безпечно?",
+      "answer": "Зберігає лише рядки, тож об'єкти — через JSON.stringify / JSON.parse. Дані зі сховища — unknown: JSON.parse у try / catch і type guard на форму, інакше зламане значення покладе сторінку. Ключі з префіксом. І жодних секретів: паролі, токени й картки прочитає будь-який скрипт на сторінці.",
+      "keyPoints": ["Лише рядки, JSON", "try / catch + type guard", "Ключі з префіксом", "Без секретів"]
+    },
+    {
+      "id": "debounce",
+      "module": "51-dom-browser",
+      "question": "Що таке debounce і як його написати?",
+      "answer": "Відкласти дію, доки людина не зробить паузу: пошук запускається через 300 мс після останньої літери, а не з кожною. У кожному input — `clearTimeout(timer); timer = setTimeout(search, 300)`. Зменшує кількість запитів і перемальовувань. Схожий прийом — throttle: не частіше одного разу за інтервал (прокрутка).",
+      "keyPoints": ["Чекати паузу", "clearTimeout + setTimeout", "Менше запитів", "Відмінність від throttle"]
+    },
+    {
+      "id": "fetch-states",
+      "module": "51-dom-browser",
+      "question": "Які стани має сторінка, що завантажує дані з API, і як їх реалізувати?",
+      "answer": "Завантаження, дані, порожньо, помилка. У коді: показати «Завантаження…» і aria-busy, у try — fetch, перевірити response.ok, відрендерити або «Нічого не знайдено»; у catch — повідомлення й «Спробувати ще раз»; у finally — зняти aria-busy. Плюс захист від застарілих відповідей при швидкому перемиканні фільтрів (номер запиту або AbortController).",
+      "keyPoints": ["Чотири стани", "response.ok", "try / catch / finally", "Повтор після помилки", "Застарілі відповіді"]
+    },
+    {
+      "id": "a11y-widgets",
+      "module": "51-dom-browser",
+      "question": "Як зробити доступними діалог і кнопку-перемикач?",
+      "answer": "Діалог — <dialog> зі showModal(): інертний фон, фокус усередині, Escape, повернення фокусу; результат — у returnValue в обробнику close; якщо кнопку, що відкрила діалог, видалили — фокус переношу сам. Перемикач — <button> з незмінною назвою і aria-pressed=\"true/false\"; розгортання — aria-expanded. Стан у ARIA має збігатися з тим, що видно.",
+      "keyPoints": ["<dialog> + showModal()", "returnValue і close", "Керування фокусом", "aria-pressed / aria-expanded"]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "title": "The DOM from TypeScript",
+  "minutes": 55,
+  "summary": "Сторінка як дерево об'єктів, document і пошук елементів: querySelector, querySelectorAll, getElementById, closest; типи Element, HTMLElement, HTMLInputElement і querySelector<T>; null — найчастіша помилка, перевірка замість `!`; читання textContent, value, атрибутів і dataset; де підключати скрипт (type=\"module\") і як читати помилки в Console",
+  "resources": [
+    {
+      "title": "MDN: Introduction to the DOM",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Introduction",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "uk.javascript.info: Пошук елементів",
+      "url": "https://uk.javascript.info/searching-elements-dom",
+      "kind": "docs",
+      "lang": "uk",
+      "needsVerification": true
+    },
+    {
+      "title": "TypeScript Handbook: DOM Manipulation",
+      "url": "https://www.typescriptlang.org/docs/handbook/dom-manipulation.html",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "MDN: HTMLElement.dataset",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/dataset",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: DOM manipulation with TypeScript",
+      "url": "https://www.youtube.com/results?search_query=typescript+dom+manipulation+querySelector+tutorial",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gadgetly Pods 2 — Gadgetly</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.ts"></script>
+</head>
+<body>
+  <main class="product">
+    <h1>Навушники Gadgetly Pods 2</h1>
+    <p class="price">2499 грн за штуку</p>
+    <div class="stepper" role="group" aria-label="Кількість">
+      <button id="minus" type="button" aria-label="Менше">−</button>
+      <output id="qty" aria-live="polite">1</output>
+      <button id="plus" type="button" aria-label="Більше">+</button>
+    </div>
+    <p class="total">Разом: <output id="line-total">2499 грн</output></p>
+    <button id="specs-toggle" class="disclosure" type="button" aria-expanded="false" aria-controls="specs">Характеристики</button>
+    <div id="specs" hidden>
+      <ul>
+        <li>Bluetooth 5.3, кодеки AAC і SBC</li>
+        <li>До 30 годин роботи з футляром</li>
+        <li>Захист від води IPX4</li>
+      </ul>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "type": "web",
+  "title": "Confirm a delete in a dialog",
+  "statement": "Видалення з кошика має питати підтвердження в доступному діалозі `#confirm-delete` (він уже є в HTML: `<form method=\"dialog\">` і кнопки зі значеннями `cancel` і `confirm`). Допиши `main.ts` (HTML і CSS не змінюй):\n\n1. Клік по кнопці `.delete` будь-якого рядка (делегування на `#cart-lines`) запам'ятовує рядок, пише в `#confirm-text` `«USB-C Cable 1 m» зникне з кошика.` (назва — з `.name` рядка) і відкриває діалог через `showModal()`.\n2. Коли діалог закрився (подія `close`):\n   - `returnValue === 'confirm'` — рядок прибрати, фокус — на заголовок `#cart-title`;\n   - інакше — нічого не видаляти, фокус — на кнопку «Видалити», що відкрила діалог.\n3. Перед кожним відкриттям скинь `returnValue` (`dialog.returnValue = ''`), щоб старе «confirm» не спрацювало знову.",
+  "hints": [
+    "`let pending: HTMLLIElement | null = null;` — у кліку: `pending = button.closest('li');` і текст з `pending.querySelector('.name')`.",
+    "`dialog.addEventListener('close', () => { … })` — у ньому `dialog.returnValue`, і не забудь `pending = null` наприкінці.",
+    "Фокус: `title.focus()` (у заголовка вже є tabindex=\"-1\") або `pending.querySelector<HTMLButtonElement>('.delete')?.focus()`."
+  ],
+  "explanation": "Більшу частину доступності тут дає сам `<dialog>`: `showModal()` робить фон інертним і переносить фокус у діалог, а кнопки `<form method=\"dialog\">` закривають його й записують `returnValue`. Код вирішує лише, що робити після закриття, — і куди поставити фокус, коли кнопка, що відкрила діалог, зникла разом із рядком.\n\nТипові помилки: видаляти рядок у кліку по кнопці діалогу замість обробника `close` (Escape тоді лишає «напівстан»), не скидати `returnValue`, залишати фокус на `body` після видалення."
+}

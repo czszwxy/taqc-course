@@ -1,0 +1,11 @@
+{
+  "type": "web",
+  "title": "Tabs that work with a keyboard",
+  "statement": "На сторінці товару три вкладки: «Опис», «Характеристики», «Відгуки». Розмітка ARIA вже правильна для стартового стану. Допиши `main.ts` за патерном вкладок APG (HTML і CSS не змінюй):\n\n1. Функція вибору вкладки: у вибраної `aria-selected=\"true\"` і `tabindex=\"0\"`, у решти `\"false\"` і `-1`; видно лише панель вибраної вкладки (за `aria-controls`), решта — `hidden`; фокус — на вибрану вкладку.\n2. Клік по вкладці вибирає її.\n3. Клавіші на `[role=\"tablist\"]`: `ArrowRight` / `ArrowLeft` — наступна / попередня вкладка **по колу**, `Home` / `End` — перша / остання.\n\nCheck натискатиме клавіші на вкладці, що має фокус.",
+  "hints": [
+    "`const tabs = Array.from(tablist.querySelectorAll<HTMLButtonElement>('[role=\"tab\"]'));` — і функція `select(tab)`, що проходить по всіх вкладках.",
+    "Панель вкладки: `document.getElementById(tab.getAttribute('aria-controls') ?? '')`.",
+    "Клавіші: `const index = tabs.indexOf(event.target as HTMLButtonElement);` → `(index + 1) % tabs.length` і `(index - 1 + tabs.length) % tabs.length`; для цих клавіш — `event.preventDefault()`."
+  ],
+  "explanation": "Патерн вкладок — це домовленість: екранний читач оголошує «вкладка, 2 з 3, вибрана» за `role` і `aria-selected`, Tab потрапляє лише на вибрану вкладку (roving tabindex), а між вкладками ходять стрілками. Одна функція `select()` тримає всі атрибути разом, тому клік і клавіші не можуть розійтися.\n\nТипові помилки: міняти лише `hidden` панелей без `aria-selected`, забути `tabindex` (Tab проходить по всіх вкладках), стрілка з останньої вкладки нікуди не веде, бо немає «по колу»."
+}

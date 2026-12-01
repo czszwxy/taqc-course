@@ -1,0 +1,11 @@
+{
+  "type": "order",
+  "title": "In which order do the handlers run?",
+  "statement": "На сторінці `<ul id=\"list\"><li><button id=\"buy\">Купити</button></li></ul>` і такі обробники:\n\n```ts\ndocument.addEventListener('click', () => log('document, спливання'));\ndocument.addEventListener('click', () => log('document, занурення'), { capture: true });\nlist.addEventListener('click', () => log('ul, спливання'));\nlist.addEventListener('click', () => log('ul, занурення'), { capture: true });\nbuy.addEventListener('click', () => log('button'));\n```\n\nЛюдина клікає «Купити». Розстав записи в тому порядку, в якому вони з'являться.",
+  "items": ["document, занурення", "ul, занурення", "button", "ul, спливання", "document, спливання"],
+  "hints": [
+    "Спершу подія йде згори вниз до кнопки (занурення, capture), потім повертається вгору (спливання).",
+    "Обробники без { capture: true } слухають спливання."
+  ],
+  "explanation": "Подія проходить три фази: занурення від `document` до цілі (спрацьовують обробники з `capture: true`), саму ціль і спливання назад до `document`. Тому зовнішні capture-обробники бачать клік першими, а звичайні обробники батьків — після кнопки. Делегування користується саме спливанням."
+}

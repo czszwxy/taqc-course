@@ -1,0 +1,78 @@
+{
+  "type": "quiz",
+  "title": "The DOM from TypeScript quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "querySelector-missing",
+      "kind": "single",
+      "text": "Що поверне `document.querySelector('.missing')`, якщо такого елемента немає?",
+      "options": [
+        { "text": "`null`", "correct": true },
+        { "text": "`undefined`" },
+        { "text": "Порожній NodeList", "explain": "Так поводиться querySelectorAll." }
+      ]
+    },
+    {
+      "id": "getElementById-hash",
+      "kind": "single",
+      "text": "Чому `document.getElementById('#total')` повертає `null`, хоча на сторінці є `<output id=\"total\">`?",
+      "options": [
+        { "text": "getElementById приймає саме id, без `#`: `getElementById('total')`", "correct": true },
+        { "text": "Для output треба querySelector" },
+        { "text": "id не можна шукати з TypeScript" }
+      ]
+    },
+    {
+      "id": "generic",
+      "kind": "single",
+      "text": "Навіщо писати `document.querySelector<HTMLInputElement>('#email')`?",
+      "options": [
+        { "text": "Щоб TypeScript знав, що це поле вводу, і дозволив `.value`", "correct": true },
+        { "text": "Щоб браузер шукав лише input-и", "explain": "Шукає селектор; тип у кутових дужках — лише підказка для TypeScript." },
+        { "text": "Інакше querySelector нічого не знайде" }
+      ]
+    },
+    {
+      "id": "non-null",
+      "kind": "single",
+      "text": "Що робить `!` у `title!.textContent = 'x'`?",
+      "options": [
+        { "text": "Лише вимикає попередження TypeScript про null — у браузері код усе одно впаде, якщо елемента немає", "correct": true },
+        { "text": "Перевіряє, що елемент існує" },
+        { "text": "Створює елемент, якщо його немає" }
+      ]
+    },
+    {
+      "id": "dataset-type",
+      "kind": "single",
+      "text": "`<li data-price=\"499\">`. Що дасть `li.dataset.price + 1`?",
+      "options": [
+        { "text": "`\"4991\"`: dataset завжди повертає рядки, тут склеювання", "correct": true },
+        { "text": "`500`", "explain": "Для числа потрібен Number(li.dataset.price)." },
+        { "text": "Помилку TypeScript" }
+      ]
+    },
+    {
+      "id": "script-head",
+      "kind": "single",
+      "text": "Скрипт підключено як `<script src=\"main.ts\"></script>` у `<head>`, і всі querySelector повертають null. Чому?",
+      "options": [
+        { "text": "Звичайний скрипт у head виконується до того, як браузер прочитав body, — елементів ще немає", "correct": true },
+        { "text": "Скрипти не можна класти в head" },
+        { "text": "Бракує атрибута async" }
+      ],
+      "explanation": "Виправлення: `type=\"module\"` (або `defer`) — скрипт виконається після розбору всього HTML."
+    },
+    {
+      "id": "nodelist-map",
+      "kind": "single",
+      "text": "Як отримати масив назв з `document.querySelectorAll('.book-title')`?",
+      "options": [
+        { "text": "`Array.from(list).map((el) => el.textContent)`", "correct": true },
+        { "text": "`list.map((el) => el.textContent)`", "explain": "У NodeList є forEach, але немає map." },
+        { "text": "`list.textContent`" }
+      ]
+    }
+  ]
+}

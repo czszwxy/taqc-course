@@ -1,0 +1,14 @@
+{
+  "title": "DOM & Browser APIs",
+  "description": "Як оживити сторінку TypeScript-кодом: знайти елементи й прочитати дані, змінювати сторінку без небезпечного innerHTML, реагувати на кліки, клавіші й форми, зберігати стан у localStorage, працювати з таймерами й даними з API, робити доступні діалоги й вкладки. У задачах ти пишеш main.ts — справжній скрипт сторінки: Preview одразу його запускає, вкладка Console показує console.log і помилки, а Check клікає, друкує й надсилає форми, як людина. Наприкінці — tech check по всьому треку TypeScript.",
+  "goals": [
+    "Find elements from TypeScript and handle null safely",
+    "Change the page with textContent, createElement and <template> instead of unsafe innerHTML",
+    "React to clicks, keys and forms, and use event delegation",
+    "Validate forms in code and show errors accessibly",
+    "Keep UI state in one object, render it and save it to localStorage",
+    "Use timers for debounce and auto-hiding messages",
+    "Load data from an API with loading, error and empty states",
+    "Build an accessible dialog and keyboard-friendly tabs"
+  ]
+}

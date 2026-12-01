@@ -1,0 +1,68 @@
+{
+  "type": "quiz",
+  "title": "State and localStorage quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "strings",
+      "kind": "single",
+      "text": "`localStorage.setItem('cart', [1, 2])`, потім `localStorage.getItem('cart')`. Що повернеться?",
+      "options": [
+        { "text": "Рядок `\"1,2\"`: сховище перетворює все на рядки", "correct": true },
+        { "text": "Масив `[1, 2]`" },
+        { "text": "null" }
+      ],
+      "explanation": "Масиви й об'єкти зберігають через JSON.stringify і читають через JSON.parse."
+    },
+    {
+      "id": "missing",
+      "kind": "single",
+      "text": "Що повертає `localStorage.getItem('немає-такого')`?",
+      "options": [
+        { "text": "`null`", "correct": true },
+        { "text": "`undefined`" },
+        { "text": "Порожній рядок" }
+      ]
+    },
+    {
+      "id": "broken-json",
+      "kind": "single",
+      "text": "У сховищі лежить `{oops`. Що зробить `JSON.parse(localStorage.getItem('cart') ?? '[]')` без try / catch?",
+      "options": [
+        { "text": "Кине SyntaxError — і скрипт упаде до першого рендеру", "correct": true },
+        { "text": "Поверне порожній масив" },
+        { "text": "Поверне рядок \"{oops\"" }
+      ]
+    },
+    {
+      "id": "render",
+      "kind": "single",
+      "text": "Навіщо окрема функція `render()`, яка малює сторінку зі стану?",
+      "options": [
+        { "text": "Лічильники, кнопки й списки малюються з одних даних і не можуть розійтися між собою", "correct": true },
+        { "text": "Так швидше, ніж змінювати DOM в обробниках" },
+        { "text": "Без неї localStorage не працює" }
+      ]
+    },
+    {
+      "id": "token",
+      "kind": "single",
+      "text": "Чому токен доступу не варто тримати в localStorage?",
+      "options": [
+        { "text": "Будь-який скрипт на сторінці, зокрема впроваджений через XSS, прочитає його; HttpOnly cookie JavaScript не бачить", "correct": true },
+        { "text": "localStorage очищається щогодини" },
+        { "text": "Токени задовгі для localStorage" }
+      ]
+    },
+    {
+      "id": "session",
+      "kind": "single",
+      "text": "Чим sessionStorage відрізняється від localStorage?",
+      "options": [
+        { "text": "Живе лише поки відкрита вкладка і не ділиться з іншими вкладками", "correct": true },
+        { "text": "Зберігає дані на сервері" },
+        { "text": "Може зберігати об'єкти без JSON" }
+      ]
+    }
+  ]
+}

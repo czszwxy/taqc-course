@@ -388,7 +388,7 @@ export const pythonTaskSchema = z.object({
 });
 
 /** Files of a web page task, in editor-tab order. */
-export const WEB_FILES = ['index.html', 'styles.css'] as const;
+export const WEB_FILES = ['index.html', 'styles.css', 'main.ts'] as const;
 export type WebFile = (typeof WEB_FILES)[number];
 /** Width of the hidden page the checks of a web task run on (CSS pixels), unless the task sets `viewport`. */
 export const DEFAULT_WEB_VIEWPORT = 1024;
@@ -397,11 +397,27 @@ export const DEFAULT_WEB_VIEWPORT = 1024;
 export const webRuleSchema = codeRuleSchema.extend({ file: z.enum(WEB_FILES).optional() });
 
 /**
+ * One opening of a scripted page for Check: tests.js runs once per visit and sees its `id` as `visit`, e.g. a
+ * first visit with empty storage and a returning visitor whose localStorage already holds saved data.
+ */
+export const webVisitSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  localStorage: z.record(z.string(), z.string()).default({}),
+});
+
+/** The single visit of a task that does not list `visits`. */
+export const DEFAULT_WEB_VISIT = { id: 'default', label: 'Page', localStorage: {} };
+
+/**
  * Web page task (Frontend course, module 48+): the learner writes HTML (and CSS) and sees it rendered.
- * Files: starter.html / solution.html → index.html, starter.css / solution.css → styles.css (the learner's files);
- * index.html or styles.css without a prefix = a read-only file of the page; tests.js = hidden checks (plain JS,
- * describe / it / expect) that run in the app against the rendered page in a sandboxed iframe without scripts.
- * styles.css is applied where index.html links it (<link rel="stylesheet" href="styles.css">).
+ * Files: starter.html / solution.html → index.html, starter.css / solution.css → styles.css,
+ * starter.ts / solution.ts → main.ts (the learner's files); index.html, styles.css or main.ts without a prefix =
+ * a read-only file of the page; tests.js = hidden checks (plain JS, describe / it / expect).
+ * styles.css is applied where index.html links it (<link rel="stylesheet" href="styles.css">); main.ts runs where
+ * index.html loads it (<script type="module" src="main.ts"></script>).
+ * Without main.ts the checks read the page from the app (sandbox without scripts); with it (module 51+) the page runs
+ * its script in a sandbox without an origin and the checks run inside it (src/runner/dom/).
  */
 export const webTaskSchema = z.object({
   type: z.literal('web'),
@@ -409,6 +425,7 @@ export const webTaskSchema = z.object({
   statement: z.string(),
   codeRules: z.array(webRuleSchema).default([]),
   viewport: z.number().int().positive().default(DEFAULT_WEB_VIEWPORT),
+  visits: z.array(webVisitSchema).min(1).default([DEFAULT_WEB_VISIT]),
 });
 
 /** Questions per tech-check session when the task does not set `show`. */
@@ -489,6 +506,7 @@ export type PlaywrightTask = z.infer<typeof playwrightTaskSchema>;
 export type PythonTask = z.infer<typeof pythonTaskSchema>;
 export type WebTask = z.infer<typeof webTaskSchema>;
 export type WebRule = z.infer<typeof webRuleSchema>;
+export type WebVisit = z.infer<typeof webVisitSchema>;
 export type TechCheckTask = z.infer<typeof techCheckTaskSchema>;
 export type TechCheckQuestion = z.infer<typeof techCheckQuestionSchema>;
 

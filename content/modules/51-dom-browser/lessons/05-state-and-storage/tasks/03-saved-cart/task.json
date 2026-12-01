@@ -1,0 +1,17 @@
+{
+  "type": "web",
+  "title": "A cart that survives a reload",
+  "visits": [
+    { "id": "first", "label": "First visit" },
+    { "id": "returning", "label": "Returning visitor", "localStorage": { "gadgetly:cart": "[{\"id\":\"p04\",\"qty\":2},{\"id\":\"p11\",\"qty\":1}]" } },
+    { "id": "broken", "label": "Broken saved cart", "localStorage": { "gadgetly:cart": "{oops" } },
+    { "id": "foreign", "label": "Data of another shape", "localStorage": { "gadgetly:cart": "{\"items\":3}" } }
+  ],
+  "statement": "Маленький кошик на сторінці каталогу: кнопки «Додати» мають `data-id` і `data-price`. Допиши `main.ts` за схемою **стан → збереження → render()** (HTML і CSS не змінюй):\n\n1. Стан — масив рядків кошика `CartLine[]` (`{ id, qty }`). «Додати» додає новий рядок з `qty: 1` або збільшує `qty` наявного.\n2. `render()` показує `#cart-count` (скільки всього штук) і `#cart-total` (сума, формат `3497 грн`; ціни бери з `data-price` кнопок за id).\n3. Після кожної зміни стан зберігається в localStorage під ключем `gadgetly:cart` як JSON — масив `{ id, qty }` у порядку, в якому товари вперше потрапили в кошик.\n4. `#clear-cart` очищає кошик (і збережений теж).\n5. На старті кошик береться зі сховища. Зламаний JSON чи дані іншої форми — порожній кошик, без помилок.\n\nCheck відкриє сторінку чотири рази: вперше, з уже збереженим кошиком, зі зламаним JSON і з даними іншої форми.",
+  "hints": [
+    "Перевірка форми: `const isCart = (value: unknown): value is CartLine[] => Array.isArray(value) && value.every((line) => typeof line?.id === 'string' && typeof line?.qty === 'number');`.",
+    "Завантаження: `try { const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return isCart(parsed) ? parsed : []; } catch { return []; }`.",
+    "Ціна за id: `Number(document.querySelector<HTMLElement>(`.add[data-id=\"${id}\"]`)?.dataset.price ?? 0)`. Кнопки «Додати» — через делегування на `#catalog`."
+  ],
+  "explanation": "Кошик — стан, а сторінка лише показує його через `render()`; сховище отримує той самий стан як JSON після кожної зміни. На старті дані зі сховища — це `unknown`: їх перевіряють (try / catch для синтаксису, type guard для форми) і лише потім довіряють. Так ні стара версія сайту, ні ручна правка в DevTools не покладуть сторінку.\n\nТипові помилки: зберігати лічильник замість рядків кошика (суму не відновиш), забути зберегти після очищення, `JSON.parse` без try / catch, рахувати суму з тексту на сторінці замість стану."
+}

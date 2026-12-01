@@ -45,7 +45,11 @@ const pythonMutantFiles = import.meta.glob<string>('/content/modules/*/lessons/*
 });
 /** Web page task files: starter / solution .html and .css, read-only index.html / styles.css, hidden checks tests.js. */
 const webFiles = import.meta.glob<string>(
-  ['/content/modules/*/lessons/*/tasks/*/*.html', '/content/modules/*/lessons/*/tasks/*/*.css', '/content/modules/*/lessons/*/tasks/*/tests.js'],
+  [
+    '/content/modules/*/lessons/*/tasks/*/*.html',
+    '/content/modules/*/lessons/*/tasks/*/*.css',
+    '/content/modules/*/lessons/*/tasks/*/tests.js',
+  ],
   { query: '?raw', import: 'default' },
 );
 const databaseFiles = import.meta.glob<string>('/content/databases/*.sql', { query: '?raw', import: 'default', eager: true });
@@ -408,7 +412,8 @@ export interface WebTaskFiles {
 export async function loadWebTaskFiles(taskId: string): Promise<WebTaskFiles> {
   const [m, l, t] = taskId.split('/');
   const base = `/content/modules/${m}/lessons/${l}/tasks/${t}/`;
-  const get = async (file: string): Promise<string | undefined> => webFiles[base + file]?.();
+  // Scripts of scripted pages (starter.ts / solution.ts → main.ts, module 51+) are in the code tasks' file list.
+  const get = async (file: string): Promise<string | undefined> => (file.endsWith('.ts') ? taskCodeFiles : webFiles)[base + file]?.();
   const pick = async (prefix: string): Promise<Partial<Record<WebFile, string>>> => {
     const entries = await Promise.all(
       Object.entries(LEARNER_FILE_OF).map(async ([ext, file]) => [file, await get(`${prefix}${ext}`)] as const),

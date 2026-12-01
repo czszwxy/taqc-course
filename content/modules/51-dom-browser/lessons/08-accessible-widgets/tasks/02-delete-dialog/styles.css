@@ -1,0 +1,38 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+.cart { max-width: 32rem; margin: 0 auto; padding: 1rem; }
+
+.cart-lines { list-style: none; padding: 0; }
+
+.cart-lines li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  font: inherit;
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  background-color: #fff;
+}
+
+dialog { max-width: 24rem; border: 0; border-radius: 12px; padding: 1.25rem; }
+
+dialog::backdrop { background-color: rgb(0 0 0 / 0.5); }
+
+.actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+
+.danger { color: #fff; background-color: #b91c1c; border-color: #b91c1c; }

@@ -1,0 +1,15 @@
+{
+  "type": "web",
+  "title": "A catalog that loads from the API",
+  "statement": "Каталог отримує товари з API Gadgetly. Допиши `main.ts` (HTML і CSS не змінюй) — функцію `load()`, яка викликається на старті, при зміні категорії і кнопкою «Спробувати ще раз»:\n\n1. **Завантаження**: `#status` — `Завантаження…`, `#product-list` має `aria-busy=\"true\"`, `#retry` схована.\n2. Запит: `GET {API}/products?inStock=true`, а коли в `#category` щось обрано — ще й `&category=…` (значення опції).\n3. **Дані**: для кожного товару — копія `<template id=\"product-item\">` з назвою (`.name`) і ціною (`.price`, формат `2999 грн`); `#status` — `Знайдено: 2`. Порожній результат — `Нічого не знайдено`.\n4. **Помилка** (немає мережі або відповідь не `ok`): `#status` — `Не вдалося завантажити товари`, список порожній, `#retry` видно.\n5. У всіх випадках після відповіді — `aria-busy=\"false\"`.\n\nВідповідь API: `{ items: Product[], total: number }`. Check призупинятиме API, щоб побачити «Завантаження…», і «вимикатиме» його, щоб перевірити помилку.",
+  "codeRules": [
+    { "kind": "forbid", "pattern": "innerHTML|insertAdjacentHTML", "message": "Назви товарів приходять з API — виводь їх через textContent, без innerHTML.", "file": "main.ts" },
+    { "kind": "require", "pattern": "\\.ok\\b|\\.status\\b", "message": "Перевір відповідь: fetch не кидає помилку на 404 чи 500 — if (!response.ok) throw new Error(`HTTP ${response.status}`).", "file": "main.ts" }
+  ],
+  "hints": [
+    "Каркас: `async function load(): Promise<void> { /* завантаження */ try { … } catch { /* помилка */ } finally { list.setAttribute('aria-busy', 'false'); } }`.",
+    "URL: `const params = new URLSearchParams({ inStock: 'true' }); if (category.value) params.set('category', category.value);` → `fetch(`${API}/products?${params}`)`. Не забудь `if (!response.ok) throw new Error(...)`.",
+    "Рендер: `list.replaceChildren(...data.items.map(renderItem))`. Обробники: `category.addEventListener('change', load); retry.addEventListener('click', load);` і `void load();` на старті."
+  ],
+  "explanation": "Одна функція `load()` відповідає за всі стани, тож старт, фільтр і повтор поводяться однаково. `fetch` не кидає помилку на 500, тому `if (!response.ok) throw` спрямовує погану відповідь у той самий `catch`, що й зникла мережа. `finally` знімає `aria-busy` за будь-якого результату, а `replaceChildren` спершу очищає старі товари — інакше вони змішаються з новими або лишаться під повідомленням про помилку.\n\nТипові помилки: не перевірити `response.ok` (500 показується як «Знайдено: 0» або падає на `items`), не очистити список при помилці, лишити `#retry` видимою після успіху."
+}

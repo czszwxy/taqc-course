@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кошик — Gadgetly</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.ts"></script>
+</head>
+<body>
+  <main class="cart">
+    <h1>Кошик</h1>
+    <ul class="cart-lines">
+      <li class="cart-line" data-price="1800" data-qty="1"><span class="name">Навушники Gadgetly Pods 2</span> <span class="qty">× 1</span></li>
+      <li class="cart-line" data-price="150" data-qty="2"><span class="name">Кабель USB-C, 2 м</span> <span class="qty">× 2</span></li>
+      <li class="cart-line" data-price="900" data-qty="1"><span class="name">Павербанк 20 000 мА·год</span> <span class="qty">× 1</span></li>
+    </ul>
+    <p>Товарів: <output id="items-count">0</output></p>
+    <p class="total">Разом: <output id="cart-total">0 грн</output></p>
+    <p id="free-delivery" class="note" hidden>🎉 Доставка безкоштовна!</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "type": "web",
+  "title": "A quantity stepper and a disclosure button",
+  "statement": "На сторінці навушників дві інтерактивні частини. Допиши `main.ts` (HTML і CSS не змінюй):\n\n**Кількість** (`#minus`, `#qty`, `#plus`):\n\n1. Кліки на «−» і «+» змінюють кількість від `1` до `10`.\n2. «−» вимкнений (`disabled`), коли кількість `1`; «+» вимкнений, коли `10`. На початку кількість `1`, тож «−» уже вимкнений.\n3. `#line-total` — ціна × кількість, формат `7497 грн` (ціна — константа `PRICE`).\n\n**Характеристики** (`#specs-toggle` і `#specs`):\n\n4. Клік на кнопку розгортає блок `#specs` (прибирає `hidden`) і ставить `aria-expanded=\"true\"`; наступний клік згортає (`hidden`, `aria-expanded=\"false\"`).",
+  "hints": [
+    "Тримай кількість у змінній `let qty = 1;` і зроби функцію `render()`, яка записує `#qty`, `#line-total` і `disabled` обох кнопок. Викликай її на старті й після кожного кліку.",
+    "`minus.disabled = qty === MIN; plus.disabled = qty === MAX;` — а в обробниках `qty = Math.max(MIN, qty - 1)` / `Math.min(MAX, qty + 1)`.",
+    "Розгортання: `const open = toggle.getAttribute('aria-expanded') === 'true'; toggle.setAttribute('aria-expanded', String(!open)); specs.hidden = open;`."
+  ],
+  "explanation": "Стан лічильника — одне число, а сторінка — його відображення: функція `render()` після кожної зміни виставляє текст і `disabled`, тож кнопки не можуть «розійтися» з числом. Вимкнена кнопка не отримує click — ще один захист від виходу за межі. А `aria-expanded` на кнопці розгортання — те, що чує екранний читач; змінювати його треба разом з `hidden`.\n\nТипові помилки: забути вимкнути «−» на старті, рахувати суму від тексту `#qty` (рядок!), міняти `hidden`, але не `aria-expanded`."
+}

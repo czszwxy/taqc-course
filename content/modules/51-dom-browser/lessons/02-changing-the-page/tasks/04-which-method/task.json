@@ -1,0 +1,37 @@
+{
+  "type": "table",
+  "title": "Which DOM method does it?",
+  "statement": "Обери метод для кожного завдання.",
+  "givenColumns": ["Завдання"],
+  "answerColumns": [
+    {
+      "id": "method",
+      "label": "Метод",
+      "options": [
+        "parent.append(el)",
+        "parent.prepend(el)",
+        "el.before(newEl)",
+        "el.remove()",
+        "parent.replaceChildren()",
+        "template.content.firstElementChild.cloneNode(true)",
+        "el.classList.toggle('active')",
+        "el.hidden = false"
+      ]
+    }
+  ],
+  "rows": [
+    { "given": ["Новий коментар — у кінець списку коментарів"], "answers": { "method": "parent.append(el)" } },
+    { "given": ["Найсвіжіша новина — на самий верх стрічки"], "answers": { "method": "parent.prepend(el)" } },
+    { "given": ["Повідомлення про помилку — прямо перед полем, де помилка"], "answers": { "method": "el.before(newEl)" } },
+    { "given": ["Прибрати товар із кошика"], "answers": { "method": "el.remove()" } },
+    { "given": ["Очистити результати пошуку перед новим запитом"], "answers": { "method": "parent.replaceChildren()" } },
+    { "given": ["Зробити ще одну картку з заготовки в HTML"], "answers": { "method": "template.content.firstElementChild.cloneNode(true)" } },
+    { "given": ["Вкл / викл підсвічування вибраного фільтра"], "answers": { "method": "el.classList.toggle('active')" } },
+    { "given": ["Показати сховане повідомлення «Дякуємо за замовлення»"], "answers": { "method": "el.hidden = false" } }
+  ],
+  "hints": [
+    "append / prepend — всередину батька, before / after — поруч з елементом.",
+    "replaceChildren без аргументів очищає, з аргументами — замінює весь вміст."
+  ],
+  "explanation": "Сучасні методи DOM читаються як речення: «батько додай у кінець», «елемент прибери», «список заміни дітей». Вони приймають кілька елементів одразу (`list.append(...cards)`) і не потребують рядків HTML."
+}

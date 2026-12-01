@@ -18,6 +18,8 @@ import { TEST_GLOBALS_DTS } from '../runner/harness-dts';
 };
 
 const ts = monaco.languages.typescript;
+/** TypeScript's ModuleDetectionKind.Force (Monaco does not export the enum). */
+const MODULE_DETECTION_FORCE = 3;
 ts.typescriptDefaults.setCompilerOptions({
   target: ts.ScriptTarget.ES2020,
   module: ts.ModuleKind.ESNext,
@@ -26,6 +28,8 @@ ts.typescriptDefaults.setCompilerOptions({
   noImplicitReturns: true,
   allowNonTsExtensions: true,
   noEmit: true,
+  // Every file is a module, as in the app's own compiler: a page script's `const name` must not clash with window.name.
+  moduleDetection: MODULE_DETECTION_FORCE,
 });
 ts.typescriptDefaults.setEagerModelSync(true);
 // describe / it / expect for tasks where the learner writes tests.

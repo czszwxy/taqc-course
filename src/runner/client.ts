@@ -23,7 +23,7 @@ function getCompileWorker(): Worker {
       }
     };
     compileWorker.onerror = (e) => {
-      for (const [id, cb] of pending) cb({ id, diagnostics: [], outputs: {}, fatal: e.message || 'Compiler crashed' });
+      pending.forEach((cb, id) => cb({ id, diagnostics: [], outputs: {}, fatal: e.message || 'Compiler crashed' }));
       pending.clear();
       compileWorker?.terminate();
       compileWorker = null;
@@ -32,12 +32,29 @@ function getCompileWorker(): Worker {
   return compileWorker;
 }
 
-function compile(files: Record<string, string>): Promise<CompileReply> {
+function compile(files: Record<string, string>, dom = false): Promise<CompileReply> {
   const id = ++seq;
   return new Promise((resolve) => {
     pending.set(id, resolve);
-    getCompileWorker().postMessage({ id, files });
+    getCompileWorker().postMessage({ id, files, dom });
   });
+}
+
+/** Where the learner's script lives for the compiler; its errors point at this file. */
+export const PAGE_SCRIPT_PATH = '/main.ts';
+
+export interface ScriptCompileResult {
+  /** The emitted JavaScript (also when there are type errors — the page still runs, like with a real dev server). */
+  js?: string;
+  diagnostics: CompileDiagnostic[];
+  fatal?: string;
+}
+
+/** Compiles the main.ts of a web page task (module 51+) with the browser's types. */
+export async function compilePageScript(code: string): Promise<ScriptCompileResult> {
+  const c = await compile({ [PAGE_SCRIPT_PATH]: code }, true);
+  if (c.fatal) return { diagnostics: [], fatal: c.fatal };
+  return { js: c.outputs['/main.js'], diagnostics: c.diagnostics.filter((d) => d.category === 'error') };
 }
 
 /** Starts the compiler worker early so the first check is fast. */
@@ -45,7 +62,10 @@ export function warmUpCompiler(): void {
   void compile({ '/warmup.ts': 'export const ready: boolean = true;' });
 }
 
-function execute(modules: Record<string, string>, entry: string, collectTests: boolean, timeoutMs = 5000): Promise<ExecOutput> {
+/** A code run (all tests together) is stopped after this long — an endless loop must not hang the page. */
+const EXEC_TIMEOUT_MS = 5000;
+
+function execute(modules: Record<string, string>, entry: string, collectTests: boolean, timeoutMs = EXEC_TIMEOUT_MS): Promise<ExecOutput> {
   return new Promise((resolve) => {
     const worker = new Worker(new URL('./exec.worker.ts', import.meta.url), { type: 'module' });
     const timer = setTimeout(() => {
@@ -87,19 +107,33 @@ export interface CheckResult {
   fatal?: string;
 }
 
+/*
+ * A block comment: matches "/* old code *\/" (also over several lines), rejects "a / b * c".
+ * https://regex101.com/?regex=%5C%2F%5C*%5B%5Cs%5CS%5D*%3F%5C*%5C%2F&flags=g
+ */
+const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g;
+/*
+ * A line comment and what is before it: matches " // TODO" in "x = 1; // TODO", but not the "//" of
+ * "https://api.gadgetly.test" (a ':' right before it). https://regex101.com/?regex=(%5E%7C%5B%5E%3A%5D)%5C%2F%5C%2F.*%24&flags=gm
+ */
+const LINE_COMMENT = /(^|[^:])\/\/.*$/gm;
+
 export function stripComments(code: string): string {
-  return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  return code.replace(BLOCK_COMMENT, '').replace(LINE_COMMENT, '$1');
 }
 
 export function evaluateCodeRules(code: string, rules: CodeRule[]): string[] {
   const clean = stripComments(code);
-  const failures: string[] = [];
-  for (const r of rules) {
-    const re = new RegExp(r.pattern, r.flags ?? 'm');
-    const found = re.test(clean);
-    if ((r.kind === 'require' && !found) || (r.kind === 'forbid' && found)) failures.push(r.message);
-  }
-  return failures;
+  return rules
+    .filter((r) => {
+      /*
+       * Task-defined pattern from content JSON, e.g. \.forEach\( (require forEach): matches "items.forEach(",
+       * rejects "for (const item of items)". https://regex101.com/?regex=%5C.forEach%5C(&flags=m
+       */
+      const found = new RegExp(r.pattern, r.flags ?? 'm').test(clean);
+      return (r.kind === 'require' && !found) || (r.kind === 'forbid' && found);
+    })
+    .map((r) => r.message);
 }
 
 /** Support files ("subject.ts" → code) as compiler paths ("/subject.ts" → code). */

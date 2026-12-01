@@ -1,0 +1,35 @@
+{
+  "title": "Timers in the interface",
+  "minutes": 50,
+  "summary": "setTimeout і clearTimeout, setInterval і clearInterval; debounce для пошуку (чекати паузу в наборі), повідомлення, що ховається саме і перезапускає таймер; чому timer id треба зберігати; requestAnimationFrame; aria-live і role=\"status\" для змін, які людина не бачить очима",
+  "resources": [
+    {
+      "title": "MDN: setTimeout()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "uk.javascript.info: Планування: setTimeout і setInterval",
+      "url": "https://uk.javascript.info/settimeout-setinterval",
+      "kind": "docs",
+      "lang": "uk",
+      "needsVerification": true
+    },
+    {
+      "title": "MDN: ARIA live regions",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: debounce explained",
+      "url": "https://www.youtube.com/results?search_query=javascript+debounce+search+input+explained",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

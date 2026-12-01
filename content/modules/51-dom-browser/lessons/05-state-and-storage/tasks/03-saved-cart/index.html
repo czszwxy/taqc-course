@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Каталог — Gadgetly</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.ts"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="/">Gadgetly</a>
+    <p class="mini-cart">🛒 <output id="cart-count">0</output> шт. · <output id="cart-total">0 грн</output></p>
+    <button id="clear-cart" type="button">Очистити кошик</button>
+  </header>
+  <main class="page">
+    <h1>Каталог</h1>
+    <ul id="catalog" class="catalog">
+      <li><span>USB-C Cable 1 m — 249 грн</span> <button class="add" type="button" data-id="p04" data-price="249">Додати</button></li>
+      <li><span>Wireless Mouse M2 — 499 грн</span> <button class="add" type="button" data-id="p01" data-price="499">Додати</button></li>
+      <li><span>Wireless Headphones H1 — 2999 грн</span> <button class="add" type="button" data-id="p11" data-price="2999">Додати</button></li>
+    </ul>
+  </main>
+</body>
+</html>

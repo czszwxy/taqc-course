@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
@@ -12,24 +13,30 @@ interface MdNode {
 
 const CALLOUTS: Record<string, string> = { TIP: 'tip', NOTE: 'note', WARNING: 'warning', IMPORTANT: 'important', QA: 'qa' };
 
-/** Turns `> [!TIP] text` blockquotes into styled callouts. */
+/*
+ * The callout marker that starts a blockquote: matches "[!TIP] " and "[!WARNING]\n", rejects "[TIP]" and "[!] note".
+ * https://regex101.com/?regex=%5E%5C%5B!(%5Cw%2B)%5C%5D%5B%20%5Ct%5D*%5Cn%3F
+ */
+const CALLOUT_MARKER = /^\[!(\w+)\][ \t]*\n?/;
+
+/** A blockquote that starts with `[!TIP]` (etc.) as a callout without the marker, or the node unchanged. */
+function asCallout(node: MdNode): MdNode {
+  const [first, ...rest] = node.children ?? [];
+  const [text, ...inline] = first?.type === 'paragraph' ? (first.children ?? []) : [];
+  const m = text?.type === 'text' && text.value ? CALLOUT_MARKER.exec(text.value) : null;
+  const kind = m ? CALLOUTS[m[1].toUpperCase()] : undefined;
+  if (!m || !kind || !first || !text?.value) return node;
+  const paragraph = { ...first, children: [{ ...text, value: text.value.slice(m[0].length) }, ...inline] };
+  return { ...node, children: [paragraph, ...rest], data: { ...node.data, hProperties: { className: ['callout', `callout-${kind}`] } } };
+}
+
+/** Turns `> [!TIP] text` blockquotes into styled callouts; returns a new tree (remark uses a returned tree). */
 function remarkCallouts() {
-  const walk = (node: MdNode) => {
-    if (node.type === 'blockquote') {
-      const first = node.children?.[0];
-      const text = first?.type === 'paragraph' ? first.children?.[0] : undefined;
-      if (text?.type === 'text' && text.value) {
-        const m = /^\[!(\w+)\][ \t]*\n?/.exec(text.value);
-        const kind = m ? CALLOUTS[m[1].toUpperCase()] : undefined;
-        if (m && kind) {
-          text.value = text.value.slice(m[0].length);
-          node.data = { ...node.data, hProperties: { className: ['callout', `callout-${kind}`] } };
-        }
-      }
-    }
-    node.children?.forEach(walk);
+  const transform = (node: MdNode): MdNode => {
+    const withChildren = node.children ? { ...node, children: node.children.map(transform) } : node;
+    return withChildren.type === 'blockquote' ? asCallout(withChildren) : withChildren;
   };
-  return (tree: MdNode) => walk(tree);
+  return (tree: MdNode) => transform(tree);
 }
 
 const components: Components = {
@@ -43,7 +50,8 @@ const components: Components = {
   },
 };
 
-export function Markdown({ children, compact, className }: { children: string; compact?: boolean; className?: string }) {
+// memo: a statement is parsed again only when its text changes, not on every re-render of its page (e.g. console lines).
+export const Markdown = memo(function Markdown({ children, compact, className }: { children: string; compact?: boolean; className?: string }) {
   return (
     <div className={`prose-lesson ${compact ? 'prose-compact' : ''} ${className ?? ''}`}>
       <ReactMarkdown remarkPlugins={[remarkGfm, remarkCallouts]} rehypePlugins={[rehypeHighlight]} components={components}>
@@ -51,7 +59,7 @@ export function Markdown({ children, compact, className }: { children: string; c
       </ReactMarkdown>
     </div>
   );
-}
+});
 
 export function CodeBlock({ code, lang = 'ts' }: { code: string; lang?: string }) {
   return <Markdown compact>{'```' + lang + '\n' + code.trimEnd() + '\n```'}</Markdown>;

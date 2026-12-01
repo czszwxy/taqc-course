@@ -1,0 +1,35 @@
+{
+  "title": "Accessible dialogs and tabs",
+  "minutes": 65,
+  "summary": "Діалог на <dialog>: showModal і close, форма з method=\"dialog\" і returnValue, подія close, куди переходить фокус і куди повертається; вкладки за патерном ARIA: role=\"tablist\" / \"tab\" / \"tabpanel\", aria-selected, aria-controls, «рухомий» tabindex, стрілки, Home і End; керування фокусом з коду",
+  "resources": [
+    {
+      "title": "MDN: <dialog>",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "WAI-ARIA APG: Tabs pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "WAI-ARIA APG: Dialog (Modal) pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: accessible tabs with keyboard",
+      "url": "https://www.youtube.com/results?search_query=accessible+tabs+aria+roving+tabindex",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

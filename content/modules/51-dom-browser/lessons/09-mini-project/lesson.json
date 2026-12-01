@@ -1,0 +1,28 @@
+{
+  "title": "Mini project: a wishlist",
+  "minutes": 90,
+  "summary": "Збери все разом: каталог з API зі станом завантаження, список бажань як стан + localStorage, кнопки-перемикачі з aria-pressed через делегування, фільтр «Лише обране», render() з одного джерела правди, «повернення» з уже збереженим списком і зі зламаними даними; рев'ю чужого скрипта",
+  "resources": [
+    {
+      "title": "MDN: Client-side web APIs",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Client-side_APIs",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "WAI-ARIA APG: Button pattern (toggle buttons)",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "TypeScript Handbook: DOM Manipulation",
+      "url": "https://www.typescriptlang.org/docs/handbook/dom-manipulation.html",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

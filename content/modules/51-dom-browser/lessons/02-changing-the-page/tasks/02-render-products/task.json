@@ -1,0 +1,14 @@
+{
+  "type": "web",
+  "title": "Render product cards from data",
+  "statement": "Каталог аксесуарів приходить у скрипт масивом `products`. Виведи його на сторінку в `main.ts` (HTML і CSS не змінюй):\n\n1. Для кожного товару — копія заготовки `<template id=\"product-card\">` у списку `#product-list`, у тому самому порядку.\n2. У копії: `.product-name` — назва, `.product-price` — ціна у форматі `249 грн`, у самого `<li>` — `data-id` з id товару.\n3. Товар, якого немає в наявності, отримує клас `product-card--out`, а його `.badge` стає видимим (у решти лишається схованим).\n4. `#found` — `Знайдено: 5` (кількість товарів).\n\nУвага: назви приходять від постачальників і можуть містити `<` чи `&` — вони мають показуватися як текст. Тому без `innerHTML`.",
+  "codeRules": [
+    { "kind": "forbid", "pattern": "innerHTML|outerHTML|insertAdjacentHTML", "message": "Без innerHTML: дані — через textContent, розмітка — з <template>.", "file": "main.ts" }
+  ],
+  "hints": [
+    "Заготовка: `const template = document.querySelector<HTMLTemplateElement>('#product-card');` — перевір на null.",
+    "Для кожного товару: `const card = template.content.firstElementChild?.cloneNode(true) as HTMLLIElement;` → заповни `.product-name` і `.product-price` через textContent → `list.append(card)`.",
+    "Стан: `card.dataset.id = product.id; card.classList.toggle('product-card--out', !product.inStock);` і `badge.hidden = product.inStock;`."
+  ],
+  "explanation": "`<template>` тримає розмітку в HTML, а скрипт лише копіює її й заповнює дані через `textContent` — тому назва «Кабель USB-C <1 м>» показується як є, а не ламає сторінку і не відкриває XSS. Стан товару — це клас і видимість значка: вигляд вирішує CSS.\n\nТипові помилки: вставити сам `template.content` без `cloneNode(true)` (картка з'явиться лише раз), `innerHTML` з назвою, забутий `data-id`."
+}

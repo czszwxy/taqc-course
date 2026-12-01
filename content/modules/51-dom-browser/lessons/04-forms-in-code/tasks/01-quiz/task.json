@@ -1,0 +1,77 @@
+{
+  "type": "quiz",
+  "title": "Forms in code quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "submit-not-click",
+      "kind": "single",
+      "text": "Чому обробник ставлять на `submit` форми, а не на `click` кнопки «Надіслати»?",
+      "options": [
+        { "text": "Форму надсилають і клавішею Enter у полі — submit ловить усі способи", "correct": true },
+        { "text": "click не працює на кнопках у формі" },
+        { "text": "submit спрацьовує раніше за click" }
+      ]
+    },
+    {
+      "id": "novalidate",
+      "kind": "single",
+      "text": "Що змінює атрибут `novalidate` на формі?",
+      "options": [
+        { "text": "Браузер не блокує надсилання й не показує свої бульбашки, але required / type / pattern і checkValidity() працюють", "correct": true },
+        { "text": "Вимикає будь-яку перевірку, checkValidity() завжди true" },
+        { "text": "Форма надсилається без події submit" }
+      ]
+    },
+    {
+      "id": "custom-validity",
+      "kind": "single",
+      "text": "Як зняти помилку, поставлену через `setCustomValidity('Паролі не збігаються')`?",
+      "options": [
+        { "text": "`confirm.setCustomValidity('')`", "correct": true },
+        { "text": "`confirm.validity.customError = false`", "explain": "validity лише для читання." },
+        { "text": "Вона знімається сама при наступному input" }
+      ]
+    },
+    {
+      "id": "formdata",
+      "kind": "single",
+      "text": "Що поверне `new FormData(form).get('email')` для поля без атрибута `name`?",
+      "options": [
+        { "text": "`null`: FormData збирає лише поля з name", "correct": true },
+        { "text": "Значення поля за id" },
+        { "text": "Порожній рядок" }
+      ]
+    },
+    {
+      "id": "aria-describedby",
+      "kind": "single",
+      "text": "Навіщо полю `aria-describedby=\"email-error\"`?",
+      "options": [
+        { "text": "Екранний читач після назви поля прочитає текст помилки з #email-error", "correct": true },
+        { "text": "Щоб помилка стала червоною" },
+        { "text": "Щоб браузер сам перевіряв email" }
+      ]
+    },
+    {
+      "id": "input-vs-change",
+      "kind": "single",
+      "text": "Лічильник символів має оновлюватися з кожною літерою. Яка подія?",
+      "options": [
+        { "text": "`input`", "correct": true },
+        { "text": "`change`", "explain": "change для текстового поля спрацьовує лише після втрати фокусу." },
+        { "text": "`submit`" }
+      ]
+    },
+    {
+      "id": "focus-first",
+      "kind": "single",
+      "text": "Після невдалого надсилання форма показала помилки. Куди поставити фокус?",
+      "options": [
+        { "text": "На перше поле з помилкою", "correct": true },
+        { "text": "На кнопку «Надіслати»" },
+        { "text": "Нікуди — фокус не можна змінювати з коду" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "type": "classify",
+  "title": "Safe or an XSS risk?",
+  "statement": "Змінна `name` — те, що людина ввела у форму (ім'я, коментар, назва списку). Які рядки коду безпечні, а які відкривають XSS?",
+  "show": 8,
+  "categories": [
+    { "id": "safe", "label": "Безпечно", "description": "дані лишаються текстом" },
+    { "id": "risky", "label": "Ризик XSS", "description": "дані можуть стати розміткою чи кодом" }
+  ],
+  "items": [
+    { "id": "textcontent", "text": "`title.textContent = name`", "category": "safe" },
+    { "id": "innerhtml", "text": "`title.innerHTML = name`", "category": "risky" },
+    { "id": "template-literal", "text": "`list.innerHTML += `<li>${name}</li>``", "category": "risky" },
+    { "id": "adjacent", "text": "`list.insertAdjacentHTML('beforeend', `<li>${name}</li>`)`", "category": "risky" },
+    { "id": "create", "text": "`const li = document.createElement('li'); li.textContent = name; list.append(li);`", "category": "safe" },
+    { "id": "value", "text": "`input.value = name`", "category": "safe" },
+    { "id": "attribute", "text": "`card.setAttribute('title', name)`", "category": "safe", "explain": "Значення атрибута — завжди текст, з нього не створюються елементи." },
+    { "id": "href", "text": "`link.href = name` — адреса, яку ввела людина", "category": "risky", "explain": "`javascript:…` у посиланні виконає код по кліку. Адреси з введення перевіряють: лише https://." },
+    { "id": "clear", "text": "`list.innerHTML = ''` — очистити список", "category": "safe", "explain": "Тут немає даних. Хоча replaceChildren() робить те саме ясніше." },
+    { "id": "static", "text": "`box.innerHTML = '<p class=\"hint\">Нічого не знайдено</p>'`", "category": "safe", "explain": "Статична власна розмітка без даних. Але template чи createElement — звичка, яка не підведе." },
+    { "id": "outer", "text": "`card.outerHTML = `<div>${name}</div>``", "category": "risky" },
+    { "id": "dataset", "text": "`card.dataset.owner = name`", "category": "safe" }
+  ],
+  "hints": [
+    "Небезпечно все, де дані стають частиною рядка HTML, який браузер розбирає: innerHTML, outerHTML, insertAdjacentHTML.",
+    "Адреса — окремий випадок: javascript: у href — теж код."
+  ],
+  "explanation": "XSS виникає, коли браузер сприймає дані як розмітку або код. `textContent`, `value`, `dataset` і більшість атрибутів зберігають дані як текст. `innerHTML` / `outerHTML` / `insertAdjacentHTML` з даними — небезпечні завжди, а посилання з адресою від людини — ще й через `javascript:`."
+}

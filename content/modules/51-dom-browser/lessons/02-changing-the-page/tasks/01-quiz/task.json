@@ -1,0 +1,67 @@
+{
+  "type": "quiz",
+  "title": "Changing the page quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "textcontent-tags",
+      "kind": "single",
+      "text": "`el.textContent = '<b>Знижка</b>'`. Що побачить людина?",
+      "options": [
+        { "text": "Текст `<b>Знижка</b>` разом із кутовими дужками", "correct": true },
+        { "text": "Жирне слово «Знижка»", "explain": "Так було б з innerHTML." },
+        { "text": "Нічого — textContent не приймає тегів" }
+      ]
+    },
+    {
+      "id": "xss",
+      "kind": "single",
+      "text": "Чому `comment.innerHTML = userText` небезпечно?",
+      "options": [
+        { "text": "Браузер розбере текст як HTML: шкідлива розмітка з обробником (onerror) виконає чужий код (XSS)", "correct": true },
+        { "text": "innerHTML повільний" },
+        { "text": "innerHTML не працює з українськими літерами" }
+      ]
+    },
+    {
+      "id": "clone",
+      "kind": "single",
+      "text": "Навіщо `cloneNode(true)` для вмісту `<template>`?",
+      "options": [
+        { "text": "Щоб вставити копію з усіма нащадками, а заготовка лишилася для наступних карток", "correct": true },
+        { "text": "true — щоб копія була видимою" },
+        { "text": "Без нього template не показується", "explain": "Показується саме вставлена копія; без копії заготовку просто перенесуть один раз." }
+      ]
+    },
+    {
+      "id": "replace-children",
+      "kind": "single",
+      "text": "Як очистити список перед новим рендером?",
+      "options": [
+        { "text": "`list.replaceChildren()`", "correct": true },
+        { "text": "`list.remove()`", "explain": "Це прибере сам список зі сторінки." },
+        { "text": "`list.hidden = true`" }
+      ]
+    },
+    {
+      "id": "toggle-second",
+      "kind": "single",
+      "text": "Що робить `card.classList.toggle('saved', isSaved)`?",
+      "options": [
+        { "text": "Додає клас, якщо isSaved — true, і прибирає, якщо false", "correct": true },
+        { "text": "Перемикає клас двічі" },
+        { "text": "Додає клас 'saved' і атрибут isSaved" }
+      ]
+    },
+    {
+      "id": "style-vs-class",
+      "kind": "single",
+      "text": "Чому стан картки краще показувати класом (`card.classList.add('card--sold-out')`), а не `card.style.opacity = '0.5'`?",
+      "options": [
+        { "text": "Вигляд лишається в CSS (тема, медіазапити), а скрипт лише каже, в якому стані елемент", "correct": true },
+        { "text": "style не працює в TypeScript" },
+        { "text": "Класи швидші для браузера в сотні разів" }
+      ]
+    }
+  ]
+}

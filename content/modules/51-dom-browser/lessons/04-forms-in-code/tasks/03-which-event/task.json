@@ -1,0 +1,23 @@
+{
+  "type": "table",
+  "title": "Which form event?",
+  "statement": "На яку подію підписатися в кожній ситуації?",
+  "givenColumns": ["Що треба зробити"],
+  "answerColumns": [
+    { "id": "event", "label": "Подія", "options": ["input", "change", "submit", "focusout", "reset", "keydown", "invalid"] }
+  ],
+  "rows": [
+    { "given": ["Оновлювати лічильник символів з кожною літерою"], "answers": { "event": "input" } },
+    { "given": ["Перерахувати доставку, коли людина обрала інше місто в select"], "answers": { "event": "change" } },
+    { "given": ["Відправити дані на сервер — і кнопкою, і клавішею Enter"], "answers": { "event": "submit" } },
+    { "given": ["Перевірити email, коли людина вийшла з поля"], "answers": { "event": "focusout" }, "explain": "Як blur, але спливає — тож працює і з делегуванням на формі." },
+    { "given": ["Повернути лічильник символів до 0, коли форму скинули кнопкою «Очистити»"], "answers": { "event": "reset" } },
+    { "given": ["Закрити підказки автодоповнення клавішею Escape"], "answers": { "event": "keydown" } },
+    { "given": ["Дізнатися, що браузер не пропустив поле під час перевірки (без novalidate)"], "answers": { "event": "invalid" } }
+  ],
+  "hints": [
+    "input — кожна зміна, change — підтверджене значення, submit — надсилання будь-яким способом.",
+    "focusout спливає, blur — ні."
+  ],
+  "explanation": "Подія визначає, **коли** спрацює код: `input` для живої реакції, `change` для готового вибору, `submit` для надсилання, `focusout` для перевірки після виходу з поля, `reset` для очищення, `keydown` для клавіш, `invalid` — коли вбудована перевірка відхилила поле."
+}

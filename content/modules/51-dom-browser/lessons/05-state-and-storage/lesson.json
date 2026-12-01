@@ -1,0 +1,42 @@
+{
+  "title": "State and localStorage",
+  "minutes": 60,
+  "summary": "Стан інтерфейсу як один об'єкт і функція render(): змінити стан → зберегти → перемалювати; localStorage — лише рядки, JSON.stringify / JSON.parse; зламані й чужі дані в сховищі (try / catch і перевірка форми, type guards); ключі з префіксом; sessionStorage; що не можна класти в localStorage",
+  "resources": [
+    {
+      "title": "MDN: Window.localStorage",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "MDN: Using the Web Storage API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API/Using_the_Web_Storage_API",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "uk.javascript.info: LocalStorage, sessionStorage",
+      "url": "https://uk.javascript.info/localstorage",
+      "kind": "docs",
+      "lang": "uk",
+      "needsVerification": true
+    },
+    {
+      "title": "OWASP Cheat Sheet: HTML5 Security (Local Storage)",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html",
+      "kind": "article",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: localStorage with JSON",
+      "url": "https://www.youtube.com/results?search_query=javascript+localstorage+json+stringify+parse+tutorial",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

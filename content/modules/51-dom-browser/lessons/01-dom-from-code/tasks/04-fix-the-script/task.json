@@ -1,0 +1,14 @@
+{
+  "type": "web",
+  "title": "Fix a script that cannot find its elements",
+  "statement": "Сторінка мала вітати покупця за іменем із `data-customer` і показувати, скільки рядків у кошику. Натомість у Console — `TypeError` і на сторінці нічого не змінюється. Тут ти редагуєш **обидва** файли.\n\nЗнайди й виправ усі причини (їх кілька — і в HTML, і в коді), щоб:\n\n1. `#greeting` показував `Вітаємо, Олена!` (ім'я — з атрибута `data-customer` у `<body>`);\n2. `#cart-count` показував кількість рядків `.cart-line`;\n3. скрипт не кидав помилок.\n\nІ ще одне правило команди: не ховай `null` за `!` — перевір елемент і кинь зрозумілу помилку, якщо його немає.",
+  "codeRules": [
+    { "kind": "forbid", "pattern": "[\\w)\\]]!(?![\\s=\\w'\"`])", "message": "Не ховай null за «!» (el!.textContent, getElementById(…)!): перевір елемент — if (!el) throw new Error(...).", "file": "main.ts" }
+  ],
+  "hints": [
+    "Спершу HTML: звичайний `<script>` у `<head>` запускається раніше, ніж з'являється `<body>`. Додай `type=\"module\"`.",
+    "Потім селектори: `getElementById` приймає id без `#`, а клас у querySelector пишеться з крапкою.",
+    "Замість `greeting!.textContent` — `if (!greeting) throw new Error('Немає #greeting');` і далі звичайне `greeting.textContent = …`."
+  ],
+  "explanation": "Три окремі помилки дають однаковий симптом — «Cannot read properties of null». Скрипт у `<head>` без `type=\"module\"` чи `defer` бачить порожню сторінку; `getElementById('#greeting')` шукає id з решіткою в назві; `querySelector('cart-count')` шукає тег `<cart-count>`. А `!` перетворює кожну з них на падіння без пояснень — перевірка з власним повідомленням одразу каже, чого саме бракує."
+}

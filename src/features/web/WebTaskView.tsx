@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { CodeEditor, EditorModeToggle, type CodeEditorHandle, type EditorLanguage } from '../../components/CodeEditor';
-import { WEB_FILES, type WebFile, type WebTask } from '../../content/schema';
+import { WEB_FILES, type WebFile, type WebTask, type WebVisit } from '../../content/schema';
 import { loadWebTaskFiles, type WebTaskFiles } from '../../content/loader';
 import { useProgress } from '../progress/store';
 import { CodeBlock, Markdown } from '../../components/Markdown';
 import { Callout } from '../../components/ui';
 import { useAsync } from '../../lib/useAsync';
 import { Collapsible, ExplanationPanel, HintsPanel, NextActions } from '../tasks/shared';
-import { buildPage, linksStylesheet } from '../../runner/web-page';
+import { DiagnosticList } from '../tasks/DiagnosticList';
+import { buildPage, buildScriptPage, includesMainScript, linksStylesheet } from '../../runner/web-page';
 import { checkWebTask, type WebCheckResult } from '../../runner/web';
+import { compilePageScript, warmUpCompiler } from '../../runner/client';
+import { PAGE_RUNTIME, checkScriptWebTask } from '../../runner/dom/frame-check';
+import { isPageMessage, type FromPage, type PageLog, type PageNote } from '../../runner/dom/protocol';
 import type { TestResult } from '../../runner/harness';
 import type { TaskViewProps } from '../tasks/types';
-import { useT } from '../../i18n';
+import { tr, useT } from '../../i18n';
 import { Rich } from '../../i18n/Rich';
 
-type Panel = 'preview' | 'checks';
+type Panel = 'preview' | 'console' | 'checks';
 type Files = Partial<Record<WebFile, string>>;
 
 const DRAFT_SAVE_DELAY_MS = 400;
@@ -22,9 +26,11 @@ const DRAFT_SAVE_DELAY_MS = 400;
 const PREVIEW_DELAY_MS = 300;
 const ATTEMPTS_BEFORE_SOLUTION = 3;
 const WEB_TAB_SIZE = 2;
+/** Console lines kept for the preview (the oldest drop out first). */
+const MAX_CONSOLE_LINES = 200;
 
-const LANGUAGE_OF: Record<WebFile, EditorLanguage> = { 'index.html': 'html', 'styles.css': 'css' };
-const ICON_OF: Record<WebFile, string> = { 'index.html': '📄', 'styles.css': '🎨' };
+const LANGUAGE_OF: Record<WebFile, EditorLanguage> = { 'index.html': 'html', 'styles.css': 'css', 'main.ts': 'typescript' };
+const ICON_OF: Record<WebFile, string> = { 'index.html': '📄', 'styles.css': '🎨', 'main.ts': '⚙️' };
 
 /** A typical phone and tablet viewport width (CSS pixels). */
 const PHONE_WIDTH = 375;
@@ -38,6 +44,21 @@ const PREVIEW_WIDTHS = [
 ] as const;
 type PreviewWidth = (typeof PREVIEW_WIDTHS)[number]['id'];
 
+/** A line of the preview's console: the page's own output, its errors, or a note from the app. */
+interface ConsoleLine {
+  id: number;
+  level: PageLog['level'] | 'system';
+  text: string;
+}
+
+const CONSOLE_CLASS: Record<ConsoleLine['level'], string> = {
+  log: 'text-fg',
+  info: 'text-fg',
+  warn: 'text-warn',
+  error: 'text-bad',
+  system: 'text-faint italic',
+};
+
 /** The learner's saved files, or null when the draft is missing or not in the web-task shape. */
 function savedFiles(draft: unknown, starter: Files): Files | null {
   if (typeof draft !== 'object' || draft === null) return null;
@@ -47,7 +68,13 @@ function savedFiles(draft: unknown, starter: Files): Files | null {
   return Object.fromEntries(names.map((name) => [name, record[name] as string]));
 }
 
-/** Web page task: the learner writes HTML / CSS, sees it rendered, and Check runs the hidden checks on the page. */
+/** Check of a page with main.ts: compile the script, then run the checks inside the sandboxed page. */
+async function checkScriptTask(task: WebTask, learner: Files, data: WebTaskFiles): Promise<WebCheckResult> {
+  const compiled = await compilePageScript(learner['main.ts'] ?? data.support['main.ts'] ?? '');
+  return checkScriptWebTask(learner, data.support, data.tests, task.viewport, task.codeRules, compiled, task.visits);
+}
+
+/** Web page task: the learner writes HTML / CSS (and a TypeScript script), sees the page, and Check runs the hidden checks. */
 export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewProps): ReactElement {
   const task = ct.task as WebTask;
   const files = useAsync(() => loadWebTaskFiles(ct.id), [ct.id]);
@@ -57,6 +84,7 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
   const markSolutionViewed = useProgress((s) => s.markSolutionViewed);
 
   const learnerNames = useMemo(() => WEB_FILES.filter((name) => files.data?.starter[name] !== undefined), [files.data]);
+  const scripted = files.data !== undefined && (files.data.starter['main.ts'] !== undefined || files.data.support['main.ts'] !== undefined);
   const [activeFile, setActiveFile] = useState<WebFile | null>(null);
   const current = activeFile ?? learnerNames[0] ?? 'index.html';
   const codeRef = useRef<Files>({});
@@ -68,7 +96,9 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<WebCheckResult | null>(null);
   const [showSolution, setShowSolution] = useState(false);
+  const [consoleLines, setConsoleLines] = useState<ConsoleLine[]>([]);
   const t = useT();
+  const lineId = useRef(0);
 
   const initialFiles = useMemo((): Files => {
     if (!files.data) return {};
@@ -79,6 +109,19 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
     codeRef.current = { ...initialFiles };
     setPreviewFiles({ ...initialFiles });
   }, [initialFiles]);
+
+  // One object per code change: a scripted preview reloads the page whenever this object changes.
+  const pageFiles = useMemo((): Files => ({ ...files.data?.support, ...previewFiles }), [files.data, previewFiles]);
+
+  useEffect(() => {
+    if (scripted) warmUpCompiler();
+  }, [scripted]);
+
+  const addConsoleLine = (level: ConsoleLine['level'], text: string): void => {
+    lineId.current += 1;
+    const line = { id: lineId.current, level, text };
+    setConsoleLines((lines) => [...lines, line].slice(-MAX_CONSOLE_LINES));
+  };
 
   const onChange = (value: string): void => {
     codeRef.current = { ...codeRef.current, [current]: value };
@@ -93,10 +136,19 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
     setBusy(true);
     setPanel('checks');
     saveDraft(ct.id, codeRef.current);
-    const r = await checkWebTask(codeRef.current, files.data.support, files.data.tests, task.viewport, task.codeRules);
-    setResult(r);
-    recordAttempt(ct.id, r.passed);
-    setBusy(false);
+    try {
+      const r = scripted
+        ? await checkScriptTask(task, codeRef.current, files.data)
+        : await checkWebTask(codeRef.current, files.data.support, files.data.tests, task.viewport, task.codeRules);
+      setResult(r);
+      recordAttempt(ct.id, r.passed);
+    } catch (error) {
+      // Not the learner's mistake (e.g. a part of the app failed to load after an update): no attempt is counted.
+      const reason = error instanceof Error ? error.message : String(error);
+      setResult({ passed: false, results: [], logs: [], ruleFailures: [], runtimeError: `${reason}\n${t.web.reloadAndCheck}` });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const reset = (): void => {
@@ -119,7 +171,8 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
   };
 
   if (files.error) return <div className="p-8 text-bad">{t.code.loadFailed(files.error)}</div>;
-  const pageFiles: Files = { ...files.data?.support, ...previewFiles };
+  const panels: Panel[] = scripted ? ['preview', 'console', 'checks'] : ['preview', 'checks'];
+  const consoleErrors = consoleLines.filter((line) => line.level === 'error').length;
 
   return (
     <div className="grid grid-cols-1 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(340px,2fr)_3fr]">
@@ -185,20 +238,28 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
         </div>
         <div className="flex h-[45%] min-h-[240px] flex-col border-t border-line bg-surface">
           <div className="flex gap-1 border-b border-line px-2">
-            {(['preview', 'checks'] as const).map((p) => (
+            {panels.map((p) => (
               <button
                 key={p}
                 onClick={() => setPanel(p)}
                 className={`-mb-px border-b-2 px-3 py-1.5 text-xs font-bold capitalize ${panel === p ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}`}
               >
                 {t.code.panels[p]}
+                {p === 'console' && consoleErrors > 0 && <span className="ml-1 rounded-full bg-bad-soft px-1.5 text-bad">{consoleErrors}</span>}
               </button>
             ))}
           </div>
           <div className="min-h-0 flex-1">
-            {panel === 'preview' ? (
-              <PagePreview files={pageFiles} />
-            ) : (
+            {/* The preview stays mounted while another panel is open, so a scripted page keeps running and logging. */}
+            <div className={panel === 'preview' ? 'h-full' : 'hidden'}>
+              {scripted ? (
+                <ScriptPreview files={pageFiles} visit={task.visits[0]} onLine={addConsoleLine} />
+              ) : (
+                <PagePreview files={pageFiles} />
+              )}
+            </div>
+            {panel === 'console' && <ConsoleView lines={consoleLines} onClear={() => setConsoleLines([])} />}
+            {panel === 'checks' && (
               <div className="scroll-thin h-full overflow-y-auto p-3">
                 <ChecksView result={result} busy={busy} onSimilar={onSimilar} next={next} />
               </div>
@@ -212,10 +273,29 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
 
 /** What happened in the preview that the learner should know about (links and forms stay inside it): keys of `t.web`. */
 const PREVIEW_NOTES = { link: 'linkNote', submit: 'submitNote' } as const;
-type NoteKey = (typeof PREVIEW_NOTES)[keyof typeof PREVIEW_NOTES];
+type NoteKey = (typeof PREVIEW_NOTES)[keyof typeof PREVIEW_NOTES] | 'scriptLinkNote' | 'scriptSubmitNote';
+const SCRIPT_NOTES: Record<PageNote, NoteKey> = { link: 'scriptLinkNote', submit: 'scriptSubmitNote' };
+
+function WidthButtons({ widthId, onChange }: { widthId: PreviewWidth; onChange: (id: PreviewWidth) => void }): ReactElement {
+  const t = useT();
+  return (
+    <>
+      {PREVIEW_WIDTHS.map((w) => (
+        <button
+          key={w.id}
+          onClick={() => onChange(w.id)}
+          aria-pressed={w.id === widthId}
+          className={`rounded-md px-2 py-0.5 ${w.id === widthId ? 'bg-hover font-bold text-fg' : 'text-muted hover:text-fg'}`}
+        >
+          {w.id === 'full' ? t.web.full : w.label}
+        </button>
+      ))}
+    </>
+  );
+}
 
 /**
- * Live preview of the learner's page in a sandboxed iframe: no scripts; forms validate, but are not sent;
+ * Live preview of a page without scripts in a sandboxed iframe: forms validate, but are not sent;
  * links to other pages do not navigate away.
  */
 function PagePreview({ files }: { files: Files }): ReactElement {
@@ -254,16 +334,7 @@ function PagePreview({ files }: { files: Files }): ReactElement {
   return (
     <div className="flex h-full flex-col">
       <div className="flex flex-wrap items-center gap-1 px-2 py-1.5 text-xs">
-        {PREVIEW_WIDTHS.map((w) => (
-          <button
-            key={w.id}
-            onClick={() => setWidthId(w.id)}
-            aria-pressed={w.id === widthId}
-            className={`rounded-md px-2 py-0.5 ${w.id === widthId ? 'bg-hover font-bold text-fg' : 'text-muted hover:text-fg'}`}
-          >
-            {w.id === 'full' ? t.web.full : w.label}
-          </button>
-        ))}
+        <WidthButtons widthId={widthId} onChange={setWidthId} />
         {unlinkedCss && <span className="chip chip-warn">{t.web.unlinkedCss}</span>}
         {note && <span className="min-w-0 text-muted [overflow-wrap:anywhere]">{t.web[note]}</span>}
       </div>
@@ -276,6 +347,125 @@ function PagePreview({ files }: { files: Files }): ReactElement {
           className="h-full border-0 bg-white"
           style={{ width: width === null ? '100%' : `${width}px` }}
         />
+      </div>
+    </div>
+  );
+}
+
+interface ScriptPreviewProps {
+  files: Files;
+  /** The first visit of the task: its localStorage is what the page starts with. */
+  visit: WebVisit | undefined;
+  onLine: (level: ConsoleLine['level'], text: string) => void;
+}
+
+/**
+ * Live preview of a page with main.ts: the script is compiled and the page runs in an iframe with scripts but no
+ * origin (it cannot reach the app). Its console and errors go to the Console panel; its localStorage is kept here,
+ * so ↻ Reload shows what a returning visitor sees.
+ */
+function ScriptPreview({ files, visit, onLine }: ScriptPreviewProps): ReactElement {
+  const [widthId, setWidthId] = useState<PreviewWidth>('full');
+  const [note, setNote] = useState<NoteKey | null>(null);
+  const t = useT();
+  const [page, setPage] = useState<string | null>(null);
+  const [reloads, setReloads] = useState(0);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const storageRef = useRef<Record<string, string>>({ ...visit?.localStorage });
+  const onLineRef = useRef(onLine);
+  onLineRef.current = onLine;
+  const width = PREVIEW_WIDTHS.find((w) => w.id === widthId)?.width ?? null;
+  const missingScript = files['main.ts'] !== undefined && !includesMainScript(files['index.html'] ?? '');
+  const unlinkedCss = files['styles.css'] !== undefined && !linksStylesheet(files['index.html'] ?? '');
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const compiled = await compilePageScript(files['main.ts'] ?? '');
+      if (cancelled) return;
+      onLineRef.current('system', tr().web.pageLoaded);
+      compiled.diagnostics.forEach((d) => onLineRef.current('error', tr().web.tsLine(d.line, d.message)));
+      if (compiled.js === undefined) {
+        onLineRef.current('error', compiled.fatal ?? tr().web.notCompiled);
+        return;
+      }
+      setNote(null);
+      setPage(buildScriptPage(files, compiled.js, PAGE_RUNTIME, { mode: 'preview', visit: visit?.id ?? 'default', storage: storageRef.current }));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [files, visit, reloads]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent): void => {
+      if (event.source !== frameRef.current?.contentWindow || !isPageMessage<FromPage>(event.data)) return;
+      const message = event.data;
+      if (message.type === 'log') onLineRef.current(message.log.level, message.log.text);
+      if (message.type === 'error') onLineRef.current('error', `Uncaught ${message.message}`);
+      if (message.type === 'note') setNote(SCRIPT_NOTES[message.note]);
+      if (message.type === 'storage') storageRef.current = message.storage;
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  const clearStorage = (): void => {
+    storageRef.current = { ...visit?.localStorage };
+    setReloads((n) => n + 1);
+  };
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex flex-wrap items-center gap-1 px-2 py-1.5 text-xs">
+        <WidthButtons widthId={widthId} onChange={setWidthId} />
+        <button className="rounded-md px-2 py-0.5 text-muted hover:text-fg" onClick={() => setReloads((n) => n + 1)} title={t.web.reloadTitle}>
+          {t.web.reload}
+        </button>
+        <button className="rounded-md px-2 py-0.5 text-muted hover:text-fg" onClick={clearStorage} title={t.web.clearStorageTitle}>
+          {t.web.clearStorage}
+        </button>
+        {missingScript && <span className="chip chip-warn">{t.web.missingScript}</span>}
+        {unlinkedCss && <span className="chip chip-warn">{t.web.unlinkedCss}</span>}
+        {note && <span className="min-w-0 text-muted [overflow-wrap:anywhere]">{t.web[note]}</span>}
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto bg-sunken">
+        {page !== null && (
+          <iframe
+            ref={frameRef}
+            title={t.web.previewTitle}
+            sandbox="allow-scripts allow-forms"
+            srcDoc={page}
+            className="h-full border-0 bg-white"
+            style={{ width: width === null ? '100%' : `${width}px` }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ConsoleView({ lines, onClear }: { lines: ConsoleLine[]; onClear: () => void }): ReactElement {
+  const t = useT();
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted">
+        <span>{t.web.consoleIntro}</span>
+        <div className="flex-1" />
+        <button className="rounded-md px-2 py-0.5 hover:text-fg" onClick={onClear}>
+          {t.web.clear}
+        </button>
+      </div>
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 pb-3 font-mono text-[13px]">
+        {lines.length === 0 ? (
+          <div className="text-muted">{t.web.nothingPrinted}</div>
+        ) : (
+          lines.map((line) => (
+            <div key={line.id} className={`whitespace-pre-wrap border-b border-line py-1 [overflow-wrap:anywhere] ${CONSOLE_CLASS[line.level]}`}>
+              {line.text}
+            </div>
+          ))
+        )}
       </div>
     </div>
   );
@@ -316,6 +506,8 @@ function ChecksView({ result, busy, onSimilar, next }: ChecksViewProps): ReactEl
     );
   }
   const passedCount = result.results.filter((test) => test.passed).length;
+  const codeErrors = result.codeErrors ?? [];
+  const pageErrors = result.pageErrors ?? [];
   return (
     <div className="space-y-3">
       {result.passed ? (
@@ -332,6 +524,24 @@ function ChecksView({ result, busy, onSimilar, next }: ChecksViewProps): ReactEl
         <Callout tone="bad" title={t.web.notChecked}>
           <pre className="whitespace-pre-wrap font-mono text-[13px]">{result.runtimeError}</pre>
         </Callout>
+      )}
+      {codeErrors.length > 0 && (
+        <div>
+          <div className="text-sm font-bold text-bad">{t.web.tsErrors(codeErrors.length)}</div>
+          <DiagnosticList items={codeErrors} />
+        </div>
+      )}
+      {pageErrors.length > 0 && (
+        <div>
+          <div className="text-sm font-bold text-bad">{t.web.threw}</div>
+          <ul className="mt-1 space-y-1">
+            {pageErrors.map((message) => (
+              <li key={message} className="whitespace-pre-wrap rounded-lg bg-sunken px-3 py-2 font-mono text-[13px] [overflow-wrap:anywhere]">
+                {message}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {result.ruleFailures.length > 0 && (
         <div>

@@ -1,0 +1,27 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+.product { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+
+[role="tablist"] { display: flex; gap: 0.25rem; border-bottom: 2px solid #d1d5db; }
+
+[role="tab"] {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  font: inherit;
+  background-color: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+}
+
+[role="tab"][aria-selected="true"] { font-weight: 700; border-bottom-color: #1d4ed8; }
+
+[role="tab"]:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+[role="tabpanel"] { padding-block: 1rem; }

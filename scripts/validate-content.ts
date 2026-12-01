@@ -19,7 +19,7 @@ import ts from 'typescript';
 import { createCompiler } from '../src/runner/compiler';
 import { executeModules } from '../src/runner/harness';
 import { HARNESS_DTS } from '../src/runner/harness-dts';
-import { isNeededLibFile } from '../src/runner/lib-files';
+import { DOM_LIBS, isNeededLibFile } from '../src/runner/lib-files';
 import { evaluateCodeRules } from '../src/runner/client';
 import { evaluatePythonRules } from '../src/runner/python-rules';
 import type { PythonRunResult } from '../src/runner/python-protocol';
@@ -27,8 +27,11 @@ import { runPythonJob } from './python-node';
 import { missingPythonTaskLab, runPythonTaskJobs } from '../server/lab-python-tasks';
 import { parallelism, runPool } from '../server/lab-python';
 import { courseSchema, formatZodError, lessonSchema, moduleSchema, taskSchema, WEB_FILES, type Task, type WebFile } from '../src/content/schema';
-import { evaluateWebRules, LEARNER_FILE_OF, linksStylesheet } from '../src/runner/web-page';
+import { evaluateWebRules, includesMainScript, LEARNER_FILE_OF, linksStylesheet } from '../src/runner/web-page';
 import type { WebCheckResult } from '../src/runner/web';
+import type { CompiledScript } from '../src/runner/dom/frame-check';
+import { MemoryStorage, withNamedProperties } from '../src/runner/dom/memory-storage';
+import { LOOP_LIMIT, LOOP_LIMIT_HOOK } from '../src/runner/dom/protocol';
 import { startWebRunner, type WebRunnerStart } from './web-node';
 import { checkBugReportQuality, checkTestCase, evaluateRules, matchBug, type FormValues } from '../src/features/tasks/forms';
 import { GENERATORS } from '../src/features/tasks/generators';
@@ -70,6 +73,8 @@ const libs = Object.fromEntries(
     .map((f) => [f, fs.readFileSync(path.join(libDir, f), 'utf8')]),
 );
 const compile = createCompiler(ts, libs);
+/** The compiler of page scripts (main.ts of web tasks, module 51+): DOM types, every file a module, loop guards. */
+const compileDom = createCompiler(ts, { ...libs, ...Object.fromEntries(DOM_LIBS.map((f) => [f, fs.readFileSync(path.join(libDir, f), 'utf8')])) }, { dom: true });
 
 type TaskOf<T extends Task['type']> = Extract<Task, { type: T }>;
 type Checker<T extends Task['type']> = (dir: string, task: TaskOf<T>) => void | Promise<void>;
@@ -552,7 +557,37 @@ function webFailures(r: WebCheckResult): string[] {
     ...(r.results.length === 0 && !r.runtimeError ? ['tests.js has no checks'] : []),
     ...r.results.filter((t) => !t.passed).map((t) => `check "${t.name}" fails: ${t.error ?? ''}`),
     ...r.ruleFailures.map((m) => `code rule: ${m}`),
+    ...(r.codeErrors ?? []).map((d) => `main.ts line ${d.line}: ${d.message}`),
+    ...(r.pageErrors ?? []).map((m) => `the page threw: ${m}`),
   ];
+}
+
+/** main.ts compiled like the app does it (Node instead of the compile worker). */
+function compilePageScript(code: string): CompiledScript {
+  const result = compileDom({ '/main.ts': code });
+  return { js: result.outputs['/main.js'], diagnostics: result.diagnostics.filter((d) => d.category === 'error') };
+}
+
+/** Runner pieces that no content task exercises: the loop guard (no solution loops for ever) and storage keys as properties. */
+function runtimeSelfChecks(): void {
+  const where = path.join(root, 'src/runner/dom');
+  const loop = compilePageScript('let turns = 0;\nwhile (turns >= 0) turns++;\nexport const total = turns;\n');
+  const loopExports: { total?: number } = {};
+  let stops = 0;
+  new Function('exports', LOOP_LIMIT_HOOK, loop.js ?? '')(loopExports, () => {
+    stops += 1;
+  });
+  if (loop.diagnostics.length > 0 || stops !== 1 || loopExports.total !== LOOP_LIMIT) {
+    fail(where, `the loop guard did not stop an endless loop once after ${LOOP_LIMIT} turns (stops: ${stops}, turns: ${loopExports.total})`);
+  }
+
+  const storage = withNamedProperties(new MemoryStorage({ cart: '[1]' })) as MemoryStorage & Record<string, unknown>;
+  storage['theme'] = 'dark';
+  const seen = [storage['cart'], storage.getItem('theme'), Object.keys(storage).join(), String(storage.length)];
+  delete storage['cart'];
+  const after = [...seen, storage.getItem('cart'), JSON.stringify(storage)];
+  const expected = ['[1]', 'dark', 'cart,theme', '2', null, '{"theme":"dark"}'];
+  if (JSON.stringify(after) !== JSON.stringify(expected)) fail(where, `localStorage keys as properties: expected ${JSON.stringify(expected)}, got ${JSON.stringify(after)}`);
 }
 
 /** Static checks of the folder, then (in Chromium) the solution passes every check and the starter does not. */
@@ -560,7 +595,9 @@ const checkWebTaskFolder: Checker<'web'> = async (dir, task) => {
   const errorsBefore = errors.length;
   fs.readdirSync(dir)
     .filter((name) => !WEB_TASK_FILES.has(name))
-    .forEach((name) => fail(path.join(dir, name), 'unexpected file in a web task (learner files: starter.html / starter.css + solution.*, read-only: index.html / styles.css, checks: tests.js)'));
+    .forEach((name) =>
+      fail(path.join(dir, name), 'unexpected file in a web task (learner files: starter.html / starter.css / starter.ts + solution.*, read-only: index.html / styles.css / main.ts, checks: tests.js)'),
+    );
   const starter = readWebFiles(dir, 'starter.');
   const solution = readWebFiles(dir, 'solution.');
   const support: WebFiles = Object.fromEntries(WEB_FILES.flatMap((f) => (fs.existsSync(path.join(dir, f)) ? [[f, fs.readFileSync(path.join(dir, f), 'utf8')]] : [])));
@@ -568,7 +605,7 @@ const checkWebTaskFolder: Checker<'web'> = async (dir, task) => {
   const tests = fs.existsSync(testsFile) ? fs.readFileSync(testsFile, 'utf8') : '';
   if (tests.trim() === '') fail(testsFile, 'missing or empty');
   const learnerNames = Object.keys(starter).sort();
-  if (learnerNames.length === 0) fail(dir, 'a web task needs a learner file: starter.html and/or starter.css (+ solution.*)');
+  if (learnerNames.length === 0) fail(dir, 'a web task needs a learner file: starter.html, starter.css and/or starter.ts (+ solution.*)');
   if (learnerNames.join() !== Object.keys(solution).sort().join()) fail(dir, 'starter.* and solution.* files must come in pairs');
   WEB_FILES.filter((f) => f in starter && f in support).forEach((f) => fail(dir, `${f} is both a learner file (starter.*) and a read-only file`));
   const page: WebFiles = { ...support, ...solution };
@@ -577,8 +614,14 @@ const checkWebTaskFolder: Checker<'web'> = async (dir, task) => {
   if (learnerNames.every((f) => starter[f as WebFile]?.trim() === solution[f as WebFile]?.trim())) fail(dir, 'starter files are identical to the solution');
   task.codeRules.filter((r) => !isValidPattern(r.pattern, r.flags ?? 'im')).forEach((r) => fail(dir, `invalid code rule regex /${r.pattern}/`));
   task.codeRules.filter((r) => r.file && !(r.file in starter)).forEach((r) => fail(dir, `code rule for ${r.file}, which is not a learner file`));
+  const scripted = page['main.ts'] !== undefined;
+  if (scripted && !includesMainScript(page['index.html'] ?? '')) fail(dir, 'index.html of the solution does not load main.ts (<script type="module" src="main.ts"></script>)');
+  if (!scripted && task.visits.length > 1) fail(dir, 'visits only make sense for a page with main.ts');
+  if (duplicates(task.visits.map((v) => v.id)).length > 0) fail(dir, 'visit ids must be unique');
   if (errors.length > errorsBefore) return;
   evaluateWebRules(solution, task.codeRules).forEach((m) => fail(dir, `solution breaks its own code rule: ${m}`));
+  const solutionScript = scripted ? compilePageScript(page['main.ts'] ?? '') : null;
+  solutionScript?.diagnostics.forEach((d) => fail(dir, `TypeScript error in the solution's main.ts, line ${d.line}: ${d.message}`));
 
   webRunner ??= startWebRunner(root);
   const started = await webRunner;
@@ -586,9 +629,14 @@ const checkWebTaskFolder: Checker<'web'> = async (dir, task) => {
     webSkipped.push(dir);
     return;
   }
-  const sol = await started.runner.check(solution, support, tests, task.viewport, task.codeRules);
+  const run = (learner: WebFiles): Promise<WebCheckResult> => {
+    if (!scripted) return started.runner.check(learner, support, tests, task.viewport, task.codeRules);
+    const script = compilePageScript({ ...support, ...learner }['main.ts'] ?? '');
+    return started.runner.checkScript(learner, support, tests, task.viewport, task.codeRules, script, task.visits);
+  };
+  const sol = await run(solution);
   if (!sol.passed) fail(dir, `the solution does not pass:\n      ${webFailures(sol).join('\n      ')}`);
-  const start = await started.runner.check(starter, support, tests, task.viewport, task.codeRules);
+  const start = await run(starter);
   if (start.passed) fail(dir, 'the starter already passes every check');
 };
 
@@ -689,6 +737,7 @@ function checkCourses(): Set<string> {
 }
 
 async function main(): Promise<void> {
+  runtimeSelfChecks();
   const listed = checkCourses();
 
   const moduleSlugs = dirs(modulesDir);

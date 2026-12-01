@@ -1,0 +1,34 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+.wishlist-page {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.wishlist { list-style: none; padding: 0; }
+
+.wishlist li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.remove {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font: inherit;
+  background-color: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+}

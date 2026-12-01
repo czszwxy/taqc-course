@@ -1,0 +1,42 @@
+{
+  "title": "Forms in code",
+  "minutes": 65,
+  "summary": "Подія submit і preventDefault; novalidate і власна перевірка через checkValidity та validity (valueMissing, typeMismatch, patternMismatch); setCustomValidity для перевірки двох полів разом; FormData; показ помилок доступно — aria-invalid, aria-describedby, підсумок з role=\"alert\", фокус на першому полі з помилкою; input проти change, лічильник символів, reset",
+  "resources": [
+    {
+      "title": "MDN: Client-side form validation",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "MDN: ValidityState",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/ValidityState",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "MDN: FormData",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/FormData",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "W3C WAI: Form validation tutorial",
+      "url": "https://www.w3.org/WAI/tutorials/forms/validation/",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: JavaScript form validation",
+      "url": "https://www.youtube.com/results?search_query=javascript+form+validation+constraint+validation+api",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "title": "Events",
+  "minutes": 65,
+  "summary": "addEventListener і об'єкт події; типи MouseEvent, KeyboardEvent, InputEvent, SubmitEvent; event.target проти currentTarget і звуження типу; preventDefault; спливання й перехоплення, делегування подій на батька; once і removeEventListener; клавіші через event.key; кнопки з type=\"button\"",
+  "resources": [
+    {
+      "title": "MDN: Introduction to events",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Events",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "MDN: EventTarget.addEventListener()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "uk.javascript.info: Спливання і занурення",
+      "url": "https://uk.javascript.info/bubbling-and-capturing",
+      "kind": "docs",
+      "lang": "uk",
+      "needsVerification": true
+    },
+    {
+      "title": "uk.javascript.info: Делегування подій",
+      "url": "https://uk.javascript.info/event-delegation",
+      "kind": "docs",
+      "lang": "uk",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: JavaScript event delegation",
+      "url": "https://www.youtube.com/results?search_query=javascript+event+delegation+bubbling+tutorial",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

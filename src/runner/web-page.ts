@@ -1,4 +1,5 @@
 import type { WebFile, WebRule } from '../content/schema';
+import type { PageConfig } from './dom/protocol';
 
 /**
  * Pure string helpers of web page tasks (no DOM): how the learner's files become one page, and code rules.
@@ -9,6 +10,7 @@ import type { WebFile, WebRule } from '../content/schema';
 export const LEARNER_FILE_OF: Record<string, WebFile> = {
   html: 'index.html',
   css: 'styles.css',
+  ts: 'main.ts',
 };
 
 /*
@@ -49,6 +51,68 @@ export function buildPage(files: Partial<Record<WebFile, string>>): string {
 }
 
 /*
+ * An empty <script> element, the way a page loads a file: matches `<script type="module" src="main.ts"></script>`
+ * and `<script src=main.ts defer></script>`, rejects `<scripts>` and a script with code inside.
+ * https://regex101.com/?regex=%3Cscript%5Cb%5B%5E%3E%5D*%3E%5Cs*%3C%5C%2Fscript%5Cs*%3E&flags=gi
+ */
+const SCRIPT_TAG = /<script\b[^>]*>\s*<\/script\s*>/gi;
+/*
+ * src pointing at the task's script: matches `src="main.ts"`, `src='./main.ts'`, `src=main.ts>`,
+ * rejects `src="js/main.ts"` and `src="main.js"`.
+ * https://regex101.com/?regex=%5Cbsrc%5Cs*%3D%5Cs*%5B%22'%5D%3F(%3F%3A%5C.%5C%2F)%3Fmain%5C.ts(%3F%3D%5B%22'%5Cs%3E%2F%5D)&flags=i
+ */
+const MAIN_SRC = /\bsrc\s*=\s*["']?(?:\.\/)?main\.ts(?=["'\s>/])/i;
+/*
+ * A script that waits for the whole HTML: matches `type="module"`, `type=module` and `defer`,
+ * rejects `type="text/javascript"` and `deferred`.
+ * https://regex101.com/?regex=%5Cbtype%5Cs*%3D%5Cs*%5B%22'%5D%3Fmodule%5Cb%7C%5Cbdefer%5Cb(%3F!%5B%5Cw-%5D)&flags=i
+ */
+const WAITS_FOR_HTML = /\btype\s*=\s*["']?module\b|\bdefer\b(?![\w-])/i;
+/*
+ * The start of <head> (or of <html> when there is no head): matches `<head>` and `<html lang="uk">`,
+ * rejects `<header>`. https://regex101.com/?regex=%3Chead%5Cb(%3F!er)%5B%5E%3E%5D*%3E&flags=i
+ */
+const HEAD_OPEN = /<head\b(?!er)[^>]*>/i;
+// The <html> tag: matches `<html lang="uk">`, rejects `<htmlx>`. https://regex101.com/?regex=%3Chtml%5Cb%5B%5E%3E%5D*%3E&flags=i
+const HTML_OPEN = /<html\b[^>]*>/i;
+// "</script" anywhere (also "</SCRIPT"): it would end an inline script early. https://regex101.com/?regex=%3C%5C%2F(script)&flags=gi
+const SCRIPT_END = /<\/(script)/gi;
+// "<" in JSON put inside a <script>: matches every "<", e.g. in "<b>". https://regex101.com/?regex=%3C&flags=g
+const LESS_THAN = /</g;
+
+/** true when index.html loads main.ts with a <script src="main.ts">, the way a real page (with Vite) would. */
+export function includesMainScript(html: string): boolean {
+  return (html.match(SCRIPT_TAG) ?? []).some((tag) => MAIN_SRC.test(tag));
+}
+
+/** Code put inside an inline <script>: a "</script" in a string must not end the element. */
+function inlineCode(code: string): string {
+  return code.replace(SCRIPT_END, '<\\/$1');
+}
+
+/** The compiled main.ts as the page runs it: a CommonJS module, so it gets its own `exports` object. */
+function wrapScript(js: string): string {
+  return `(function (exports) {\n${js}\n})({});`;
+}
+
+/**
+ * The page of a scripted web task: index.html with styles.css inlined, the runtime first in <head> (it must set up
+ * storage, fetch and timers before anything else runs) and the compiled main.ts in place of its <script> tag — a
+ * module / defer script waits for the HTML, a plain one runs where it stands, as in a real browser.
+ */
+export function buildScriptPage(files: Partial<Record<WebFile, string>>, js: string, runtime: string, config: PageConfig): string {
+  const prelude = `<script>window.__qaConfig = ${JSON.stringify(config).replace(LESS_THAN, '\\u003c')};</script>\n<script>${inlineCode(runtime)}</script>`;
+  const withScript = buildPage(files).replace(SCRIPT_TAG, (tag) => {
+    if (!MAIN_SRC.test(tag)) return tag;
+    const type = WAITS_FOR_HTML.test(tag) ? ' type="module"' : '';
+    return `<script${type} data-file="main.ts">\n${inlineCode(wrapScript(js))}\n</script>`;
+  });
+  if (HEAD_OPEN.test(withScript)) return withScript.replace(HEAD_OPEN, (tag) => `${tag}\n${prelude}`);
+  if (HTML_OPEN.test(withScript)) return withScript.replace(HTML_OPEN, (tag) => `${tag}\n${prelude}`);
+  return `${prelude}\n${withScript}`;
+}
+
+/*
  * Comments are ignored by code rules: HTML `<!-- … -->` (matches "<!-- <b>old</b> -->") and CSS `/* … *\/`
  * (matches "/* color: red; *\/"). https://regex101.com/?regex=%3C!--%5B%5Cs%5CS%5D*%3F--%3E&flags=g
  */
@@ -56,8 +120,20 @@ const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 // CSS comment: matches "/* color: red; *\/", rejects "color: red;". https://regex101.com/?regex=%2F%5C*%5B%5Cs%5CS%5D*%3F%5C*%2F&flags=g
 const CSS_COMMENT = /\/\*[\s\S]*?\*\//g;
 
+/*
+ * A TypeScript line comment and what is before it: matches " // TODO" in "x = 1; // TODO", but not the "//" of
+ * "https://api.gadgetly.test" (a ':' right before it). https://regex101.com/?regex=(%5E%7C%5B%5E%3A%5D)%5C%2F%5C%2F.*%24&flags=gm
+ */
+const TS_LINE_COMMENT = /(^|[^:])\/\/.*$/gm;
+
+const STRIP_COMMENTS: Record<WebFile, (code: string) => string> = {
+  'index.html': (code) => code.replace(HTML_COMMENT, ''),
+  'styles.css': (code) => code.replace(CSS_COMMENT, ''),
+  'main.ts': (code) => code.replace(CSS_COMMENT, '').replace(TS_LINE_COMMENT, '$1'),
+};
+
 export function stripWebComments(file: WebFile, code: string): string {
-  return file === 'styles.css' ? code.replace(CSS_COMMENT, '') : code.replace(HTML_COMMENT, '');
+  return STRIP_COMMENTS[file](code);
 }
 
 /** Default flags of web rules: HTML and CSS are case-insensitive, and ^ / $ work per line. */

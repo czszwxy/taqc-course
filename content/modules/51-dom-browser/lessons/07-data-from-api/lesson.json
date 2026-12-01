@@ -1,0 +1,35 @@
+{
+  "title": "Data from an API on the page",
+  "minutes": 65,
+  "summary": "fetch у обробниках і на старті сторінки; стани інтерфейсу — завантаження, дані, порожньо, помилка з кнопкою «Спробувати ще раз»; response.ok, try / catch / finally; aria-busy і role=\"status\"; типізовані відповіді; застарілі відповіді (коли старий запит повертається пізніше за новий) і як їх ігнорувати",
+  "resources": [
+    {
+      "title": "MDN: Using the Fetch API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "MDN: aria-busy",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-busy",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "MDN: AbortController",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: fetch loading and error states",
+      "url": "https://www.youtube.com/results?search_query=javascript+fetch+loading+error+state+ui",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

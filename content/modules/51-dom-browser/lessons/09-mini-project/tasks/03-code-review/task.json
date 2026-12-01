@@ -1,0 +1,47 @@
+{
+  "type": "written",
+  "title": "Review a teammate's DOM script",
+  "statement": "Колега надіслав(ла) на рев'ю скрипт відгуків про товар. Знайди проблеми й запропонуй виправлення:\n\n```ts\nconst list = document.querySelector('#reviews')!;\nconst form = document.querySelector('form')!;\nlocalStorage.setItem('token', userToken);\n\nform.addEventListener('submit', () => {\n  const text = (document.querySelector('#review-text') as HTMLInputElement).value;\n  list.innerHTML += `<li>${text} <button class=\"like\">♥</button></li>`;\n  document.querySelectorAll('.like').forEach((button) =>\n    button.addEventListener('click', () => button.classList.toggle('liked')),\n  );\n});\n\nsetInterval(() => {\n  fetch('/api/reviews').then((r) => r.json()).then(render);\n}, 1000);\n```",
+  "fields": [
+    { "id": "problems", "label": "Проблеми (по одній у рядку)", "kind": "list" },
+    { "id": "fixes", "label": "Як виправити", "kind": "textarea" },
+    { "id": "first", "label": "Що виправити першим і чому", "kind": "textarea" }
+  ],
+  "rules": [
+    { "field": "problems", "check": "minItems", "value": 5, "message": "Знайди щонайменше 5 проблем." },
+    { "field": "any", "check": "mentionsAny", "value": ["xss", "innerhtml", "textcontent"], "message": "Що буде, якщо у відгуку напишуть HTML з обробником? Подумай про innerHTML." },
+    { "field": "any", "check": "mentionsAny", "value": ["preventdefault", "перезаван"], "message": "Що станеться зі сторінкою після submit?" },
+    { "field": "any", "check": "mentionsAny", "value": ["token", "токен"], "message": "Чи можна тримати токен у localStorage?" },
+    { "field": "any", "check": "mentionsAny", "value": ["дубл", "двічі", "кожн", "делегув", "повторно"], "message": "Скільки обробників отримає перша кнопка ♥ після трьох відгуків?" },
+    { "field": "any", "check": "mentionsAny", "value": ["aria-pressed", "aria", "екранн"], "message": "Як екранний читач дізнається, що відгук «вподобано»?" },
+    { "field": "any", "check": "mentionsAny", "value": ["setinterval", "щосекунд", "response.ok", "помилк"], "message": "Що з опитуванням сервера щосекунди?" }
+  ],
+  "model": {
+    "problems": [
+      "innerHTML з текстом відгуку — XSS: <img src=x onerror=…> виконає чужий код у кожного читача",
+      "submit без event.preventDefault() — сторінка перезавантажиться, відгук зникне",
+      "Токен у localStorage — його прочитає будь-який скрипт на сторінці (зокрема через ту саму XSS)",
+      "Обробники like додаються на всі кнопки при кожному відгуку — у старих кнопок їх стає 2, 3, 4… і toggle скасовує сам себе",
+      "list.innerHTML += перестворює весь список: зникають попередні обробники й стан кнопок",
+      "«Вподобано» — лише клас: немає aria-pressed, екранний читач не знає стану",
+      "! перед querySelector ховає null: без форми чи списку скрипт падає з незрозумілою помилкою",
+      "setInterval щосекунди без зупинки, без перевірки response.ok і без обробки помилок; кожна відповідь перемальовує список, навіть коли людина пише",
+      "as HTMLInputElement для #review-text, який, імовірно, textarea; немає перевірки порожнього відгуку"
+    ],
+    "fixes": "Новий відгук будувати з <template> або createElement і писати текст через textContent. У submit першим рядком event.preventDefault(), перевірити, що текст не порожній. Лайки — одним обробником на #reviews (делегування) з closest('.like'), стан у aria-pressed (стиль — за [aria-pressed=\"true\"]). Елементи шукати з перевіркою на null і зрозумілою помилкою. Токен прибрати з localStorage — сесія в HttpOnly cookie. Опитування: рідше або за подією, з response.ok, try / catch і clearInterval, коли сторінка більше не потрібна; не перемальовувати список, поки людина редагує.",
+    "first": "Першою — XSS через innerHTML: це вразливість, через яку можна виконати код у кожного, хто відкриє сторінку, і в поєднанні з токеном у localStorage — викрасти акаунти. Далі preventDefault (без нього фіча взагалі не працює) і дублювання обробників."
+  },
+  "checklist": [
+    "Назвав(ла) XSS через innerHTML і виправлення через textContent / template",
+    "Помітив(ла) відсутній preventDefault",
+    "Згадав(ла) токен у localStorage",
+    "Пояснив(ла), чому обробники дублюються, і запропонував(ла) делегування",
+    "Подумав(ла) про aria-pressed для лайку",
+    "Оцінив(ла) setInterval: помилки, зупинка, частота"
+  ],
+  "hints": [
+    "Пройди код рядок за рядком і для кожного спитай: що буде з поганими даними, з другим відгуком, зі сторінкою після submit?",
+    "Перелік з модуля: innerHTML і XSS, preventDefault, делегування, aria-pressed, localStorage і секрети, setInterval і response.ok."
+  ],
+  "explanation": "Майже кожен рядок цього скрипта — одна з типових помилок модуля. Пріоритет визначає шкода: вразливість (XSS + токен у сховищі) — найперше, далі те, що ламає фічу для всіх (перезавантаження без preventDefault, дублювання обробників), потім доступність і надійність (aria-pressed, перевірки на null, опитування без обробки помилок)."
+}

@@ -1,0 +1,28 @@
+{
+  "type": "table",
+  "title": "Which attribute or method?",
+  "statement": "Ти робиш діалоги, вкладки й перемикачі. Що використати в кожному випадку?",
+  "givenColumns": ["Завдання"],
+  "answerColumns": [
+    {
+      "id": "answer",
+      "label": "Атрибут чи метод",
+      "options": ["dialog.showModal()", "dialog.returnValue", "aria-selected", "aria-controls", "tabindex=\"-1\"", "aria-pressed", "aria-expanded", "element.focus()"]
+    }
+  ],
+  "rows": [
+    { "given": ["Відкрити діалог так, щоб фон став недоступним і працював Escape"], "answers": { "answer": "dialog.showModal()" } },
+    { "given": ["Дізнатися, яку кнопку натиснули в <form method=\"dialog\">"], "answers": { "answer": "dialog.returnValue" } },
+    { "given": ["Позначити вибрану вкладку для екранного читача"], "answers": { "answer": "aria-selected" } },
+    { "given": ["Зв'язати вкладку з її панеллю"], "answers": { "answer": "aria-controls" } },
+    { "given": ["Дати заголовку фокус з коду, але не додавати його в порядок Tab"], "answers": { "answer": "tabindex=\"-1\"" } },
+    { "given": ["Кнопка «В обране» — увімкнено чи ні"], "answers": { "answer": "aria-pressed" } },
+    { "given": ["Кнопка «Фільтри» розгортає й згортає панель"], "answers": { "answer": "aria-expanded" } },
+    { "given": ["Перенести людину до поля з помилкою після надсилання форми"], "answers": { "answer": "element.focus()" } }
+  ],
+  "hints": [
+    "aria-selected — вибір у наборі (вкладки), aria-pressed — перемикач, aria-expanded — розгорнуто / згорнуто.",
+    "tabindex=\"-1\": фокус можна поставити кодом, але Tab його оминає."
+  ],
+  "explanation": "Кожен стан віджета має свій ARIA-атрибут, і саме його чує екранний читач: вибір у наборі — `aria-selected`, перемикач — `aria-pressed`, розгортання — `aria-expanded`. Діалог краще не будувати з `div` і ARIA, а взяти `<dialog>` зі `showModal()`. А фокус переносять кодом туди, де людині треба продовжити."
+}

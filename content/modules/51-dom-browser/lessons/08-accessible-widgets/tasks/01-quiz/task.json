@@ -1,0 +1,67 @@
+{
+  "type": "quiz",
+  "title": "Dialogs and tabs quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "showmodal",
+      "kind": "single",
+      "text": "Що `dialog.showModal()` дає без додаткового коду?",
+      "options": [
+        { "text": "Інертну решту сторінки, фокус у діалозі, закриття клавішею Escape і повернення фокусу після закриття", "correct": true },
+        { "text": "Лише показує діалог поверх сторінки" },
+        { "text": "Блокує виконання скрипта, як confirm()" }
+      ]
+    },
+    {
+      "id": "return-value",
+      "kind": "single",
+      "text": "У `<form method=\"dialog\">` кнопки `value=\"cancel\"` і `value=\"delete\"`. Як дізнатися, що натиснули?",
+      "options": [
+        { "text": "У обробнику `close` прочитати `dialog.returnValue`", "correct": true },
+        { "text": "Слухати submit на window" },
+        { "text": "dialog.showModal() повертає value" }
+      ]
+    },
+    {
+      "id": "focus-after-delete",
+      "kind": "single",
+      "text": "Після «Видалити» в діалозі рядок кошика зник разом з кнопкою, що відкрила діалог. Куди має піти фокус?",
+      "options": [
+        { "text": "На щось поруч, наприклад на заголовок кошика з tabindex=\"-1\" — переставити з коду", "correct": true },
+        { "text": "Нікуди: браузер поверне його сам", "explain": "Повертати нікуди — кнопки вже немає, і фокус опиниться на body." },
+        { "text": "На адресний рядок" }
+      ]
+    },
+    {
+      "id": "roving",
+      "kind": "single",
+      "text": "Навіщо у вкладок `tabindex=\"0\"` лише на вибраній, а в решти `-1`?",
+      "options": [
+        { "text": "Tab потрапляє на віджет один раз, а між вкладками ходять стрілками (roving tabindex)", "correct": true },
+        { "text": "Щоб невибрані вкладки не можна було клікнути" },
+        { "text": "Так вимагає HTML для button" }
+      ]
+    },
+    {
+      "id": "arrow-wrap",
+      "kind": "single",
+      "text": "Фокус на останній вкладці, людина тисне →. Що за патерном APG?",
+      "options": [
+        { "text": "Перехід на першу вкладку (по колу)", "correct": true },
+        { "text": "Нічого" },
+        { "text": "Фокус виходить у панель" }
+      ]
+    },
+    {
+      "id": "selected",
+      "kind": "single",
+      "text": "Який атрибут каже екранному читачу, яка вкладка вибрана?",
+      "options": [
+        { "text": "`aria-selected=\"true\"`", "correct": true },
+        { "text": "`aria-pressed=\"true\"`", "explain": "aria-pressed — для кнопок-перемикачів." },
+        { "text": "`aria-current=\"page\"`", "explain": "aria-current — для поточного пункту навігації." }
+      ]
+    }
+  ]
+}

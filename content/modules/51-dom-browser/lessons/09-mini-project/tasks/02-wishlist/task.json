@@ -1,0 +1,19 @@
+{
+  "type": "web",
+  "title": "A wishlist on top of the catalog",
+  "visits": [
+    { "id": "first", "label": "First visit" },
+    { "id": "returning", "label": "Returning visitor", "localStorage": { "gadgetly:wishlist": "[11,5]" } },
+    { "id": "broken", "label": "Broken saved wishlist", "localStorage": { "gadgetly:wishlist": "{oops" } }
+  ],
+  "statement": "Каталог з API і список бажань, що пам'ятає вибір. Допиши `main.ts` (HTML і CSS не змінюй):\n\n1. **Каталог**: на старті `#status` — `Завантаження…`, потім товари з `GET {API}/products?inStock=true`.\n2. **Стан**: `products` (з API) і `wishlist` — масив id товарів (у API це числа). Обране береться з localStorage `gadgetly:wishlist` (JSON-масив чисел); зламані чи чужі дані — порожній список, без помилок.\n3. **render()** малює `#product-list` з копій `<template id=\"product-item\">`: у `<li>` — `data-id`, `.name`, `.price` (`2999 грн`) і кнопка `.wish` з `aria-label` `В обране: Wireless Headphones H1` і `aria-pressed` — `\"true\"`, якщо товар в обраному. Також `#wishlist-count` — скільки товарів в обраному, і `#status` — `Показано: 10` (скільки товарів у списку зараз).\n4. **Сердечко** (делегування на `#product-list`) додає товар в обране або прибирає з нього, зберігає `gadgetly:wishlist` і перемальовує.\n5. **`#only-wishlist`**: коли прапорець увімкнено, у списку лише обрані товари; якщо таких немає — `#status` каже `У обраному порожньо`.\n\nCheck відкриє сторінку тричі: вперше, з уже збереженим обраним і зі зламаними даними.",
+  "codeRules": [
+    { "kind": "forbid", "pattern": "innerHTML|insertAdjacentHTML", "message": "Назви з API — через textContent, без innerHTML.", "file": "main.ts" }
+  ],
+  "hints": [
+    "Завантаження обраного: `try { const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(parsed) && parsed.every((id) => typeof id === 'number') ? parsed : []; } catch { return []; }`.",
+    "`render()`: `const visible = onlyWishlist.checked ? products.filter((p) => wishlist.includes(p.id)) : products;` → `list.replaceChildren(...visible.map(renderItem))`, лічильник і статус.",
+    "Сердечко: `const id = Number(event.target.closest('li')?.dataset.id);` → `wishlist = wishlist.includes(id) ? wishlist.filter((x) => x !== id) : [...wishlist, id];` → `save(); render();`."
+  ],
+  "explanation": "Уся фіча тримається на одному правилі: стан (`products` і `wishlist`) змінюють обробники, а сторінку малює лише `render()`. Тому лічильник, сердечка й фільтр не розходяться, а повернення на сторінку — це просто інший стартовий стан. Кнопка-перемикач має незмінну назву, а стан передає `aria-pressed` — так його чує екранний читач. У сховищі — лише id: назви й ціни завжди свіжі з API.\n\nТипові помилки: оновлювати `aria-pressed` лише на клікнутій кнопці без `render()` (фільтр і лічильник відстають), зберігати цілі товари в localStorage, забути перемалювати після зміни прапорця."
+}

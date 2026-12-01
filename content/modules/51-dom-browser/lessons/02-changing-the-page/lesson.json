@@ -1,0 +1,42 @@
+{
+  "title": "Changing the page",
+  "minutes": 60,
+  "summary": "textContent проти innerHTML і чому innerHTML з даними — дірка XSS; createElement, append, prepend, before, after, remove, replaceChildren; <template> і cloneNode для повторюваних карток; classList, атрибути, hidden, dataset, ARIA-атрибути з коду; чому класи краще за style",
+  "resources": [
+    {
+      "title": "MDN: Node.textContent",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "MDN: <template>",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/template",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "uk.javascript.info: Зміна документа",
+      "url": "https://uk.javascript.info/modifying-document",
+      "kind": "docs",
+      "lang": "uk",
+      "needsVerification": true
+    },
+    {
+      "title": "OWASP: Cross Site Scripting (XSS)",
+      "url": "https://owasp.org/www-community/attacks/xss/",
+      "kind": "article",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: createElement vs innerHTML",
+      "url": "https://www.youtube.com/results?search_query=javascript+createElement+template+vs+innerHTML",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}
