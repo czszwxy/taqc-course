@@ -163,7 +163,7 @@ export const valueSetTaskSchema = z.object({
   ...baseTask,
   generator: z.object({
     name: z.string(),
-    params: z.record(z.unknown()).default({}),
+    params: z.record(z.string(), z.unknown()).default({}),
   }),
 });
 
@@ -272,7 +272,7 @@ export const writtenTaskSchema = z.object({
   playground: z.string().optional(),
   fields: z.array(writtenFieldSchema).min(1),
   rules: z.array(fieldRuleSchema).default([]),
-  model: z.record(z.union([z.string(), z.array(z.string())])),
+  model: z.record(z.string(), z.union([z.string(), z.array(z.string())])),
   checklist: z.array(z.string()).default([]),
 });
 
@@ -290,7 +290,7 @@ export const tableTaskSchema = z.object({
     .array(z.object({ id: z.string(), label: z.string(), options: z.array(z.string()).min(MIN_CHOICES) }))
     .min(1),
   rows: z
-    .array(z.object({ given: z.array(z.string()), answers: z.record(z.string()), explain: z.string().optional() }))
+    .array(z.object({ given: z.array(z.string()), answers: z.record(z.string(), z.string()), explain: z.string().optional() }))
     .min(1),
 });
 

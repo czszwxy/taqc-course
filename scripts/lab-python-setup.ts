@@ -2,7 +2,8 @@
  * Sets up the Python Playwright lab inside the project:
  *  1. finds Python 3.9+ (the Windows launcher `py -3`, then python3 / python);
  *  2. creates the virtual environment lab/.venv (once);
- *  3. installs lab/python/requirements.txt (pytest, pytest-playwright, playwright) into it;
+ *  3. updates pip to PIP_VERSION (older pips have known security issues), then installs lab/python/requirements.txt
+ *     (pytest, pytest-playwright, playwright) into it;
  *  4. installs Chromium into lab/.browsers — the same folder the TypeScript lab uses (no-op when it is there).
  * Safe to run again: every step skips work that is already done.
  *
@@ -19,6 +20,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const MIN_MAJOR = 3;
 const MIN_MINOR = 9;
+/** The pip the venv gets (the one Python ships has known security issues; pip-audit, 2026-12). */
+const PIP_VERSION = '26.2';
 
 interface PythonCommand {
   command: string;
@@ -70,6 +73,8 @@ function main(): void {
     console.log(`Creating the virtual environment ${labVenvDir(root)} …`);
     run(python.command, [...python.args, '-m', 'venv', labVenvDir(root)]);
   }
+  console.log(`Updating pip to ${PIP_VERSION} …`);
+  run(venvPython, ['-m', 'pip', 'install', '--disable-pip-version-check', `pip==${PIP_VERSION}`]);
   console.log('Installing pytest, pytest-playwright and playwright into lab/.venv …');
   run(venvPython, ['-m', 'pip', 'install', '--disable-pip-version-check', '-r', path.join(labPythonDir(root), 'requirements.txt')]);
   console.log(`Installing Chromium into ${labBrowsersDir(root)} (skipped when it is already there) …`);
