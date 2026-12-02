@@ -38,6 +38,13 @@ const RESET_SQL = new URL('../supabase/reset-password.sql', import.meta.url);
 /** Runs SQL as the database owner in the local container; `-t -A` prints bare `a|b|c` rows. */
 const runSql = (sql: string, flags = ''): string =>
   execSync(`docker exec -i ${DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1 ${flags}`, { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+const HTTP_BAD_REQUEST = 400;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+const HTTP_SERVER_ERROR = 500;
+/** Over the limits of progress_epoch_length (64 characters) and progress_settings_size (64 KiB). */
+const LONG_EPOCH = 65;
+const BIG_SETTINGS_CHARS = 70_000;
 /** Postgres error code of a failed CHECK constraint. */
 const CHECK_VIOLATION = '23514';
 const RADIX = 36;
@@ -303,6 +310,53 @@ test("one account cannot read or change another account's progress", async () =>
   expect(changed.data).toEqual([]);
   const stranger = await client().from('progress').select('user_id');
   expect(stranger.data ?? []).toEqual([]);
+});
+
+test('without signing in, the API gives nothing and changes nothing', async () => {
+  const stranger = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const reads = [await stranger.from('progress').select('user_id'), await stranger.from('profiles').select('login')];
+  expect(reads.map((r) => r.status)).toEqual([HTTP_UNAUTHORIZED, HTTP_UNAUTHORIZED]);
+  const write = await stranger.from('progress').update({ data: {} }).neq('rev', -1).select('user_id');
+  expect(write.status).toBe(HTTP_UNAUTHORIZED);
+  const trigger = await stranger.rpc('handle_new_user');
+  expect(trigger.error).not.toBeNull();
+});
+
+test('a signed-in learner cannot change protected columns, add or delete rows, or edit the profile', async () => {
+  const learner = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const other = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const [login, otherLogin] = [uniqueLogin(), uniqueLogin()];
+  const meta = (l: string) => ({ data: { login: l, first_name: 'T', last_name: 'L', email: '' } });
+  const me = await learner.auth.signUp({ email: standIn(login), password: PASSWORD, options: meta(login) });
+  const them = await other.auth.signUp({ email: standIn(otherLogin), password: PASSWORD, options: meta(otherLogin) });
+  const [myId, theirId] = [me.data.user?.id ?? '', them.data.user?.id ?? ''];
+
+  const results = {
+    moveRow: (await learner.from('progress').update({ user_id: theirId }).eq('user_id', myId)).status,
+    addRow: (await learner.from('progress').insert({ user_id: theirId, data: {} })).status,
+    deleteRow: (await learner.from('progress').delete().eq('user_id', myId)).status,
+    renameLogin: (await learner.from('profiles').update({ login: 'admin' }).eq('id', myId)).status,
+    addProfile: (await learner.from('profiles').insert({ id: theirId, login: 'x-' + login, first_name: 'X', last_name: 'X' })).status,
+  };
+  expect(results).toEqual({ moveRow: HTTP_FORBIDDEN, addRow: HTTP_FORBIDDEN, deleteRow: HTTP_FORBIDDEN, renameLogin: HTTP_FORBIDDEN, addProfile: HTTP_FORBIDDEN });
+  const stillMine = await learner.from('progress').select('user_id');
+  expect(stillMine.data?.map((r) => r.user_id)).toEqual([myId]);
+});
+
+test('bad values in a save are refused with a 4xx, never a 500', async () => {
+  const learner = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const login = uniqueLogin();
+  const created = await learner.auth.signUp({ email: standIn(login), password: PASSWORD, options: { data: { login, first_name: 'T', last_name: 'L', email: '' } } });
+  const userId = created.data.user?.id ?? '';
+  const save = async (values: Record<string, unknown>): Promise<number> => (await learner.from('progress').update(values).eq('user_id', userId)).status;
+
+  const statuses = [
+    await save({ epoch: 'e'.repeat(LONG_EPOCH) }),
+    await save({ settings: { theme: 'x'.repeat(BIG_SETTINGS_CHARS) } }),
+    await save({ rev: 'not a number' }),
+    await save({ data: null }),
+  ];
+  expect(statuses.every((s) => s >= HTTP_BAD_REQUEST && s < HTTP_SERVER_ERROR)).toBe(true);
 });
 
 test('a stranger cannot find out which emails have an account', async () => {
