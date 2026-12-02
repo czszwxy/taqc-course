@@ -22,6 +22,10 @@ const PHONE = { width: PHONE_WIDTH, height: PHONE_HEIGHT };
  */
 const ACCOUNT_GONE = /no longer exists|session has ended/;
 const BIG_DRAFT_CHARS = 2_000_000;
+/** Just over the database's limit on saved progress (progress_data_size: 10 MiB of JSON text). */
+const OVER_LIMIT_CHARS = 10_500_000;
+/** Postgres error code of a failed CHECK constraint. */
+const CHECK_VIOLATION = '23514';
 const RADIX = 36;
 const runId = Date.now().toString(RADIX);
 const counter = { next: 0 };
@@ -50,7 +54,7 @@ async function signUp(page: Page, { login, email, addDevice }: SignUpOptions): P
 
 async function signIn(page: Page, identifier: string, password = PASSWORD, addDevice = false): Promise<void> {
   await page.goto('/account');
-  await page.getByLabel('Login or email').fill(identifier);
+  await page.getByLabel('Login', { exact: true }).fill(identifier);
   await page.getByLabel('Password', { exact: true }).fill(password);
   const box = page.getByLabel("Add this browser's progress to my account");
   if ((await box.count()) > 0) await box.setChecked(addDevice);
@@ -103,7 +107,7 @@ async function syncNow(page: Page): Promise<void> {
   await expect.poll(() => lastSyncedAt(page), { timeout: SYNC_TIMEOUT_MS }).not.toBe(before);
 }
 
-test('sign up with email, then sign in with the email in a new browser sees the same progress', async ({ page, browser }) => {
+test('sign up with email, then sign in with the login in a new browser sees the same progress', async ({ page, browser }) => {
   const login = uniqueLogin();
   const email = `${login}@example.com`;
   await signUp(page, { login, email });
@@ -113,7 +117,10 @@ test('sign up with email, then sign in with the email in a new browser sees the 
   await synced(page);
 
   const phone = await newPage(browser);
-  await signIn(phone, email.toUpperCase());
+  // The email is not a way in (no lookup that would reveal accounts): the form asks for the login before any request.
+  await signIn(phone, email);
+  await expect(phone.getByText('Sign in with your login (the one you chose when you signed up), not your email.', { exact: false })).toBeVisible();
+  await signIn(phone, login);
   await signedIn(phone);
   await synced(phone);
   expect(await theoryRead(phone)).toContain(LESSON_A.id);
@@ -146,7 +153,7 @@ test('sign up with a login only, then sign in with the login typed in capitals a
   await signedIn(other);
 });
 
-test('duplicate login, duplicate email and wrong credentials show their messages', async ({ page, browser }) => {
+test('a taken login and wrong credentials show their messages; an email already in use reveals nothing', async ({ page, browser }) => {
   const login = uniqueLogin();
   const email = `${login}@example.com`;
   await signUp(page, { login, email });
@@ -155,12 +162,14 @@ test('duplicate login, duplicate email and wrong credentials show their messages
   const other = await newPage(browser);
   await signUp(other, { login, email: `other.${email}` });
   await expect(other.getByText('This login is taken. Try another one.')).toBeVisible();
+  // The same email on a second account just works: a refusal would tell a stranger that the email has an account.
   await signUp(other, { login: uniqueLogin(), email: email.toUpperCase() });
-  await expect(other.getByText('An account with this email already exists. Sign in instead.')).toBeVisible();
-  await signIn(other, login, 'wrong-password-1');
-  await expect(other.getByText('Wrong login/email or password.')).toBeVisible();
-  await signIn(other, `nobody.${email}`);
-  await expect(other.getByText('Wrong login/email or password.')).toBeVisible();
+  await signedIn(other);
+  const third = await newPage(browser);
+  await signIn(third, login, 'wrong-password-1');
+  await expect(third.getByText('Wrong login or password.')).toBeVisible();
+  await signIn(third, `nobody.${login}`);
+  await expect(third.getByText('Wrong login or password.')).toBeVisible();
 });
 
 test("the browser's progress moves into a new account, and signing out brings the browser's own progress back", async ({ page, browser }) => {
@@ -280,6 +289,34 @@ test("one account cannot read or change another account's progress", async () =>
   expect(changed.data).toEqual([]);
   const stranger = await client().from('progress').select('user_id');
   expect(stranger.data ?? []).toEqual([]);
+});
+
+test('a stranger cannot find out which emails have an account', async () => {
+  const stranger = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const login = uniqueLogin();
+  const email = `${login}@example.com`;
+  const owner = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const created = await owner.auth.signUp({ email: standIn(login), password: PASSWORD, options: { data: { login, first_name: 'T', last_name: 'L', email } } });
+  expect(created.error).toBeNull();
+
+  const lookup = await stranger.rpc('login_for_email', { p_email: email });
+  expect(lookup.data).toBeNull();
+  expect(lookup.error).not.toBeNull();
+  const taken = await stranger.rpc('account_taken', { p_login: uniqueLogin(), p_email: email }).single<{ email_taken: boolean }>();
+  expect(taken.data?.email_taken).toBe(false);
+});
+
+test('one account cannot store more progress than the size limit', async () => {
+  const learner = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const login = uniqueLogin();
+  const created = await learner.auth.signUp({ email: standIn(login), password: PASSWORD, options: { data: { login, first_name: 'T', last_name: 'L', email: '' } } });
+  const userId = created.data.user?.id ?? '';
+  expect(created.error).toBeNull();
+
+  const fits = await learner.from('progress').update({ data: { drafts: { big: 'x'.repeat(BIG_DRAFT_CHARS) } } }).eq('user_id', userId).select('user_id');
+  expect(fits.error).toBeNull();
+  const tooBig = await learner.from('progress').update({ data: { drafts: { big: 'x'.repeat(OVER_LIMIT_CHARS) } } }).eq('user_id', userId).select('user_id');
+  expect(tooBig.error?.code).toBe(CHECK_VIOLATION);
 });
 
 test('a real address cannot be registered as a login', async () => {

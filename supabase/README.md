@@ -7,7 +7,8 @@ The app works without this: with empty values in `.env` there is no Sign in butt
 1. Sign up at https://supabase.com (GitHub sign-in works) and create a project (free plan, any region close to you).
    Save the database password the wizard shows in your password manager — the app never needs it.
 2. **SQL Editor** → New query → paste the whole file `supabase/migrations/20261126000000_accounts.sql` → Run.
-   It should say "Success. No rows returned".
+   It should say "Success. No rows returned". Then do the same, in order, with every later file in
+   `supabase/migrations/` (e.g. `20261202000000_no_email_lookup_size_limits.sql`).
 3. **Authentication → Sign In / Providers → Email**:
    - **Confirm email: OFF** — accounts sign in with a made-up address `<login>@users.my-university.invalid`, which can
      never receive mail; with confirmation on, every sign-up fails.
@@ -30,6 +31,11 @@ The app works without this: with empty values in `.env` there is no Sign in butt
 - Forgot password: there is no reset email (no mail service). In **SQL Editor** run, with the learner's login:
   `update auth.users set encrypted_password = extensions.crypt('NEW-PASSWORD', extensions.gen_salt('bf')) where email = 'LOGIN@users.my-university.invalid';`
   and give them the new password.
+- Forgot login: learners sign in with their login only (there is no sign-in by email: it would tell strangers
+  which emails have an account). If they gave an email, find it in **SQL Editor**:
+  `select login from public.profiles where email = lower('THEIR-EMAIL');` (an email may belong to several accounts).
+- A learner's saved progress is limited to 10 MB of JSON (`progress_data_size`), so one account cannot fill the
+  free database; a save over the limit shows a sync error in the app.
 - Free plan backups are not automatic: Settings → Export / Import in the app still works per learner.
 
 ## Local copy for tests (needs Docker Desktop)

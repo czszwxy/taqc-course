@@ -79,9 +79,16 @@ export function validateSignUp(form: SignUpForm, m: RuleTexts = en.rules): Field
   ]);
 }
 
+/** Sign-in takes the login only: an email gets a hint instead of a request (no lookup that would reveal accounts). */
+function identifierError(raw: string, m: RuleTexts): string | false {
+  const login = raw.trim();
+  if (!login) return m.identifier;
+  return isEmail(login) && m.loginNotEmail;
+}
+
 export function validateSignIn(identifier: string, password: string, m: RuleTexts = en.rules): FieldErrors {
   return errorsOf([
-    ['identifier', !identifier.trim() && m.identifier],
+    ['identifier', identifierError(identifier, m)],
     ['password', !password && m.password],
   ]);
 }

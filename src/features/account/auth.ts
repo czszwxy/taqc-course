@@ -12,12 +12,12 @@ import {
   useAccount,
   type AccountUser,
 } from './accountSync';
-import { authEmailFor, isEmail, MIN_PASSWORD_LENGTH, normalizeEmail, normalizeLogin, type SignUpForm } from './rules';
+import { authEmailFor, MIN_PASSWORD_LENGTH, normalizeEmail, normalizeLogin, type SignUpForm } from './rules';
 import { tr, type Dict } from '../../i18n';
 
 /**
  * Sign up, sign in and sign out. Every account signs in to Supabase with the stand-in address of its login
- * (rules.ts); signing in with an email first asks the database which login it belongs to.
+ * (rules.ts). There is no sign-in by email: a lookup "email → login" would tell anyone whether an email has an account.
  */
 
 const HTTP_TOO_MANY_REQUESTS = 429;
@@ -69,10 +69,10 @@ export async function signUp(form: SignUpForm, addDeviceProgress: boolean): Prom
   const firstName = form.firstName.trim();
   const lastName = form.lastName.trim();
   const supabase = await getSupabase();
-  const taken = await supabase.rpc('account_taken', { p_login: login, p_email: email }).single<{ login_taken: boolean; email_taken: boolean }>();
+  // Only the login is checked: whether an email is in use is never revealed. p_email stays for the function's signature.
+  const taken = await supabase.rpc('account_taken', { p_login: login, p_email: '' }).single<{ login_taken: boolean }>();
   if (taken.error) throw authError(taken.error);
   if (taken.data.login_taken) throw new AccountError(errors().loginTaken, 'other', 'login');
-  if (taken.data.email_taken) throw new AccountError(errors().emailTaken, 'other', 'email');
   const { data, error } = await supabase.auth.signUp({
     email: authEmailFor(login),
     password: form.password,
@@ -85,13 +85,8 @@ export async function signUp(form: SignUpForm, addDeviceProgress: boolean): Prom
 }
 
 export async function signIn(identifier: string, password: string, addDeviceProgress: boolean): Promise<void> {
-  const typed = identifier.trim();
+  const login = normalizeLogin(identifier);
   const supabase = await getSupabase();
-  const lookup = isEmail(typed) ? await supabase.rpc('login_for_email', { p_email: normalizeEmail(typed) }) : { data: normalizeLogin(typed), error: null };
-  if (lookup.error) throw authError(lookup.error);
-  // An unknown email gets the same answer as a wrong password (no hint which part was wrong).
-  if (typeof lookup.data !== 'string' || !lookup.data) throw new AccountError(errors().wrongCredentials, 'other', 'password');
-  const login = lookup.data;
   const { data, error } = await supabase.auth.signInWithPassword({ email: authEmailFor(login), password });
   if (error) throw authError(error);
   const profile = await supabase.from('profiles').select('login, email, first_name, last_name').eq('id', data.user.id).single<{ login: string; email: string | null; first_name: string; last_name: string }>();

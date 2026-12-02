@@ -49,8 +49,10 @@ const checks: [string, () => void][] = [
     assert.ok(errors.firstName && errors.lastName);
   }],
   ['a name over 50 characters is rejected', () => assert.ok(validateSignUp(form({ lastName: 'K'.repeat(TOO_LONG_NAME) })).lastName)],
-  ['sign-in needs a login or email', () => assert.ok(validateSignIn('  ', 'x').identifier)],
-  ['sign-in needs a password', () => assert.ok(validateSignIn('a@b.co', '').password)],
+  ['sign-in needs a login', () => assert.ok(validateSignIn('  ', 'x').identifier)],
+  // No email → login lookup exists any more (it told strangers which emails have accounts): an email gets a hint, not a request.
+  ['sign-in with an email asks for the login instead', () => assert.ok((validateSignIn(' anna@example.com ', 'x').identifier ?? '').includes('your login'))],
+  ['sign-in needs a password', () => assert.ok(validateSignIn('anna_k', '').password)],
   ['sign-in with both filled has no errors', () => assert.deepEqual(validateSignIn('Anna_K', 'secret-123'), {})],
   ['of two settings copies the newer one wins, whichever side it is on', () => {
     const older = settings(T1, 'light');
