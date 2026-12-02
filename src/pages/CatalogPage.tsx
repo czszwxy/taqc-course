@@ -8,9 +8,12 @@ import { trackClass } from '../components/ui';
 import { useCurrentCourse } from '../app/currentCourse';
 import { stationState, type StationState } from '../app/RouteMap';
 import { Workdesk } from '../features/workdesk/Workdesk';
+import { Icon, courseIconName } from '../components/icons';
 import { useT } from '../i18n';
 
 type ProgressInput = Parameters<typeof courseStats>[1];
+
+const COURSE_ICON_SIZE = 24;
 
 /** Colour of the status stamp (the words come from the dictionary). */
 const STATUS_TONE: Record<CourseStatus, string> = {
@@ -72,12 +75,12 @@ function Welcome() {
   const t = useT();
   return (
     <section className="page px-6 py-7 lg:px-10 lg:py-9">
-      <div className="hand text-[1.6rem]">{t.catalog.welcomeNote}</div>
-      <h1 className="mt-1 max-w-3xl font-display text-[2rem] font-bold leading-tight lg:text-[2.6rem]">
+      <h1 className="max-w-3xl font-display text-[2rem] font-bold leading-tight lg:text-[2.6rem]">
         {t.catalog.welcomeTitle}
         <span className="marker">{t.catalog.welcomeMarked}</span>
       </h1>
       <p className="mt-3 max-w-2xl text-muted">{t.catalog.welcomeText}</p>
+      <p className="hand mt-4 text-[1.5rem]">{t.catalog.welcomeNote}</p>
     </section>
   );
 }
@@ -90,11 +93,11 @@ function CourseCard({ course, index, data }: { course: Course; index: number; da
     <Link
       to={coursePath(course)}
       style={{ '--i': index } as CSSProperties}
-      className={`card rise lift group flex flex-col border-t-4 border-t-track p-5 transition-colors hover:bg-hover ${trackClass(index)}`}
+      className={`card rise lift group flex flex-col p-5 transition-colors hover:bg-hover ${trackClass(index)}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="text-[2.2rem] leading-none" aria-hidden="true">
-          {course.icon}
+        <span className="grid h-11 w-11 place-items-center rounded-lg bg-track/12 text-track">
+          <Icon name={courseIconName(course.icon)} size={COURSE_ICON_SIZE} />
         </span>
         <span className={`font-hand text-[1.3rem] font-bold leading-none ${STATUS_TONE[course.status]}`}>{t.catalog.status[course.status]}</span>
       </div>

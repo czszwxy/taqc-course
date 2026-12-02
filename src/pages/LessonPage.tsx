@@ -50,7 +50,7 @@ export function LessonPage() {
       </aside>
 
       <div className="min-w-0 max-w-[50rem] flex-1">
-        <details className="mb-5 lg:hidden">
+        <details className="smooth mb-5 lg:hidden">
           <summary className="btn btn-secondary btn-sm cursor-pointer list-none">
             <Icon name="menu" size={MENU_ICON_SIZE} /> {t.module.lessonsNav}
           </summary>

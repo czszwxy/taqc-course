@@ -54,15 +54,35 @@ export function HintsPanel({ taskId, hints }: { taskId: string; hints: string[] 
   );
 }
 
+const CHEVRON_SIZE = 16;
+
+/**
+ * A panel that opens and closes smoothly (.fold in index.css: the row grows from 0 to the content's height).
+ * The content is created on the first open and then kept, so closing can animate too; while closed it is `inert`.
+ */
 export function Collapsible({ title, children, defaultOpen = false }: { title: ReactNode; children: ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
+  const [created, setCreated] = useState(defaultOpen);
   return (
     <div className="enter card">
-      <button className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold" onClick={() => setOpen(!open)}>
+      <button
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold"
+        aria-expanded={open}
+        onClick={() => {
+          setCreated(true);
+          setOpen(!open);
+        }}
+      >
         <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
-        <span className={`shrink-0 text-xs text-faint transition-transform ${open ? 'rotate-90' : ''}`}>▶</span>
+        <Icon name="chevron" size={CHEVRON_SIZE} className={`text-faint transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
       </button>
-      {open && <div className="enter border-t border-line px-4 py-3">{children}</div>}
+      {created && (
+        <div className="fold" data-open={open} inert={!open}>
+          <div className="min-h-0 overflow-hidden">
+            <div className="border-t border-line px-4 py-3">{children}</div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

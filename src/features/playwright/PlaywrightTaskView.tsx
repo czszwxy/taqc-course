@@ -62,7 +62,7 @@ interface Outcome {
 const STATUS_ICON: Record<LabTestResult['status'], string> = {
   passed: '✓',
   failed: '✗',
-  timedOut: '⏱',
+  timedOut: '✗',
   skipped: '–',
   interrupted: '✗',
 };

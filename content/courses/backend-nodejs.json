@@ -3,7 +3,7 @@
   "subtitle": "Node.js + TypeScript",
   "tagline": "Zero → Junior Node.js Developer",
   "description": "HTTP, Git and SQL, TypeScript from zero, Node.js, REST APIs, databases with an ORM, authentication and security, backend testing, Docker and CI/CD. The HTTP, Git, SQL and TypeScript modules are shared with the other courses.",
-  "icon": "🗄️",
+  "icon": "server",
   "status": "planned",
   "order": 6,
   "tracks": [

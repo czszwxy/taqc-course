@@ -7,12 +7,14 @@ import { formatModuleNumber } from '../lib/format';
 import { trackIndexOf } from '../app/tracks';
 import { learnPathParts, useCourseForModule } from '../app/currentCourse';
 import { HereLabel, LINE, LINE_UNBUILT, Rail, StationMarker, lessonState, linePosition } from '../app/RouteMap';
+import { Icon } from '../components/icons';
 import { useT } from '../i18n';
 import { NotFound } from './NotFound';
 
 type ProgressInput = Parameters<typeof moduleStats>[1];
 
 const FULL_PERCENT = 100;
+const GOAL_ICON_SIZE = 16;
 
 /** The lesson the learner is in: the last visited one in this module, otherwise the first unfinished one. */
 function hereLessonId(m: CourseModule, data: ProgressInput, lastPath: string | undefined): string | undefined {
@@ -43,7 +45,7 @@ export function ModulePage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 lg:px-8">
       <Link to={coursePath(course)} className="text-xs font-bold text-muted hover:text-fg">
-        ← {course.icon} {t.common.mapOf(course.title)}
+        ← {t.common.mapOf(course.title)}
       </Link>
       <div className="mt-4">
         <TrackTab index={trackIndex}>
@@ -62,12 +64,12 @@ export function ModulePage() {
         )}
 
         {m.goals.length > 0 && (
-          <div className="mt-6 rounded-lg border border-line bg-sunken p-5">
+          <div className="mt-6 border-t border-dashed border-line pt-5">
             <h2 className="font-hand text-[1.5rem] font-bold leading-none text-pen">{t.module.goals}</h2>
             <ul className="mt-3 space-y-1.5 text-[15px]">
               {m.goals.map((g) => (
                 <li key={g} className="flex gap-2">
-                  <span className="font-bold text-ok">☑</span>
+                  <Icon name="check" size={GOAL_ICON_SIZE} className="mt-0.5 text-ok" />
                   <span>{g}</span>
                 </li>
               ))}

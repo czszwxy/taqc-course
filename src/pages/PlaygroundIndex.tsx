@@ -12,12 +12,13 @@ export function PlaygroundIndex() {
   const t = useT();
   return (
     <div className="mx-auto max-w-4xl px-5 py-8 lg:px-8">
-      <div className="hand text-[1.5rem]">
-        {t.playground.hiding(TOTAL_BUGS, PLAYGROUND_PAGES.length)}
+      {/* The pen note sits beside the title, like the greeting on the Workdesk, never above it. */}
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h1 className="font-display text-[1.9rem] font-bold">
+          Bug <span className="marker">Playground</span>
+        </h1>
+        <span className="hand text-[1.5rem]">{t.playground.hiding(TOTAL_BUGS, PLAYGROUND_PAGES.length)}</span>
       </div>
-      <h1 className="font-display text-[1.9rem] font-bold">
-        Bug <span className="marker">Playground</span>
-      </h1>
       <p className="mt-2 max-w-2xl text-muted">
         <Rich text={t.playground.intro} />
       </p>

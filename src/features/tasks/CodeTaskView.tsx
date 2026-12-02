@@ -20,6 +20,7 @@ import { useAsync } from '../../lib/useAsync';
 import { Collapsible, ExplanationPanel, HintsPanel, NextActions } from './shared';
 import type { TaskViewProps } from './types';
 import { useT } from '../../i18n';
+import { TextIcon } from '../../components/icons';
 import { Rich } from '../../i18n/Rich';
 
 
@@ -317,7 +318,7 @@ function ResultsView({
                 <span className="min-w-0 flex-1">{r.name}</span>
               </div>
               {!r.passed && r.error && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap pl-5 font-mono text-[13.5px] text-fg/90">{r.error}</pre>}
-              {!r.passed && r.hint && <div className="mt-1 pl-5 text-xs text-muted">💡 {r.hint}</div>}
+              {!r.passed && r.hint && <div className="mt-1 pl-5 text-xs text-muted"><TextIcon name="hint" />{r.hint}</div>}
             </li>
           ))}
         </ul>
@@ -343,7 +344,7 @@ function ConsoleView({ out, busy }: { out: ConsoleOutput | null; busy: boolean }
           {l.text}
         </div>
       ))}
-      {out.runtimeError && <div className="text-bad">💥 {out.runtimeError}</div>}
+      {out.runtimeError && <div className="text-bad">{out.runtimeError}</div>}
       {out.timedOut && <div className="text-bad">{t.code.ts.stopped}</div>}
     </div>
   );
@@ -361,7 +362,7 @@ function SupportFiles({ files, testsMode }: { files: Record<string, string>; tes
           defaultOpen={testsMode && name === 'subject.ts'}
           title={
             <span>
-              📄 <span className="font-mono">{name}</span>{' '}
+              <TextIcon name="article" /><span className="font-mono">{name}</span>{' '}
               <span className="font-normal text-muted">{testsMode && name === 'subject.ts' ? t.code.testedFile : t.code.projectFile}</span>
             </span>
           }
@@ -471,7 +472,7 @@ function SuiteView({
                   </span>
                 ) : (
                   <span>
-                    <span className="text-bad">{t.code.survived}</span> 💡 {m.hint}
+                    <span className="text-bad">{t.code.survived}</span> <TextIcon name="hint" />{m.hint}
                   </span>
                 )}
               </li>

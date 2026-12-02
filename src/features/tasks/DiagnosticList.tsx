@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import type { CompileDiagnostic } from '../../runner/compiler';
 import { TS_TIPS } from '../../runner/ts-tips';
 import { useT } from '../../i18n';
+import { TextIcon } from '../../components/icons';
 
 /** TypeScript errors with their line, code and a beginner tip when there is one. */
 export function DiagnosticList({ items }: { items: CompileDiagnostic[] }): ReactElement {
@@ -14,7 +15,7 @@ export function DiagnosticList({ items }: { items: CompileDiagnostic[] }): React
             {d.line > 0 && t.web.at(d.line, d.column)}TS{d.code}
           </div>
           <div className="mt-0.5 whitespace-pre-wrap font-mono text-[13px]">{d.message}</div>
-          {TS_TIPS[d.code] && <div className="mt-1 text-xs text-muted">💡 {TS_TIPS[d.code]}</div>}
+          {TS_TIPS[d.code] && <div className="mt-1 text-xs text-muted"><TextIcon name="hint" />{TS_TIPS[d.code]}</div>}
         </li>
       ))}
     </ul>

@@ -3,7 +3,7 @@
   "subtitle": "TypeScript + Playwright",
   "tagline": "Zero → Trainee QA Automation",
   "description": "Manual testing fundamentals, tech basics, TypeScript and Playwright — theory, curated resources and practice tasks that are checked automatically. Ends with job preparation and a portfolio project on GitHub.",
-  "icon": "🧪",
+  "icon": "flask",
   "status": "available",
   "order": 1,
   "tracks": [

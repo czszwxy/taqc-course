@@ -24,6 +24,7 @@ import {
 } from './techCheck';
 import type { TaskViewProps } from './types';
 import { useT } from '../../i18n';
+import { TextIcon } from '../../components/icons';
 import { Rich } from '../../i18n/Rich';
 
 type Phase = 'intro' | 'asking' | 'reveal' | 'results';
@@ -336,7 +337,7 @@ export function TechCheckTaskView({ ct, seed, header, onSimilar, next }: TaskVie
         {phase === 'asking' && (
           <>
             <div className={`mt-3 font-mono text-sm tabular-nums ${overtime ? 'text-warn' : 'text-muted'}`}>
-              ⏱ {formatClock(left)}
+              <TextIcon name="clock" />{formatClock(left)}
               {overtime && t.techCheck.timeUp}
             </div>
             <textarea

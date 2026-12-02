@@ -3,7 +3,7 @@
   "subtitle": "Testing without code",
   "tagline": "Zero → Junior Manual QA",
   "description": "Testing theory, test design and documentation, bug hunting on real pages, the web, APIs and SQL for testers, plus test management tools, mobile, accessibility and performance basics. Most modules are shared with the QA Automation courses and ready today.",
-  "icon": "🔍",
+  "icon": "search",
   "status": "in-progress",
   "order": 3,
   "tracks": [

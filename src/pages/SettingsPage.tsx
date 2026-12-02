@@ -87,7 +87,7 @@ export function SettingsPage() {
         <h2 className="font-display text-lg font-bold">{t.settings.appearance}</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {(['dark', 'light'] as const).map((th) => (
-            <button key={th} className={`btn ${theme === th ? 'btn-primary' : 'btn-secondary'}`} onClick={() => switchTheme(th)}>
+            <button key={th} className={`btn ${theme === th ? 'btn-primary' : 'btn-secondary'}`} onClick={(e) => switchTheme(th, e.currentTarget)}>
               <Icon name={th === 'dark' ? 'moon' : 'sun'} /> {th === 'dark' ? t.settings.dark : t.settings.light}
             </button>
           ))}
@@ -144,7 +144,7 @@ export function SettingsPage() {
         <p className="mt-1 text-sm text-muted">
           {current && stats && (
             <>
-              {current.icon} {current.title} ({current.subtitle}): {t.settings.courseLine(stats.lessonsCompleted, stats.lessonsTotal, stats.tasksSolved, stats.tasksTotal)}
+              {current.title} ({current.subtitle}): {t.settings.courseLine(stats.lessonsCompleted, stats.lessonsTotal, stats.tasksSolved, stats.tasksTotal)}
             </>
           )}
           {progressNote}

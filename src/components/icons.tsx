@@ -93,9 +93,51 @@ const SHAPES = {
       <path d="m16 16 4.5 4.5" />
     </>
   ),
+  flask: <path d="M9 3h6M10 3v6.5L4.8 18.3A1.8 1.8 0 0 0 6.4 21h11.2a1.8 1.8 0 0 0 1.6-2.7L14 9.5V3M7.5 15h9" />,
+  terminal: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <path d="m7.5 10 3 2.5-3 2.5M13 15h3.5" />
+    </>
+  ),
+  code: <path d="M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.5 5l-3 14" />,
+  layout: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <path d="M3 9h18M9 9v10.5" />
+    </>
+  ),
+  server: (
+    <>
+      <rect x="3.5" y="4" width="17" height="6.5" rx="2" />
+      <rect x="3.5" y="13.5" width="17" height="6.5" rx="2" />
+      <path d="M7 7.25h.01M7 16.75h.01M11 7.25h5.5M11 16.75h5.5" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  trash: <path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.5 11v5M13.5 11v5" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  chevron: <path d="m9.5 6 6 6-6 6" />,
 } satisfies Record<string, ReactElement>;
 
 export type IconName = keyof typeof SHAPES;
+
+const TEXT_ICON_SIZE = 14;
+
+/** A small icon at the start of a line of text (a hint, a file name, a timer), sitting on the text's baseline. */
+export function TextIcon({ name }: { name: IconName }): ReactElement {
+  return <Icon name={name} size={TEXT_ICON_SIZE} className="mr-1 inline align-[-0.15em]" />;
+}
+
+/** The `icon` of a course (content/courses/*.json) names one of the shapes; an unknown name shows the cap. */
+export function courseIconName(icon: string): IconName {
+  return Object.hasOwn(SHAPES, icon) ? (icon as IconName) : 'courses';
+}
 
 /** Decorative by default (aria-hidden): the button or link around it carries the text or aria-label. */
 export function Icon({ name, size = DEFAULT_SIZE, className }: { name: IconName; size?: number; className?: string }): ReactElement {

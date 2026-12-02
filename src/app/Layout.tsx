@@ -15,6 +15,7 @@ const MAX_SHOWN_ERRORS = 8;
 const COURSE_ROUTE_PREFIXES = ['/course/', '/module/', '/learn/'];
 /** Path parts of a task page: learn / module / lesson / task. */
 const TASK_PATH_PARTS = 4;
+const LESSON_PATH_PARTS = 3;
 const ICON_SIZE = 18;
 
 function navClass({ isActive }: { isActive: boolean }): string {
@@ -59,7 +60,7 @@ export function Layout() {
   const tasks = useProgress((s) => s.tasks);
   const theoryRead = useProgress((s) => s.theoryRead);
   const current = useCurrentCourse();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const inCourse = COURSE_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const stats = current && inCourse ? courseStats(current, { tasks, theoryRead }) : undefined;
   useAutoSync();
@@ -69,11 +70,15 @@ export function Layout() {
   const accountFailed = useAccount((s) => s.status === 'error' && Boolean(s.user));
   const syncFailed = useSync((s) => s.status === 'error' && Boolean(s.token));
   // Task pages fill the window: the bar spans it too, and the grid stays out from under the task text.
-  const onTask = pathname.startsWith('/learn/') && pathname.split('/').filter(Boolean).length === TASK_PATH_PARTS;
+  const learnParts = pathname.startsWith('/learn/') ? pathname.split('/').filter(Boolean).length : 0;
+  const onTask = learnParts === TASK_PATH_PARTS;
+  // The theory tab is the lesson page without ?tab= (or ?tab=theory): only there the bar shows how far you have read.
+  const onTheory = learnParts === LESSON_PATH_PARTS && [null, 'theory'].includes(new URLSearchParams(search).get('tab'));
 
   return (
     <div className="app flex h-full flex-col">
-      <header className="shrink-0 border-b-2 border-line bg-surface">
+      <header className="relative shrink-0 border-b-2 border-line bg-surface">
+        {onTheory && <div className="reading-progress" aria-hidden="true" />}
         <div className={`mx-auto flex h-14 items-center gap-1 ${onTask ? 'px-3 sm:px-5 lg:px-6' : 'max-w-6xl px-3 sm:px-4 lg:px-8'}`}>
           <Link
             to="/"
@@ -108,7 +113,7 @@ export function Layout() {
           </span>
           <button
             className="btn btn-ghost btn-sm max-sm:px-2"
-            onClick={() => switchTheme(theme === 'dark' ? 'light' : 'dark')}
+            onClick={(e) => switchTheme(theme === 'dark' ? 'light' : 'dark', e.currentTarget)}
             aria-label={t.layout.toggleTheme}
             title={theme === 'dark' ? t.layout.toLight : t.layout.toDark}
           >

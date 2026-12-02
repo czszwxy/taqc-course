@@ -4,13 +4,15 @@ import { getCourse, lessonPath, type Course } from '../content/loader';
 import { useProgress, useSettings } from '../features/progress/store';
 import { courseStats, moduleStats } from '../features/progress/selectors';
 import { Callout } from '../components/ui';
-import { Icon } from '../components/icons';
+import { Icon, courseIconName } from '../components/icons';
 import { RouteMap } from '../app/RouteMap';
 import { learnPathParts } from '../app/currentCourse';
 import { NotFound } from './NotFound';
 import { useT, type Dict } from '../i18n';
 
 type ProgressInput = Parameters<typeof moduleStats>[1];
+
+const COURSE_ICON_SIZE = 26;
 
 function heroNote(done: number, total: number, t: Dict): string {
   if (total === 0) return t.course.writing;
@@ -59,12 +61,15 @@ export function CoursePage() {
         {t.course.allProfessions}
       </Link>
       <section className="page relative mt-3 px-6 py-7 lg:px-10 lg:py-9">
-        <div className="hand text-[1.6rem]">{course.tagline}</div>
-        <h1 className="mt-1 max-w-3xl font-display text-[2rem] font-bold leading-tight lg:text-[2.6rem]">
-          <span aria-hidden="true">{course.icon}</span> {course.title}
+        <h1 className="flex max-w-3xl items-center gap-3 font-display text-[2rem] font-bold leading-tight lg:text-[2.6rem]">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-fg">
+            <Icon name={courseIconName(course.icon)} size={COURSE_ICON_SIZE} />
+          </span>
+          {course.title}
         </h1>
-        <div className="mt-1 text-lg font-bold">
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-lg font-bold">
           <span className="marker">{course.subtitle}</span>
+          <span className="hand text-[1.4rem]">{course.tagline}</span>
         </div>
         <p className="mt-3 max-w-2xl text-muted">{course.description}</p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -81,11 +86,11 @@ export function CoursePage() {
             <Icon name="bug" /> Bug Playground
           </Link>
         </div>
-        <div className="mt-7 grid max-w-2xl grid-cols-3 gap-3">
+        <dl className="mt-7 flex max-w-2xl flex-wrap gap-x-10 gap-y-3 border-t border-dashed border-line pt-5">
           <Stat label={t.course.lessonsCompleted} value={`${stats.lessonsCompleted}/${stats.lessonsTotal}`} />
           <Stat label={t.course.tasksSolved} value={`${stats.tasksSolved}/${stats.tasksTotal}`} />
           <Stat label={t.course.progress} value={`${stats.percent}%`} />
-        </div>
+        </dl>
         {course.status !== 'available' && (
           <div className="mt-6 max-w-2xl">
             <Callout tone="warn" title={t.course.writingTitle}>
@@ -108,9 +113,9 @@ export function CoursePage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-line border-l-4 border-l-highlight bg-sunken px-3 py-2.5">
-      <div className="font-display text-xl font-bold tabular-nums">{value}</div>
-      <div className="text-xs text-muted">{label}</div>
+    <div>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="font-display text-xl font-bold tabular-nums">{value}</dd>
     </div>
   );
 }

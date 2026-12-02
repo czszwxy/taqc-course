@@ -54,7 +54,7 @@ export function LessonMenu({ course, module: m }: { course: Course; module: Cour
           })}
         </ol>
         <Link to={coursePath(course)} className="mt-3 block border-t border-dashed border-line px-2 pt-2 text-xs font-bold text-muted hover:text-fg">
-          ← {course.icon} {t.common.mapOf(course.title)}
+          ← {t.common.mapOf(course.title)}
         </Link>
       </div>
     </nav>

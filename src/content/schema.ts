@@ -42,7 +42,7 @@ export const courseSchema = z.object({
   /** Short handwritten-style line, e.g. "Zero → Trainee QA Automation". */
   tagline: z.string().default(''),
   description: z.string().default(''),
-  icon: z.string().default('🎓'),
+  icon: z.string().default('courses'),
   status: z.enum(COURSE_STATUSES).default('planned'),
   /** Position in the catalog (ascending). */
   order: z.number().int().default(0),

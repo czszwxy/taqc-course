@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { Status } from '../features/progress/selectors';
 import { useT } from '../i18n';
 
@@ -8,9 +8,10 @@ const DEFAULT_ICON_SIZE = 16;
 export function ProgressBar({ percent, className, tone = 'accent' }: { percent: number; className?: string; tone?: 'accent' | 'ok' }) {
   return (
     <div className={`h-1.5 w-full overflow-hidden rounded-full border border-line bg-sunken ${className ?? ''}`}>
+      {/* A full-width fill slid left by what is missing: moves on the compositor and keeps its rounded end (.bar-fill). */}
       <div
-        className={`h-full rounded-full ${tone === 'ok' ? 'bg-ok' : 'bg-accent'}`}
-        style={{ width: `${Math.max(0, Math.min(FULL_PERCENT, percent))}%` }}
+        className={`bar-fill h-full rounded-full ${tone === 'ok' ? 'bg-ok' : 'bg-accent'}`}
+        style={{ '--fill': `${Math.max(0, Math.min(FULL_PERCENT, percent)) - FULL_PERCENT}%` } as CSSProperties}
       />
     </div>
   );

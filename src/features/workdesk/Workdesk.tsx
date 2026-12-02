@@ -342,7 +342,7 @@ function ContinueCard({ course, data, lesson, module: m, lastPath }: { course: C
   // Back to the exact page (a task) when the last visit was inside this lesson.
   const resumeTo = lastPath && learnPathParts(lastPath).lessonSlug && lastPath.startsWith(lessonPath(lesson)) ? lastPath : lessonPath(lesson);
   return (
-    <Card area="continue" order={1} label={t.workdesk.continueTitle} className={`border-l-4 border-l-track ${trackClass(trackIndexOf(course, m.slug))}`}>
+    <Card area="continue" order={1} label={t.workdesk.continueTitle} className={trackClass(trackIndexOf(course, m.slug))}>
       <div className="text-xs font-bold text-muted">{t.workdesk.continueTitle}</div>
       <div className="mt-1 font-display text-xl font-bold leading-snug">{lesson.title}</div>
       <div className="mt-0.5 text-xs text-muted">

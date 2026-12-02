@@ -24,6 +24,7 @@ import { IS_STATIC_SITE } from '../../site';
 import { LAB_PYTHON_RUN_TIMEOUT_MS, LAB_PYTHON_TEST_TIMEOUT_MS } from '../../../server/lab-types';
 import type { TaskViewProps } from '../tasks/types';
 import { useT } from '../../i18n';
+import { TextIcon } from '../../components/icons';
 import { Rich } from '../../i18n/Rich';
 
 type Panel = 'results' | 'console';
@@ -186,7 +187,7 @@ export default function PythonTaskView({ ct, header, onSimilar, next }: TaskView
       <section className="flex h-[88dvh] min-h-[520px] flex-col border-t-2 border-line lg:h-auto lg:min-h-0 lg:border-t-0">
         <div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2">
           <span className="hidden min-w-0 truncate font-mono text-xs text-muted sm:inline" title={fileName}>
-            🐍 {fileName}
+            {fileName}
           </span>
           {runtime.lab && (
             <span className="hidden shrink-0 whitespace-nowrap text-xs text-faint md:inline" title={t.code.python.labBadgeTitle}>
@@ -305,7 +306,7 @@ function RunProblems({ run, label, seconds }: { run: PythonRunResult; label: str
         </Callout>
       )}
       {run.error && (
-        <Callout tone="bad" title={`💥 ${label}`}>
+        <Callout tone="bad" title={label}>
           <pre className="whitespace-pre-wrap font-mono text-[13px]">{run.error}</pre>
         </Callout>
       )}
@@ -341,7 +342,7 @@ function TestList({ tests, wrongExpectation }: { tests: PythonTestCase[]; wrongE
             <span className="min-w-0 flex-1 font-mono text-[13px]">{test.name}</span>
           </div>
           {!test.passed && test.error && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap pl-5 font-mono text-[13px] text-fg/90">{test.error}</pre>}
-          {!test.passed && test.hint && !wrongExpectation && <div className="mt-1 pl-5 text-xs text-muted">💡 {test.hint}</div>}
+          {!test.passed && test.hint && !wrongExpectation && <div className="mt-1 pl-5 text-xs text-muted"><TextIcon name="hint" />{test.hint}</div>}
           {!test.passed && wrongExpectation && (
             <div className="mt-1 pl-5 text-xs text-muted">{t.code.wrongExpectation}</div>
           )}
@@ -458,7 +459,7 @@ function SuiteView({
                   </span>
                 ) : (
                   <span>
-                    <span className="text-bad">{t.code.survived}</span> 💡 {m.hint}
+                    <span className="text-bad">{t.code.survived}</span> <TextIcon name="hint" />{m.hint}
                   </span>
                 )}
               </li>
@@ -480,8 +481,8 @@ function ConsoleView({ out, busy, runtime }: { out: ConsoleOutput | null; busy: 
     <div className="space-y-2 font-mono text-[13px]">
       {empty && <div className="text-muted">{out.source === 'run' ? t.code.python.noOutputRun : t.code.noOutput}</div>}
       {out.run.stdout && <pre className="whitespace-pre-wrap">{out.run.stdout}</pre>}
-      {out.run.error && <pre className="whitespace-pre-wrap text-bad">💥 {out.run.error}</pre>}
-      {out.run.unavailable && <div className="text-bad">💻 {out.run.unavailable}</div>}
+      {out.run.error && <pre className="whitespace-pre-wrap text-bad">{out.run.error}</pre>}
+      {out.run.unavailable && <div className="text-bad">{out.run.unavailable}</div>}
       {out.run.timedOut && <div className="text-bad">{t.code.python.stopped(out.source === 'run' ? runtime.runSeconds : runtime.checkSeconds)}</div>}
     </div>
   );
@@ -507,7 +508,7 @@ function SupportFiles({ files, subject }: { files: Record<string, string>; subje
             defaultOpen={isSubject}
             title={
               <span>
-                📄 <span className="font-mono">{name}</span>{' '}
+                <TextIcon name="article" /><span className="font-mono">{name}</span>{' '}
                 <span className="font-normal text-muted">{isSubject ? t.code.testedFile : t.code.projectFile}</span>
               </span>
             }

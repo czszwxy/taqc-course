@@ -16,6 +16,7 @@ import { isPageMessage, type FromPage, type PageLog, type PageNote } from '../..
 import type { TestResult } from '../../runner/harness';
 import type { TaskViewProps } from '../tasks/types';
 import { tr, useT } from '../../i18n';
+import { TextIcon } from '../../components/icons';
 import { Rich } from '../../i18n/Rich';
 
 type Panel = 'preview' | 'console' | 'checks';
@@ -30,7 +31,6 @@ const WEB_TAB_SIZE = 2;
 const MAX_CONSOLE_LINES = 200;
 
 const LANGUAGE_OF: Record<WebFile, EditorLanguage> = { 'index.html': 'html', 'styles.css': 'css', 'main.ts': 'typescript', 'main.tsx': 'typescript' };
-const ICON_OF: Record<WebFile, string> = { 'index.html': '📄', 'styles.css': '🎨', 'main.ts': '⚙️', 'main.tsx': '⚛️' };
 
 /** A typical phone and tablet viewport width (CSS pixels). */
 const PHONE_WIDTH = 375;
@@ -38,9 +38,9 @@ const TABLET_WIDTH = 768;
 
 /** Preview widths: a phone, a tablet, or the whole panel. */
 const PREVIEW_WIDTHS = [
-  { id: 'phone', label: `📱 ${PHONE_WIDTH}`, width: PHONE_WIDTH },
-  { id: 'tablet', label: `▭ ${TABLET_WIDTH}`, width: TABLET_WIDTH },
-  { id: 'full', label: '🖥️ Full', width: null },
+  { id: 'phone', label: String(PHONE_WIDTH), width: PHONE_WIDTH },
+  { id: 'tablet', label: String(TABLET_WIDTH), width: TABLET_WIDTH },
+  { id: 'full', label: 'Full', width: null },
 ] as const;
 type PreviewWidth = (typeof PREVIEW_WIDTHS)[number]['id'];
 
@@ -206,7 +206,7 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
                 onClick={() => setActiveFile(name)}
                 className={`truncate rounded-md px-2 py-1 font-mono text-xs ${name === current ? 'bg-hover font-bold text-fg' : 'text-muted hover:text-fg'}`}
               >
-                {ICON_OF[name]} {name}
+                {name}
               </button>
             ))}
           </div>
@@ -483,7 +483,7 @@ function TestList({ tests }: { tests: TestResult[] }): ReactElement {
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{t.name}</span>
           </div>
           {!t.passed && t.error && <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap pl-5 font-mono text-[13px] text-fg/90">{t.error}</pre>}
-          {!t.passed && t.hint && <div className="mt-1 pl-5 text-xs text-muted">💡 {t.hint}</div>}
+          {!t.passed && t.hint && <div className="mt-1 pl-5 text-xs text-muted"><TextIcon name="hint" />{t.hint}</div>}
         </li>
       ))}
     </ul>
@@ -574,7 +574,7 @@ function SupportFiles({ files }: { files: Files }): ReactElement | null {
           key={name}
           title={
             <span>
-              {ICON_OF[name]} <span className="font-mono">{name}</span> <span className="font-normal text-muted">{t.web.partOfPage}</span>
+              <TextIcon name="article" /><span className="font-mono">{name}</span> <span className="font-normal text-muted">{t.web.partOfPage}</span>
             </span>
           }
         >
