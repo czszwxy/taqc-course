@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { catalog } from '../content/loader';
 import { useCurrentCourse } from '../app/currentCourse';
-import { snapshotProgress, useProgress, useSettings, type EditorMode, type ProgressData } from '../features/progress/store';
+import { snapshotProgress, useProgress, useSettings, type EditorMode } from '../features/progress/store';
 import { courseStats } from '../features/progress/selectors';
+import { MAX_IMPORT_BYTES, parseProgress } from '../features/progress/importFile';
 import { Callout } from '../components/ui';
 import { Icon, type IconName } from '../components/icons';
 import { switchTheme } from '../app/theme';
@@ -61,11 +62,13 @@ export function SettingsPage() {
 
   const onImport = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text()) as { app?: string; data?: ProgressData };
-      if (!IMPORTABLE_APPS.has(parsed.app ?? '') || !parsed.data || typeof parsed.data.tasks !== 'object') throw new Error(t.settings.notProgressFile);
+      if (file.size > MAX_IMPORT_BYTES) throw new Error(t.settings.notProgressFile);
+      const parsed = JSON.parse(await file.text()) as { app?: string; data?: unknown };
+      const data = IMPORTABLE_APPS.has(parsed.app ?? '') ? parseProgress(parsed.data) : null;
+      if (!data) throw new Error(t.settings.notProgressFile);
       const synced = isSyncConnected() || isSignedIn();
       if (!confirm(synced ? t.settings.importSynced : t.settings.importConfirm)) return;
-      importData(parsed.data);
+      importData(data);
       if (synced) {
         void syncNow('replace');
         void accountSyncNow('replace');
