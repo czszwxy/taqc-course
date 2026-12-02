@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { isolationError } from './isolate-worker';
 import type { PyodideAPI } from 'pyodide';
 import runnerSource from './python/qa_runner.py?raw';
 import pytestShim from './python/pytest_shim.py?raw';
@@ -57,6 +58,10 @@ function post(message: PythonWorkerMessage): void {
 
 self.onmessage = async (event: MessageEvent<PythonJob>) => {
   const job = event.data;
+  if (isolationError) {
+    post({ id: job.id, type: 'done', result: { error: isolationError, tests: [], stdout: '' } });
+    return;
+  }
   try {
     ready ??= boot();
     const py = await ready;
