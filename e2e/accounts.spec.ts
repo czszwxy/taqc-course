@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
+import { execSync } from 'node:child_process';
 
 /**
  * User accounts end to end, against the LOCAL Supabase (see playwright.config.ts). Every test makes its own accounts
@@ -22,8 +23,15 @@ const PHONE = { width: PHONE_WIDTH, height: PHONE_HEIGHT };
  */
 const ACCOUNT_GONE = /no longer exists|session has ended/;
 const BIG_DRAFT_CHARS = 2_000_000;
-/** Just over the database's limit on saved progress (progress_data_size: 10 MiB of JSON text). */
-const OVER_LIMIT_CHARS = 10_500_000;
+/** Just over the database's limit on saved progress (progress_data_size: 3 MiB of JSON text). */
+const OVER_LIMIT_CHARS = 3_200_000;
+/** The local database container (`supabase_db_<project_id>` of supabase/config.jsonc). */
+const DB_CONTAINER = 'supabase_db_my-university';
+/**
+ * psql's error when the budget trigger refuses a save. Matches 'ERROR:  progress storage is full'; rejects 'UPDATE 1'.
+ * https://regex101.com/?regex=progress+storage+is+full&testString=ERROR%3A++progress+storage+is+full
+ */
+const BUDGET_FULL = /progress storage is full/;
 /** Postgres error code of a failed CHECK constraint. */
 const CHECK_VIOLATION = '23514';
 const RADIX = 36;
@@ -317,6 +325,23 @@ test('one account cannot store more progress than the size limit', async () => {
   expect(fits.error).toBeNull();
   const tooBig = await learner.from('progress').update({ data: { drafts: { big: 'x'.repeat(OVER_LIMIT_CHARS) } } }).eq('user_id', userId).select('user_id');
   expect(tooBig.error?.code).toBe(CHECK_VIOLATION);
+});
+
+test('once the progress table is over its budget, saves may shrink but not grow', async () => {
+  const learner = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const login = uniqueLogin();
+  const created = await learner.auth.signUp({ email: standIn(login), password: PASSWORD, options: { data: { login, first_name: 'T', last_name: 'L', email: '' } } });
+  const userId = created.data.user?.id ?? '';
+  expect(created.error).toBeNull();
+  // The real trigger with a budget of 0 bytes, inside a transaction that is rolled back.
+  const psql = (body: string): string =>
+    execSync(`docker exec -i ${DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
+      input: `begin;\ncreate or replace function public.progress_budget_bytes() returns bigint language sql stable set search_path = '' as $$ select 0::bigint $$;\n${body}\nrollback;\n`,
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+  expect(psql(`update public.progress set data = '{}'::jsonb where user_id = '${userId}';`)).toContain('UPDATE 1');
+  expect(() => psql(`update public.progress set data = '{"tasks":{"a":1}}'::jsonb where user_id = '${userId}';`)).toThrow(BUDGET_FULL);
 });
 
 test('a real address cannot be registered as a login', async () => {
