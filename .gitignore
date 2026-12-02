@@ -17,3 +17,6 @@ lab/python/allure-results
 lab/python/allure-report
 lab/python/django_site/db.sqlite3
 e2e/test-results
+
+# Security audit findings: local only, the repository is public
+security-audit.local.md
