@@ -1,0 +1,15 @@
+# gitleaks (CI: .github/workflows/security.yml): the default rules, minus material that shows made-up secrets on
+# purpose — course lessons and tasks (database URLs, Django SECRET_KEY examples), the lab's practice Django project and
+# test files with test passwords. Real provider keys pasted there are still blocked at push time by GitHub's own secret
+# scanning with push protection, which is on for this repository.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Teaching examples and tests with made-up secrets"
+paths = [
+  '''^content/''',
+  '''^lab/python/django_site/''',
+  '''^e2e/''',
+  '''^scripts/check-[a-z-]+\.ts$''',
+]
