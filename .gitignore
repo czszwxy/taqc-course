@@ -20,3 +20,8 @@ e2e/test-results
 
 # Security audit findings: local only, the repository is public
 security-audit.local.md
+
+# Local configuration: copy .env.example to .env
+.env
+.env.*
+!.env.example

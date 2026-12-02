@@ -1,6 +1,6 @@
 # Accounts on Supabase — setup
 
-The app works without this: with empty values in `.env` there is no Sign in button and progress stays in the browser.
+The app works without this: without the two values below there is no Sign in button and progress stays in the browser.
 
 ## One-time setup of the real project (the owner does this)
 
@@ -13,14 +13,16 @@ The app works without this: with empty values in `.env` there is no Sign in butt
    - **Confirm email: OFF** — accounts sign in with a made-up address `<login>@users.my-university.invalid`, which can
      never receive mail; with confirmation on, every sign-up fails.
    - Minimum password length: **10**.
-4. **Project Settings → API**: copy the **Project URL** and the **Publishable** key into `.env`:
+4. **Project Settings → API**: copy the **Project URL** and the **Publishable** key. For `npm run dev`, copy
+   `.env.example` to `.env` (it is never committed) and fill them in:
    ```
    VITE_SUPABASE_URL=https://xxxx.supabase.co
    VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    ```
    Never paste the **secret** key anywhere in the project.
-5. Commit and push `.env`: the website build reads it, so accounts appear on https://czszwxy.github.io/taqc-course/
-   and in `npm run dev`.
+5. For the website: GitHub → the repository → **Settings → Secrets and variables → Actions → Variables** → add
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` with the same values (Variables, not Secrets: both are
+   public). The website build reads them, so accounts appear on https://courses.kuznyakodu.com.ua/ after the next push.
 
 ## Good to know
 
