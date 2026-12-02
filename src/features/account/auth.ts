@@ -39,6 +39,7 @@ const CODE_MESSAGES: Record<string, [() => string, string?]> = {
   user_already_exists: [() => errors().loginTaken, 'login'],
   email_exists: [() => errors().loginTaken, 'login'],
   weak_password: [() => tr().rules.shortPassword(MIN_PASSWORD_LENGTH), 'password'],
+  same_password: [() => tr().rules.samePassword, 'password'],
 };
 
 function authError(error: AuthErrorLike): AccountError {
@@ -93,6 +94,21 @@ export async function signIn(identifier: string, password: string, addDeviceProg
   if (profile.error) throw accountError(profile.error);
   const { first_name: firstName, last_name: lastName, email } = profile.data;
   await begin({ id: data.user.id, login: profile.data.login, firstName, lastName, ...(email ? { email } : {}) }, addDeviceProgress, false);
+}
+
+/**
+ * Checks the current password by signing in with it, then sets the new one. Supabase Auth ends every other session of
+ * the account when the password changes, so a device that knew the old password has to sign in again.
+ */
+export async function changePassword(current: string, next: string): Promise<void> {
+  const { user } = useAccount.getState();
+  if (!user) throw new AccountError(errors().sessionEnded);
+  const supabase = await getSupabase();
+  const check = await supabase.auth.signInWithPassword({ email: authEmailFor(user.login), password: current });
+  if (check.error?.code === 'invalid_credentials') throw new AccountError(errors().wrongPassword, 'other', 'current');
+  if (check.error) throw authError(check.error);
+  const { error } = await supabase.auth.updateUser({ password: next });
+  if (error) throw authError(error);
 }
 
 /**

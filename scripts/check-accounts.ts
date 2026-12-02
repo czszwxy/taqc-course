@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import type { ProgressData, TaskProgress } from '../src/features/progress/store';
 import { combineProgress } from '../src/features/sync/merge';
-import { authEmailFor, newerSettings, normalizeEmail, normalizeLogin, validateSignIn, validateSignUp, type SignUpForm, type SyncedSettings } from '../src/features/account/rules';
+import { authEmailFor, newerSettings, normalizeEmail, normalizeLogin, validatePasswordChange, validateSignIn, validateSignUp, type SignUpForm, type SyncedSettings } from '../src/features/account/rules';
 
 const T1 = '2026-01-01T10:00:00.000Z';
 const T2 = '2026-01-02T10:00:00.000Z';
@@ -54,6 +54,11 @@ const checks: [string, () => void][] = [
   // No email → login lookup exists any more (it told strangers which emails have accounts): an email gets a hint, not a request.
   ['sign-in with an email asks for the login instead', () => assert.ok((validateSignIn(' anna@example.com ', 'x').identifier ?? '').includes('your login'))],
   ['sign-in needs a password', () => assert.ok(validateSignIn('anna_k', '').password)],
+  ['a password change with good values has no errors', () => assert.deepEqual(validatePasswordChange('secret-123', 'new-secret-456', 'new-secret-456'), {})],
+  ['a password change needs the current password', () => assert.ok(validatePasswordChange('', 'new-secret-456', 'new-secret-456').current)],
+  ['a new password of 9 characters is rejected', () => assert.ok(validatePasswordChange('secret-123', 'secret-12', 'secret-12').password)],
+  ['the new password must differ from the current one', () => assert.ok(validatePasswordChange('secret-123', 'secret-123', 'secret-123').password)],
+  ['the new password must be repeated exactly', () => assert.ok(validatePasswordChange('secret-123', 'new-secret-456', 'new-secret-457').repeat)],
   ['sign-in with both filled has no errors', () => assert.deepEqual(validateSignIn('Anna_K', 'secret-123'), {})],
   ['of two settings copies the newer one wins, whichever side it is on', () => {
     const older = settings(T1, 'light');

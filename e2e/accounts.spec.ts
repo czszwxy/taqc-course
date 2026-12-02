@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { execSync } from 'node:child_process';
+import fs from 'node:fs';
 
 /**
  * User accounts end to end, against the LOCAL Supabase (see playwright.config.ts). Every test makes its own accounts
@@ -32,6 +33,11 @@ const DB_CONTAINER = 'supabase_db_my-university';
  * https://regex101.com/?regex=progress+storage+is+full&testString=ERROR%3A++progress+storage+is+full
  */
 const BUDGET_FULL = /progress storage is full/;
+/** The owner's reset script (README), run here exactly as in the SQL Editor. */
+const RESET_SQL = new URL('../supabase/reset-password.sql', import.meta.url);
+/** Runs SQL as the database owner in the local container; `-t -A` prints bare `a|b|c` rows. */
+const runSql = (sql: string, flags = ''): string =>
+  execSync(`docker exec -i ${DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1 ${flags}`, { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
 /** Postgres error code of a failed CHECK constraint. */
 const CHECK_VIOLATION = '23514';
 const RADIX = 36;
@@ -335,11 +341,7 @@ test('once the progress table is over its budget, saves may shrink but not grow'
   expect(created.error).toBeNull();
   // The real trigger with a budget of 0 bytes, inside a transaction that is rolled back.
   const psql = (body: string): string =>
-    execSync(`docker exec -i ${DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1`, {
-      input: `begin;\ncreate or replace function public.progress_budget_bytes() returns bigint language sql stable set search_path = '' as $$ select 0::bigint $$;\n${body}\nrollback;\n`,
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
+    runSql(`begin;\ncreate or replace function public.progress_budget_bytes() returns bigint language sql stable set search_path = '' as $$ select 0::bigint $$;\n${body}\nrollback;\n`);
   expect(psql(`update public.progress set data = '{}'::jsonb where user_id = '${userId}';`)).toContain('UPDATE 1');
   expect(() => psql(`update public.progress set data = '{"tasks":{"a":1}}'::jsonb where user_id = '${userId}';`)).toThrow(BUDGET_FULL);
 });
@@ -356,6 +358,47 @@ test('the server refuses a password shorter than 10 characters, even without the
   const login = uniqueLogin();
   const result = await client.auth.signUp({ email: standIn(login), password: 'secret-12', options: { data: { login, first_name: 'T', last_name: 'L', email: '' } } });
   expect(result.error?.code).toBe('weak_password');
+});
+
+test('changing the password needs the current one and signs out other devices', async ({ page }) => {
+  const login = uniqueLogin();
+  const newPassword = 'another-pass-456';
+  await signUp(page, { login });
+  await signedIn(page);
+  const otherDevice = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  expect((await otherDevice.auth.signInWithPassword({ email: standIn(login), password: PASSWORD })).error).toBeNull();
+
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await page.getByLabel('Current password').fill('not-my-password');
+  await page.getByLabel('New password').fill(newPassword);
+  await page.getByLabel('Repeat password').fill(newPassword);
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByText('Wrong password.')).toBeVisible();
+
+  await page.getByLabel('Current password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByRole('status')).toContainText('Password changed');
+
+  expect((await otherDevice.auth.refreshSession()).error).not.toBeNull();
+  const fresh = () => createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  expect((await fresh().auth.signInWithPassword({ email: standIn(login), password: PASSWORD })).error).not.toBeNull();
+  expect((await fresh().auth.signInWithPassword({ email: standIn(login), password: newPassword })).error).toBeNull();
+  await syncNow(page);
+});
+
+test("the owner's reset script sets a temporary password and signs the account out everywhere", async () => {
+  const login = uniqueLogin();
+  const device = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const created = await device.auth.signUp({ email: standIn(login), password: PASSWORD, options: { data: { login, first_name: 'T', last_name: 'L', email: '' } } });
+  expect(created.error).toBeNull();
+
+  const script = fs.readFileSync(RESET_SQL, 'utf8').replace("lower('LOGIN')", `lower('${login}')`);
+  const [temporary, changed, ended] = runSql(script, '-t -A').trim().split('|');
+  expect([changed, Number(ended) > 0]).toEqual(['1', true]);
+  expect((await device.auth.refreshSession()).error).not.toBeNull();
+  const fresh = () => createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  expect((await fresh().auth.signInWithPassword({ email: standIn(login), password: PASSWORD })).error).not.toBeNull();
+  expect((await fresh().auth.signInWithPassword({ email: standIn(login), password: temporary })).error).toBeNull();
 });
 
 test('2 MB of drafts saves to the account and loads in another browser', async ({ page, browser }) => {

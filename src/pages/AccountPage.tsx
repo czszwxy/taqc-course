@@ -6,8 +6,8 @@ import { useProgress } from '../features/progress/store';
 import { ago } from '../features/sync/SyncSection';
 import { ACCOUNTS_ENABLED } from '../features/account/client';
 import { AccountError, accountSyncNow, useAccount, type AccountUser } from '../features/account/accountSync';
-import { signIn, signOut, signUp } from '../features/account/auth';
-import { MIN_PASSWORD_LENGTH, validateSignIn, validateSignUp, type FieldErrors, type SignUpForm } from '../features/account/rules';
+import { changePassword, signIn, signOut, signUp } from '../features/account/auth';
+import { MIN_PASSWORD_LENGTH, validatePasswordChange, validateSignIn, validateSignUp, type FieldErrors, type SignUpForm } from '../features/account/rules';
 import { useT } from '../i18n';
 
 /** `/account`: sign in, create an account (with email or login only), or — signed in — the account and its sync. */
@@ -244,6 +244,88 @@ function SignUpFormView(): ReactElement {
   );
 }
 
+function ChangePasswordForm({ login }: { login: string }): ReactElement {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    setFormError(null);
+    setDone(false);
+    const found = validatePasswordChange(current, next, repeat, t.rules);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    setBusy(true);
+    try {
+      await changePassword(current, next);
+      setCurrent('');
+      setNext('');
+      setRepeat('');
+      setDone(true);
+    } catch (err) {
+      showError(err, setErrors, setFormError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button className="btn btn-ghost mt-3" onClick={() => setOpen(true)} aria-expanded={false}>
+        {t.account.changePassword}
+      </button>
+    );
+  }
+  return (
+    <form className="enter mt-5 space-y-4 border-t border-line pt-5" onSubmit={(e) => void submit(e)} noValidate>
+      <h2 className="font-display text-lg font-bold">{t.account.changePassword}</h2>
+      {/* Lets password managers file the new password under the right login. */}
+      <input type="text" name="username" autoComplete="username" value={login} readOnly hidden />
+      <FormError message={formError} />
+      {done && (
+        <div role="status">
+          <Callout tone="ok">{t.account.passwordChanged}</Callout>
+        </div>
+      )}
+      <Field
+        label={t.account.currentPassword}
+        type="password"
+        autoComplete="current-password"
+        value={current}
+        onChange={(e) => setCurrent(e.target.value)}
+        error={errors.current}
+      />
+      <Field
+        label={t.account.newPassword}
+        type="password"
+        autoComplete="new-password"
+        value={next}
+        onChange={(e) => setNext(e.target.value)}
+        error={errors.password}
+        hint={t.account.passwordHint(MIN_PASSWORD_LENGTH)}
+      />
+      <Field
+        label={t.account.repeat}
+        type="password"
+        autoComplete="new-password"
+        value={repeat}
+        onChange={(e) => setRepeat(e.target.value)}
+        error={errors.repeat}
+      />
+      <button className="btn btn-primary" type="submit" disabled={busy}>
+        {busy ? t.account.changingPassword : t.account.changePassword}
+      </button>
+    </form>
+  );
+}
+
 function SignedIn({ user }: { user: AccountUser }): ReactElement {
   const t = useT();
   const { status, error, errorKind, lastSyncedAt } = useAccount();
@@ -296,6 +378,7 @@ function SignedIn({ user }: { user: AccountUser }): ReactElement {
         </button>
       </div>
       <p className="mt-4 text-xs text-faint">{t.account.signOutNote}</p>
+      {!sessionEnded && <ChangePasswordForm login={user.login} />}
     </>
   );
 }

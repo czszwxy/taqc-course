@@ -246,6 +246,7 @@ export const en = {
     identifier: 'Enter your login.',
     loginNotEmail: 'Sign in with your login (the one you chose when you signed up), not your email. Forgot it? Ask the site owner.',
     password: 'Enter your password.',
+    samePassword: 'Pick a new password, not the current one.',
   },
 
   account: {
@@ -277,6 +278,11 @@ export const en = {
     syncNow: 'Sync now',
     signOut: 'Sign out',
     signOutNote: "Signing out removes this account's progress from this browser and brings back what the browser had before.",
+    changePassword: 'Change password',
+    currentPassword: 'Current password',
+    newPassword: 'New password',
+    changingPassword: 'Changing…',
+    passwordChanged: 'Password changed. Other devices that were signed in have to sign in again.',
     accounts: 'Accounts',
     notSetUpBefore: 'Accounts are not set up on this copy of the app. Your progress is kept in this browser — use ',
     notSetUpLink: 'Settings → Export',
@@ -289,6 +295,7 @@ export const en = {
     errors: {
       loginTaken: 'This login is taken. Try another one.',
       wrongCredentials: 'Wrong login or password.',
+      wrongPassword: 'Wrong password.',
       tooMany: 'Too many attempts. Wait a minute and try again.',
       misconfigured: 'Accounts are not set up correctly ("Confirm email" is on in Supabase). Tell the site owner.',
       offline: 'No connection. Check the internet and try again.',

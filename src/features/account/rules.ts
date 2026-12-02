@@ -31,7 +31,7 @@ export interface SignUpForm {
   withEmail: boolean;
 }
 
-type Field = Exclude<keyof SignUpForm, 'withEmail'> | 'identifier';
+type Field = Exclude<keyof SignUpForm, 'withEmail'> | 'identifier' | 'current';
 export type FieldErrors = Partial<Record<Field, string>>;
 
 /** The settings an account keeps: newer copy wins (see newerSettings). */
@@ -90,6 +90,20 @@ export function validateSignIn(identifier: string, password: string, m: RuleText
   return errorsOf([
     ['identifier', identifierError(identifier, m)],
     ['password', !password && m.password],
+  ]);
+}
+
+function newPasswordError(current: string, next: string, m: RuleTexts): string | false {
+  if (next.length < MIN_PASSWORD_LENGTH) return m.shortPassword(MIN_PASSWORD_LENGTH);
+  return next === current && m.samePassword;
+}
+
+/** Changing the password: the current one (the server checks it), a new one long enough and different, repeated. */
+export function validatePasswordChange(current: string, next: string, repeat: string, m: RuleTexts = en.rules): FieldErrors {
+  return errorsOf([
+    ['current', !current && m.password],
+    ['password', newPasswordError(current, next, m)],
+    ['repeat', repeat !== next && m.mismatch],
   ]);
 }
 

@@ -28,14 +28,21 @@ The app works without this: with empty values in `.env` there is no Sign in butt
   and syncs later): open the dashboard and press **Restore project**.
 - Users are listed under **Authentication → Users**; deleting one also deletes their profile and progress.
   Do not add users from the dashboard — the sign-up trigger refuses accounts created without the app.
-- Forgot password: there is no reset email (no mail service). In **SQL Editor** run, with the learner's login:
-  `update auth.users set encrypted_password = extensions.crypt('NEW-PASSWORD', extensions.gen_salt('bf')) where email = 'LOGIN@users.my-university.invalid';`
-  and give them the new password.
+- Forgot password: there is no reset email (no mail service), so you reset it by hand. Anyone can write to you
+  claiming a login, so first make sure the request really comes from that learner: it comes from the email in their
+  profile (`select email from public.profiles where login = 'LOGIN';`), or they can tell you something only they know
+  (which lessons they finished, roughly when they signed up). A login-only account with no such proof: decline — they
+  can create a new account. Then paste [reset-password.sql](reset-password.sql) into **SQL Editor**, put their login in
+  place of `LOGIN` and run it: it sets a random temporary password, signs the account out everywhere and shows the
+  temporary password once. Send it to them and ask them to change it at once (account page → **Change password**).
+  Learners who still know their password change it there themselves; that also signs out their other devices.
 - Forgot login: learners sign in with their login only (there is no sign-in by email: it would tell strangers
   which emails have an account). If they gave an email, find it in **SQL Editor**:
   `select login from public.profiles where email = lower('THEIR-EMAIL');` (an email may belong to several accounts).
-- A learner's saved progress is limited to 10 MB of JSON (`progress_data_size`), so one account cannot fill the
-  free database; a save over the limit shows a sync error in the app.
+- A learner's saved progress is limited to 3 MB of JSON (`progress_data_size`), and once the whole progress table
+  passes 300 MB (`progress_budget_bytes()`) saves may only shrink, so sign-ups cannot fill the free database. A save
+  over either limit shows a sync error in the app. If the budget fills up, look for spam accounts under
+  **Authentication → Users** and delete them.
 - Free plan backups are not automatic: Settings → Export / Import in the app still works per learner.
 
 ## Local copy for tests (needs Docker Desktop)
