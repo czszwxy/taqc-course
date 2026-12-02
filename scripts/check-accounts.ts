@@ -42,7 +42,8 @@ const checks: [string, () => void][] = [
   ['a login must start with a letter or digit', () => assert.ok(validateSignUp(form({ login: '-anna' })).login)],
   ['a login with a space inside is rejected', () => assert.ok(validateSignUp(form({ login: 'anna k' })).login)],
   ['a login typed with capitals passes (it is lowercased)', () => assert.equal(validateSignUp(form({ login: ' Anna.K ' })).login, undefined)],
-  ['a password under 8 characters is rejected', () => assert.ok(validateSignUp(form({ password: 'short', repeat: 'short' })).password)],
+  ['a password of 9 characters is rejected', () => assert.ok(validateSignUp(form({ password: 'secret-12', repeat: 'secret-12' })).password)],
+  ['a password of 10 characters is accepted', () => assert.equal(validateSignUp(form({ password: 'secret-123', repeat: 'secret-123' })).password, undefined)],
   ['the repeated password must match', () => assert.ok(validateSignUp(form({ repeat: 'secret-124' })).repeat)],
   ['first and last name are required (spaces do not count)', () => {
     const errors = validateSignUp(form({ firstName: '  ', lastName: '' }));

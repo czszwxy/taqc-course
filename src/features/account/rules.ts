@@ -7,7 +7,7 @@ import { en, type Dict } from '../../i18n/en';
  * address made from its login (`.invalid` can never receive mail); the real email, if any, lives in the profile.
  */
 export const AUTH_EMAIL_DOMAIN = 'users.my-university.invalid';
-export const MIN_PASSWORD_LENGTH = 8;
+export const MIN_PASSWORD_LENGTH = 10;
 export const MAX_NAME_LENGTH = 50;
 /**
  * A lowercased login: 3–30 of a–z 0-9 . _ - starting with a letter or digit. Matches "anna_k", "qa.2026"; rejects "ab", "-anna", "anna k".

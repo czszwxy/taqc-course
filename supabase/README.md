@@ -12,7 +12,7 @@ The app works without this: with empty values in `.env` there is no Sign in butt
 3. **Authentication → Sign In / Providers → Email**:
    - **Confirm email: OFF** — accounts sign in with a made-up address `<login>@users.my-university.invalid`, which can
      never receive mail; with confirmation on, every sign-up fails.
-   - Minimum password length: **8**.
+   - Minimum password length: **10**.
 4. **Project Settings → API**: copy the **Project URL** and the **Publishable** key into `.env`:
    ```
    VITE_SUPABASE_URL=https://xxxx.supabase.co

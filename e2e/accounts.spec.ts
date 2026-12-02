@@ -351,6 +351,13 @@ test('a real address cannot be registered as a login', async () => {
   expect(result.error).not.toBeNull();
 });
 
+test('the server refuses a password shorter than 10 characters, even without the app', async () => {
+  const client = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const login = uniqueLogin();
+  const result = await client.auth.signUp({ email: standIn(login), password: 'secret-12', options: { data: { login, first_name: 'T', last_name: 'L', email: '' } } });
+  expect(result.error?.code).toBe('weak_password');
+});
+
 test('2 MB of drafts saves to the account and loads in another browser', async ({ page, browser }) => {
   await page.goto('/');
   await page.evaluate((size) => {
