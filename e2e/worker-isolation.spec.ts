@@ -6,7 +6,10 @@ import { expect, test, type Page } from '@playwright/test';
  * The code comes in as a saved draft, like a draft from an imported progress file would.
  */
 
-const RUN_TIMEOUT_MS = 45_000;
+/** The first run in a dev server loads the compiler or Python cold, and Vite may reload the page once meanwhile. */
+const ONE_RUN_MS = 25_000;
+const ALL_RUNS_MS = 100_000;
+test.describe.configure({ timeout: ALL_RUNS_MS + ONE_RUN_MS });
 const TS_TASK = { path: '/learn/11-ts-basics/01-js-and-ts/03-console-log', id: '11-ts-basics/01-js-and-ts/03-console-log' };
 const PY_TASK = { path: '/learn/21-python-basics/01-first-program/02-print-report', id: '21-python-basics/01-first-program/02-print-report' };
 
@@ -21,7 +24,8 @@ names = ["BroadcastChannel", "indexedDB", "caches", "Worker", "SharedWorker"]
 print("reachable:" + ",".join(n for n in names if hasattr(js, n)) + ":fetch=" + str(hasattr(js, "fetch")))
 `;
 
-async function runDraft(page: Page, task: { path: string; id: string }, code: string): Promise<void> {
+/** Opens the task with `code` as its saved draft and presses Run until `expected` is printed (a reload eats a click). */
+async function runDraft(page: Page, task: { path: string; id: string }, code: string, expected: string): Promise<void> {
   await page.addInitScript(
     ({ id, draft }) => {
       const progress = { tasks: {}, drafts: { [id]: draft }, draftTimes: {}, theoryRead: {}, verifiedLinks: {}, undone: {} };
@@ -30,15 +34,16 @@ async function runDraft(page: Page, task: { path: string; id: string }, code: st
     { id: task.id, draft: code },
   );
   await page.goto(task.path);
-  await page.getByRole('button', { name: '▶ Run', exact: true }).click();
+  await expect(async () => {
+    await page.getByRole('button', { name: '▶ Run', exact: true }).click();
+    await expect(page.getByText(expected)).toBeVisible({ timeout: ONE_RUN_MS });
+  }).toPass({ timeout: ALL_RUNS_MS });
 }
 
 test('TypeScript task code cannot reach the app origin’s channels and storage', async ({ page }) => {
-  await runDraft(page, TS_TASK, TS_PROBE);
-  await expect(page.getByText('reachable::fetch=function')).toBeVisible({ timeout: RUN_TIMEOUT_MS });
+  await runDraft(page, TS_TASK, TS_PROBE, 'reachable::fetch=function');
 });
 
 test('Python task code cannot reach the app origin’s channels and storage', async ({ page }) => {
-  await runDraft(page, PY_TASK, PY_PROBE);
-  await expect(page.getByText('reachable::fetch=True')).toBeVisible({ timeout: RUN_TIMEOUT_MS });
+  await runDraft(page, PY_TASK, PY_PROBE, 'reachable::fetch=True');
 });
