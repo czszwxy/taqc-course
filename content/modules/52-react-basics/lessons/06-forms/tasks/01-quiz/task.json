@@ -1,0 +1,77 @@
+{
+  "type": "quiz",
+  "title": "Forms in React quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "controlled",
+      "kind": "single",
+      "text": "Що таке кероване поле?",
+      "options": [
+        { "text": "Значення живе в стані: `value={x}` і `onChange`, що викликає `setX`", "correct": true },
+        { "text": "Поле з атрибутом `required`" },
+        { "text": "Поле, значення якого читають через querySelector під час надсилання" }
+      ]
+    },
+    {
+      "id": "readonly",
+      "kind": "single",
+      "text": "`<input value={city} />` без onChange — що буде?",
+      "options": [
+        { "text": "Поле не змінюється при друкуванні, а React попереджає в Console", "correct": true },
+        { "text": "Поле працює як звичайне" },
+        { "text": "Помилка компіляції TypeScript" }
+      ]
+    },
+    {
+      "id": "checkbox",
+      "kind": "single",
+      "text": "Як зробити керований прапорець «Підписатися на новини»?",
+      "options": [
+        { "text": "`checked={subscribed}` і `onChange={(e) => setSubscribed(e.target.checked)}`", "correct": true },
+        { "text": "`value={subscribed}` і `e.target.value`", "explain": "Для прапорця стан — це `checked`, а `value` — лише рядок, що піде на сервер." },
+        { "text": "`selected={subscribed}`" }
+      ]
+    },
+    {
+      "id": "select",
+      "kind": "single",
+      "text": "Як задати вибраний пункт у `<select>` у React?",
+      "options": [
+        { "text": "`value={level}` на самому `<select>`", "correct": true },
+        { "text": "`selected` на потрібному `<option>`" },
+        { "text": "`defaultChecked` на `<option>`" }
+      ]
+    },
+    {
+      "id": "prevent",
+      "kind": "single",
+      "text": "Обробник `onSubmit` забув `event.preventDefault()`. Що побачить людина?",
+      "options": [
+        { "text": "Сторінка перезавантажиться, введене й стан зникнуть", "correct": true },
+        { "text": "Нічого не зміниться" },
+        { "text": "React автоматично скасує надсилання" }
+      ]
+    },
+    {
+      "id": "aria",
+      "kind": "single",
+      "text": "Як пов'язати текст помилки з полем для екранного читача?",
+      "options": [
+        { "text": "`aria-invalid` на полі й `aria-describedby` з id елемента помилки", "correct": true },
+        { "text": "Зробити текст червоним" },
+        { "text": "Поставити помилку в `placeholder`" }
+      ]
+    },
+    {
+      "id": "reset",
+      "kind": "single",
+      "text": "Як очистити керовану форму після успішного надсилання?",
+      "options": [
+        { "text": "Покласти в стан порожні значення: `setName('')`, `setText('')`", "correct": true },
+        { "text": "`form.reset()` — React сам оновить стан" },
+        { "text": "Перезавантажити сторінку" }
+      ]
+    }
+  ]
+}

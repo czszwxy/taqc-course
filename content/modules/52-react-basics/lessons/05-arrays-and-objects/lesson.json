@@ -1,0 +1,42 @@
+{
+  "title": "Arrays and objects in state",
+  "minutes": 60,
+  "summary": "React порівнює стан за посиланням: змінений на місці масив чи об'єкт не перемальовується; оновлення без мутацій — додати [...items, x], видалити filter, змінити один елемент map + {...item, поле}, сортувати копію; методи, що мутують (push, splice, sort, reverse, присвоєння полю), і ті, що повертають нове; похідні значення (сума, кількість) обчислюють під час малювання, а не тримають у стані",
+  "resources": [
+    {
+      "title": "React docs: Updating Arrays in State",
+      "url": "https://react.dev/learn/updating-arrays-in-state",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: Updating Objects in State",
+      "url": "https://react.dev/learn/updating-objects-in-state",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: Choosing the State Structure",
+      "url": "https://react.dev/learn/choosing-the-state-structure",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "MDN: Spread syntax (...)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: React immutable state updates arrays objects",
+      "url": "https://www.youtube.com/results?search_query=react+update+array+object+state+immutable",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

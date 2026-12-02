@@ -1,0 +1,77 @@
+{
+  "type": "quiz",
+  "title": "Props quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "what",
+      "kind": "single",
+      "text": "Що отримує `function Recipe(props)` при виклику `<Recipe title=\"Вареники\" minutes={40} />`?",
+      "options": [
+        { "text": "Об'єкт `{ title: 'Вареники', minutes: 40 }`", "correct": true },
+        { "text": "Два окремі аргументи: 'Вареники' і 40" },
+        { "text": "Рядок 'Вареники 40'" }
+      ]
+    },
+    {
+      "id": "number",
+      "kind": "single",
+      "text": "Як передати число 40 у prop `minutes`?",
+      "options": [
+        { "text": "`minutes={40}`", "correct": true },
+        { "text": "`minutes=\"40\"`", "explain": "Так це рядок \"40\" — TypeScript скаже, що очікується number." },
+        { "text": "`minutes=40`" }
+      ]
+    },
+    {
+      "id": "bool",
+      "kind": "single",
+      "text": "Що означає `<NewsCard title=\"…\" featured />`?",
+      "options": [
+        { "text": "`featured` дорівнює `true`", "correct": true },
+        { "text": "`featured` дорівнює рядку \"featured\"" },
+        { "text": "Помилка: prop без значення" }
+      ]
+    },
+    {
+      "id": "optional",
+      "kind": "single",
+      "text": "Як зробити prop `tag` необов'язковим зі значенням «Новини»?",
+      "options": [
+        { "text": "`tag?: string` в інтерфейсі і `{ tag = 'Новини' }` у параметрах", "correct": true },
+        { "text": "`tag: string = 'Новини'` в інтерфейсі" },
+        { "text": "Перевіряти `if (!tag) tag = 'Новини'` усередині і змінювати prop" }
+      ]
+    },
+    {
+      "id": "children",
+      "kind": "single",
+      "text": "`<Panel title=\"Погода\"><p>+21°</p></Panel>` — де `Panel` знайде `<p>+21°</p>`?",
+      "options": [
+        { "text": "У prop `children`", "correct": true },
+        { "text": "У prop `content`" },
+        { "text": "Ніде: вміст між тегами компонента ігнорується" }
+      ]
+    },
+    {
+      "id": "readonly",
+      "kind": "single",
+      "text": "Компонент хоче показати назву великими літерами. Як правильно?",
+      "options": [
+        { "text": "Обчислити нове значення: `const shown = title.toUpperCase();` і вивести `{shown}`", "correct": true },
+        { "text": "`props.title = props.title.toUpperCase()`", "explain": "Props лише для читання — їх не змінюють." },
+        { "text": "Попросити TypeScript дозволити зміну props" }
+      ]
+    },
+    {
+      "id": "direction",
+      "kind": "single",
+      "text": "Як дані рухаються між компонентами в React?",
+      "options": [
+        { "text": "Згори вниз: батько передає props дітям", "correct": true },
+        { "text": "Знизу вгору: діти змінюють props батька" },
+        { "text": "Будь-який компонент читає будь-які props інших" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "type": "web",
+  "title": "A product hero in JSX",
+  "statement": "Збери в `main.tsx` компонент `ProductHero` — верх сторінки товару. Дані вже лежать в об'єкті `product`; бери їх звідти, а не пиши готові числа (HTML і CSS не змінюй):\n\n1. `<h1>` — назва товару.\n2. `<p className=\"price\">` з ціною `2499 грн`, усередині `<s>` зі старою ціною `2999 грн` і `<span className=\"discount\">` зі знижкою `-17%` (обчисли: `Math.round((1 - price / oldPrice) * 100)`).\n3. Рейтинг: `<div className=\"stars\" style={{ width: … }}>` — ширина у відсотках `rating / 5 * 100` (для 4.7 — `94%`), а поруч текст `4.7 ★ · 128 відгуків`.\n4. Поле кількості: `<label htmlFor=\"qty\">Кількість</label>` і `<input id=\"qty\" type=\"number\" min={1} defaultValue={1} />`.\n5. Кнопка `<button type=\"button\" className=\"buy\">Купити</button>`.\n\nКомпонент повертає кілька елементів поруч — обгорни їх у фрагмент `<>…</>` або в `<section className=\"hero\">`.",
+  "codeRules": [
+    { "kind": "forbid", "pattern": "\\b(17|94)\\s*%|2\\s?499\\s*грн|2\\s?999\\s*грн", "message": "Не пиши готові числа — бери їх з product і обчислюй у { }.", "file": "main.tsx" },
+    { "kind": "require", "pattern": "product\\.price", "message": "Ціну бери з product.price.", "file": "main.tsx" }
+  ],
+  "hints": [
+    "Числа виводь у фігурних дужках: `<p className=\"price\">{product.price} грн <s>{product.oldPrice} грн</s></p>`.",
+    "Знижку порахуй перед return: `const discount = Math.round((1 - product.price / product.oldPrice) * 100);` і виведи `-{discount}%`.",
+    "Стиль у JSX — об'єкт: `` style={{ width: `${(product.rating / 5) * 100}%` }} ``. А `for` у label пишеться `htmlFor`."
+  ],
+  "explanation": "JSX — це JavaScript: усе, що змінюється, — у `{ }`, а атрибути, що збігаються зі словами мови, мають інші назви (`className`, `htmlFor`). Стиль — об'єкт з camelCase-властивостями, числа передаються без лапок (`min={1}`).\n\nТипові помилки: `class` і `for` (TypeScript одразу підкаже), `style=\"width: 94%\"` рядком, готові числа в розмітці замість обчислення — завтра ціна зміниться, а сторінка ні."
+}

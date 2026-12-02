@@ -388,7 +388,7 @@ export const pythonTaskSchema = z.object({
 });
 
 /** Files of a web page task, in editor-tab order. */
-export const WEB_FILES = ['index.html', 'styles.css', 'main.ts'] as const;
+export const WEB_FILES = ['index.html', 'styles.css', 'main.ts', 'main.tsx'] as const;
 export type WebFile = (typeof WEB_FILES)[number];
 /** Width of the hidden page the checks of a web task run on (CSS pixels), unless the task sets `viewport`. */
 export const DEFAULT_WEB_VIEWPORT = 1024;

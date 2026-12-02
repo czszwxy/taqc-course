@@ -1,0 +1,12 @@
+{
+  "type": "web",
+  "variantOf": "02-quantity-and-like",
+  "title": "An FAQ where one answer is open at a time",
+  "statement": "Сторінка допомоги Gadgetly показує часті питання з масиву `questions`. Допиши компонент `Faq` у `main.tsx` (HTML і CSS не змінюй):\n\n1. Для кожного питання (`key` — його `id`): `<h3><button type=\"button\" aria-expanded=… aria-controls=\"answer-delivery\">Питання</button></h3>` і під ним `<div id=\"answer-delivery\" hidden=…>Відповідь</div>` — замість `delivery` — `id` питання.\n2. Спершу всі відповіді сховані, у кнопок `aria-expanded=\"false\"`.\n3. Клік по питанню відкриває його відповідь і **закриває** відкриту раніше. Клік по відкритому питанню закриває його.\n\nЗапам'ятовуй у стані **одне** значення — `id` відкритого питання або `null`.",
+  "hints": [
+    "`const [openId, setOpenId] = useState<string | null>(null);`",
+    "Усередині map: `const open = item.id === openId;` → `aria-expanded={open}`, `hidden={!open}`.",
+    "Клік: `onClick={() => setOpenId(open ? null : item.id)}`."
+  ],
+  "explanation": "Коли «відкритим може бути лише одне», стан — не масив прапорців, а один `id`: з нього кожен пункт сам обчислює, чи він відкритий. Так неможливо випадково відкрити два одразу. Атрибути `aria-expanded` і `hidden` виводяться з того самого значення, тому завжди узгоджені.\n\nТипові помилки: окремий `useState` у кожному пункті (тоді вони не знають один про одного), забутий `key`, `aria-expanded`, що не змінюється разом з показом."
+}

@@ -1,0 +1,35 @@
+{
+  "title": "Mini project: a shopping list",
+  "minutes": 90,
+  "summary": "Збери все разом у React: стан як масив об'єктів з id, кероване поле додавання з перевіркою (порожнє, дублікат, кількість), відмітка «куплено» без мутацій, фільтр-перемикачі з aria-pressed, похідні лічильники й порожні стани, збереження в localStorage ефектом і відновлення з перевіркою; рев'ю чужого компонента",
+  "resources": [
+    {
+      "title": "React docs: Thinking in React",
+      "url": "https://react.dev/learn/thinking-in-react",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: Managing State",
+      "url": "https://react.dev/learn/managing-state",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: You Might Not Need an Effect",
+      "url": "https://react.dev/learn/you-might-not-need-an-effect",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: build a todo app with React and TypeScript",
+      "url": "https://www.youtube.com/results?search_query=react+typescript+todo+app+localstorage+tutorial",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

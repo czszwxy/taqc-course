@@ -64,6 +64,28 @@ function reportError(error: unknown): void {
 /* ---------- console ---------- */
 
 const realConsole = { ...console };
+
+/*
+ * A console format placeholder: matches "%s", "%d", "%o", "%c" and "%%", rejects "%x" and the "%" of "100% ".
+ * https://regex101.com/?regex=%25%5BsdifoOc%25%5D&flags=g
+ */
+const FORMAT_PLACEHOLDER = /%[sdifoOc%]/g;
+const show = (value: unknown): string => (typeof value === 'string' ? value : format(value));
+
+/** One console line as the browser prints it: `console.log('Hi %s', name)` → "Hi Olena" (React's warnings use %s). */
+function consoleText(args: unknown[]): string {
+  const [first, ...rest] = args;
+  if (typeof first !== 'string' || !first.includes('%')) return args.map(show).join(' ');
+  const queue = [...rest];
+  const fill = (placeholder: string): string => {
+    if (placeholder === '%%') return '%';
+    const value = queue.shift();
+    // %c styles the text in DevTools: the style itself is not printed.
+    return placeholder === '%c' ? '' : show(value);
+  };
+  return [first.replace(FORMAT_PLACEHOLDER, fill), ...queue.map(show)].join(' ');
+}
+
 LOG_LEVELS.forEach((level) => {
   Object.defineProperty(console, level, {
     configurable: true,
@@ -71,7 +93,7 @@ LOG_LEVELS.forEach((level) => {
     value: (...args: unknown[]) => {
       if (pageLogs.length > MAX_LINES) return;
       realConsole[level](...args);
-      const log = pageLogs.length === MAX_LINES ? LINES_CUT : { level, text: args.map((a) => (typeof a === 'string' ? a : format(a))).join(' ') };
+      const log = pageLogs.length === MAX_LINES ? LINES_CUT : { level, text: consoleText(args) };
       pageLogs.push(log);
       if (!checking) post({ type: 'log', log });
     },
@@ -314,6 +336,8 @@ async function runTests(tests: string): Promise<void> {
     visit: config.visit,
     localStorage: storage,
     pageLogs: () => pageLogs.map((log) => log.text),
+    /** console.warn / console.error lines only — React's warnings (a list without keys…) are console.error. */
+    pageWarnings: () => pageLogs.filter((log) => log.level === 'warn' || log.level === 'error').map((log) => log.text),
     pageErrors: () => [...pageErrors],
     fetchCalls: () => fetchCalls.map((call) => ({ ...call })),
     ...fetchControls,

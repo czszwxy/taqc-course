@@ -1,0 +1,37 @@
+{
+  "type": "table",
+  "title": "From HTML to JSX",
+  "statement": "Ти переносиш сторінку бібліотеки з HTML у React-компонент. Що написати в JSX замість кожного шматка?",
+  "givenColumns": ["HTML"],
+  "answerColumns": [
+    {
+      "id": "jsx",
+      "label": "У JSX",
+      "options": [
+        "className=\"…\"",
+        "htmlFor=\"…\"",
+        "style={{ … }} — об'єкт",
+        "onClick={функція}",
+        "закрити тег: <… />",
+        "{змінна} у фігурних дужках",
+        "фрагмент <>…</>",
+        "так і лишається"
+      ]
+    }
+  ],
+  "rows": [
+    { "given": ["`<div class=\"book\">`"], "answers": { "jsx": "className=\"…\"" } },
+    { "given": ["`<label for=\"search\">Пошук</label>`"], "answers": { "jsx": "htmlFor=\"…\"" } },
+    { "given": ["`<p style=\"color: gray; font-size: 14px\">`"], "answers": { "jsx": "style={{ … }} — об'єкт" }, "explain": "У JSX: `style={{ color: 'gray', fontSize: 14 }}` — camelCase і числа без px." },
+    { "given": ["`<button onclick=\"reserve()\">Забронювати</button>`"], "answers": { "jsx": "onClick={функція}" }, "explain": "`onClick={reserve}` — передаємо функцію, а не рядок і не виклик `reserve()`." },
+    { "given": ["`<img src=\"cover.jpg\" alt=\"Обкладинка\">`"], "answers": { "jsx": "закрити тег: <… />" } },
+    { "given": ["`<h1>Привіт, читачу</h1>`, де ім'я лежить у змінній `name`"], "answers": { "jsx": "{змінна} у фігурних дужках" } },
+    { "given": ["Компонент повертає `<h2>` і `<p>` поруч, без спільного батька"], "answers": { "jsx": "фрагмент <>…</>" } },
+    { "given": ["`<button aria-label=\"Закрити\" data-id=\"42\">`"], "answers": { "jsx": "так і лишається" }, "explain": "`aria-*` і `data-*` у JSX пишуться так само, як в HTML." }
+  ],
+  "hints": [
+    "Слова, зарезервовані в JavaScript (`class`, `for`), у JSX мають інші назви.",
+    "Усе, що не рядок, — у фігурних дужках: змінні, числа, функції, об'єкт стилю."
+  ],
+  "explanation": "JSX — JavaScript, тому атрибути, що збігаються з ключовими словами мови, перейменовані (`className`, `htmlFor`), події пишуться в camelCase і отримують функцію, стиль — об'єкт, а кожен тег закритий. `aria-*` і `data-*` лишаються як є."
+}

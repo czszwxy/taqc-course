@@ -1,0 +1,42 @@
+{
+  "type": "written",
+  "title": "Review a teammate's React component",
+  "statement": "Колега надіслав(ла) на рев'ю компонент списку тікетів служби підтримки. Знайди проблеми й запропонуй виправлення:\n\n```tsx\nfunction TicketList({ tickets }: { tickets: Ticket[] }) {\n  const [query, setQuery] = useState('');\n  const [shown, setShown] = useState(tickets);\n  const [count, setCount] = useState(tickets.length);\n\n  useEffect(() => {\n    setShown(tickets.filter((t) => t.subject.includes(query)));\n    setCount(shown.length);\n  });\n\n  function close(ticket: Ticket) {\n    ticket.closed = true;\n    setShown(shown);\n  }\n\n  return (\n    <div>\n      <input value={query} />\n      <p>Знайдено: {count}</p>\n      <ul>\n        {shown.map((t, i) => (\n          <li key={i} class=\"ticket\">\n            {t.subject}\n            <button onClick={close(t)}>Закрити</button>\n          </li>\n        ))}\n      </ul>\n      {tickets.length && <p>Усього: {tickets.length}</p>}\n    </div>\n  );\n}\n```",
+  "fields": [
+    { "id": "problems", "label": "Проблеми (по одній у рядку)", "kind": "list" },
+    { "id": "fixes", "label": "Як виправити", "kind": "textarea" },
+    { "id": "first", "label": "Що виправити першим і чому", "kind": "textarea" }
+  ],
+  "rules": [
+    { "field": "problems", "check": "minItems", "value": 6, "message": "Знайди щонайменше 6 проблем." },
+    { "field": "any", "check": "mentionsAny", "value": ["залежн", "dependenc", "цикл", "loop"], "message": "Що робить useEffect без масиву залежностей, який ставить стан?" },
+    { "field": "any", "check": "mentionsAny", "value": ["onchange"], "message": "Чи можна надрукувати щось у полі пошуку?" },
+    { "field": "any", "check": "mentionsAny", "value": ["мутац", "mutat", "ticket.closed", "той самий масив"], "message": "Що не так з close: ticket.closed = true і setShown(shown)?" },
+    { "field": "any", "check": "mentionsAny", "value": ["key"], "message": "Подивися на key у списку, який фільтрують." },
+    { "field": "any", "check": "mentionsAny", "value": ["обчисл", "похідн", "derived", "зайвий стан", "дублю"], "message": "Чи потрібні shown і count як окремий стан?" }
+  ],
+  "model": {
+    "problems": [
+      "useEffect без масиву залежностей ставить стан → нове малювання → знову ефект: нескінченний цикл",
+      "shown і count — похідні дані, збережені як стан; count ще й рахується зі старого shown",
+      "close мутує ticket (props!) і передає в setShown той самий масив — React не перемалює",
+      "input має value без onChange — поле не друкує, у Console попередження",
+      "key={i} у відфільтрованому списку — після фільтрації рядки переплутаються",
+      "class замість className — TypeScript підкреслить",
+      "onClick={close(t)} викликає close під час малювання для кожного рядка",
+      "{tickets.length && …} при 0 тікетах покаже «0»",
+      "Пошук чутливий до регістру (includes без toLowerCase)"
+    ],
+    "fixes": "Прибрати shown, count і ефект: const shown = tickets.filter((t) => t.subject.toLowerCase().includes(query.trim().toLowerCase())); і показувати shown.length. Поле: value={query} onChange={(e) => setQuery(e.target.value)}. Закриття — не мутувати props: стан тікетів живе в батька, який отримує onClose(id) і робить setTickets(tickets.map((t) => (t.id === id ? { ...t, closed: true } : t))). key={t.id}, className=\"ticket\", onClick={() => onClose(t.id)}, type=\"button\". Умова {tickets.length > 0 && …}.",
+    "first": "Першим — ефект без залежностей: нескінченний цикл малювань вішає вкладку і заважає всьому іншому. Його ж зникнення прибирає зайвий стан shown / count. Далі — мутацію props і close(t) у малюванні: вони ламають дані й поведінку кнопок."
+  },
+  "checklist": [
+    "Знайшов(ла) нескінченний цикл ефекту і зайвий (похідний) стан",
+    "Помітив(ла) мутацію props і той самий масив у сеттері",
+    "Згадав(ла) value без onChange, key={index}, class і виклик close(t) під час малювання",
+    "Пастка {length && …} з нулем",
+    "Запропонував(ла) обчислювати shown з query і tickets, а закриття — через стан батька й onClose(id)"
+  ],
+  "hints": ["Пройдися по уроках модуля: похідні дані (5), стан і події (4), списки й key (3), форми (6), ефекти (8)."],
+  "explanation": "У компоненті зібрано найчастіші помилки початківців у React: дубльований стан з ефектом-синхронізатором (і нескінченним циклом), мутація props, поле без onChange, key з індексу, виклик обробника під час малювання і `&&` з нулем. Майже всі лікуються одним принципом: мінімальний стан, усе інше — обчислення, а зміни — новими значеннями через сеттери."
+}

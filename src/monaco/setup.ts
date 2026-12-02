@@ -20,6 +20,8 @@ import { TEST_GLOBALS_DTS } from '../runner/harness-dts';
 const ts = monaco.languages.typescript;
 /** TypeScript's ModuleDetectionKind.Force (Monaco does not export the enum). */
 const MODULE_DETECTION_FORCE = 3;
+/** TypeScript's JsxEmit.ReactJSX: JSX in .tsx files means React's automatic runtime, as in the app's compiler. */
+const JSX_REACT_JSX = 4;
 ts.typescriptDefaults.setCompilerOptions({
   target: ts.ScriptTarget.ES2020,
   module: ts.ModuleKind.ESNext,
@@ -30,7 +32,21 @@ ts.typescriptDefaults.setCompilerOptions({
   noEmit: true,
   // Every file is a module, as in the app's own compiler: a page script's `const name` must not clash with window.name.
   moduleDetection: MODULE_DETECTION_FORCE,
+  jsx: JSX_REACT_JSX,
 });
+
+let reactTypes: Promise<void> | null = null;
+
+async function addReactTypes(): Promise<void> {
+  const { default: files } = await import('virtual:ts-react-types');
+  Object.entries(files).forEach(([file, text]) => ts.typescriptDefaults.addExtraLib(text, `file://${file}`));
+}
+
+/** React's types for .tsx editors (React tasks, module 52+): ~1.1 MB, loaded once, when the first React task opens. */
+export function ensureReactTypes(): Promise<void> {
+  reactTypes ??= addReactTypes();
+  return reactTypes;
+}
 ts.typescriptDefaults.setEagerModelSync(true);
 // describe / it / expect for tasks where the learner writes tests.
 ts.typescriptDefaults.addExtraLib(TEST_GLOBALS_DTS, 'file:///qa-academy/test-globals.d.ts');

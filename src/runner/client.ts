@@ -1,4 +1,5 @@
 import type { CompileDiagnostic, CompileResult } from './compiler';
+import type { ScriptFile } from './web-page';
 import type { ExecOutput, TestResult, LogEntry } from './harness';
 import { HARNESS_DTS } from './harness-dts';
 import { evaluateTestSuite, type MutantInfo, type SuiteResult } from './mutation';
@@ -40,21 +41,29 @@ function compile(files: Record<string, string>, dom = false): Promise<CompileRep
   });
 }
 
-/** Where the learner's script lives for the compiler; its errors point at this file. */
-export const PAGE_SCRIPT_PATH = '/main.ts';
-
 export interface ScriptCompileResult {
   /** The emitted JavaScript (also when there are type errors — the page still runs, like with a real dev server). */
   js?: string;
   diagnostics: CompileDiagnostic[];
   fatal?: string;
+  /** React tasks (main.tsx): the React bundle the page loads before its script. */
+  vendor?: string;
 }
 
-/** Compiles the main.ts of a web page task (module 51+) with the browser's types. */
-export async function compilePageScript(code: string): Promise<ScriptCompileResult> {
-  const c = await compile({ [PAGE_SCRIPT_PATH]: code }, true);
+/** React for the pages of React tasks (~430 KB, development build) — downloaded only when a React task opens. */
+async function loadReactBundle(): Promise<string> {
+  const { default: code } = await import('virtual:frame-react');
+  return code;
+}
+
+/**
+ * Compiles the page script of a web page task with the browser's types: main.ts (module 51+) or main.tsx with
+ * JSX and React's types (module 52+). The compiler sees it at `/<file>`, so its errors point at that file.
+ */
+export async function compilePageScript(code: string, file: ScriptFile = 'main.ts'): Promise<ScriptCompileResult> {
+  const [c, vendor] = await Promise.all([compile({ [`/${file}`]: code }, true), file === 'main.tsx' ? loadReactBundle() : undefined]);
   if (c.fatal) return { diagnostics: [], fatal: c.fatal };
-  return { js: c.outputs['/main.js'], diagnostics: c.diagnostics.filter((d) => d.category === 'error') };
+  return { js: c.outputs['/main.js'], diagnostics: c.diagnostics.filter((d) => d.category === 'error'), vendor };
 }
 
 /** Starts the compiler worker early so the first check is fast. */

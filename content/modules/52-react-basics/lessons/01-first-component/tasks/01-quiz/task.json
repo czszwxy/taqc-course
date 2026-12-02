@@ -1,0 +1,87 @@
+{
+  "type": "quiz",
+  "title": "JSX quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "capital",
+      "kind": "single",
+      "text": "Чому компонент назвали `BookCard`, а не `bookCard`?",
+      "options": [
+        { "text": "Назва з малої літери — для React це HTML-тег `<bookCard>`, а не компонент", "correct": true },
+        { "text": "Це лише домовленість, React однаково працюватиме" },
+        { "text": "TypeScript не дозволяє функції з малої літери" }
+      ]
+    },
+    {
+      "id": "class",
+      "kind": "single",
+      "text": "Як у JSX задати CSS-клас?",
+      "options": [
+        { "text": "`className=\"card\"`", "correct": true },
+        { "text": "`class=\"card\"`", "explain": "`class` — зарезервоване слово JavaScript; TypeScript покаже помилку." },
+        { "text": "`css=\"card\"`" }
+      ]
+    },
+    {
+      "id": "style",
+      "kind": "single",
+      "text": "Як правильно написати стиль у JSX?",
+      "options": [
+        { "text": "`style={{ fontSize: 18 }}`", "correct": true },
+        { "text": "`style=\"font-size: 18px\"`", "explain": "У JSX style — об'єкт, а не рядок." },
+        { "text": "`style={font-size: 18px}`" }
+      ]
+    },
+    {
+      "id": "curly",
+      "kind": "single",
+      "text": "Що покаже `<p>{2 + 3} книжки</p>`?",
+      "options": [
+        { "text": "5 книжки", "correct": true },
+        { "text": "2 + 3 книжки" },
+        { "text": "{2 + 3} книжки" }
+      ]
+    },
+    {
+      "id": "escape",
+      "kind": "single",
+      "text": "У змінній `title` рядок `<b>Новинка</b>`. Що побачить читач, якщо написати `<h2>{title}</h2>`?",
+      "options": [
+        { "text": "Текст з кутовими дужками: <b>Новинка</b> — React виводить рядки як текст", "correct": true },
+        { "text": "Жирне слово «Новинка»" },
+        { "text": "Помилку компіляції" }
+      ]
+    },
+    {
+      "id": "two-roots",
+      "kind": "single",
+      "text": "Компонент повертає `<h1>…</h1>` і одразу `<p>…</p>` без обгортки — і не компілюється. Найпростіше виправлення без зайвого div?",
+      "options": [
+        { "text": "Обгорнути у фрагмент `<>…</>`", "correct": true },
+        { "text": "Повернути масив рядків" },
+        { "text": "Поставити `;` між тегами" }
+      ]
+    },
+    {
+      "id": "render",
+      "kind": "single",
+      "text": "Що робить `createRoot(root).render(<App />)`?",
+      "options": [
+        { "text": "React бере контейнер #root під своє керування і малює в ньому App", "correct": true },
+        { "text": "Створює новий HTML-файл з App" },
+        { "text": "Викликає App один раз і більше ніколи не оновлює сторінку" }
+      ]
+    },
+    {
+      "id": "event",
+      "kind": "single",
+      "text": "Як підписатися на клік у JSX?",
+      "options": [
+        { "text": "`<button onClick={addToCart}>`", "correct": true },
+        { "text": "`<button onclick=\"addToCart()\">`", "explain": "У JSX подія пишеться в camelCase, а значення — функція, не рядок коду." },
+        { "text": "`<button onClick={addToCart()}>`", "explain": "Так функція виконається одразу під час малювання, а не під час кліку." }
+      ]
+    }
+  ]
+}

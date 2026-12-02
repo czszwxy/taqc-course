@@ -1,0 +1,22 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+#root { max-width: 48rem; margin: 0 auto; padding: 1rem; }
+
+.panel { margin-bottom: 1.5rem; }
+.panel-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+
+.card { position: relative; padding: 1rem; border: 1px solid #d1d5db; border-radius: 8px; }
+.card--out { color: #6b7280; background-color: #f9fafb; }
+.price { font-weight: 700; }
+.badge { position: absolute; top: 0.75rem; right: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.85rem; color: #fff; background-color: #b91c1c; }
+.out { margin: 0.5rem 0 0; font-size: 0.9rem; }
+
+button { min-height: 2.75rem; padding: 0 1rem; font: inherit; border: 1px solid #1d4ed8; border-radius: 6px; color: #fff; background-color: #1d4ed8; }
+button:disabled { color: #4b5563; background-color: #e5e7eb; border-color: #d1d5db; }

@@ -48,6 +48,8 @@ const webFiles = import.meta.glob<string>(
   [
     '/content/modules/*/lessons/*/tasks/*/*.html',
     '/content/modules/*/lessons/*/tasks/*/*.css',
+    // React tasks (module 52+): starter.tsx / solution.tsx → main.tsx. (.ts files come from taskCodeFiles.)
+    '/content/modules/*/lessons/*/tasks/*/*.tsx',
     '/content/modules/*/lessons/*/tasks/*/tests.js',
   ],
   { query: '?raw', import: 'default' },

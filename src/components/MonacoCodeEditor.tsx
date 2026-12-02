@@ -1,6 +1,6 @@
-import { useRef, type ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
-import { monaco } from '../monaco/setup';
+import { ensureReactTypes, monaco } from '../monaco/setup';
 import { useSettings } from '../features/progress/store';
 import type { CodeEditorProps } from './CodeEditor';
 import { useT } from '../i18n';
@@ -19,6 +19,10 @@ export default function MonacoCodeEditor({ path, language, initialValue, tabSize
   const t = useT();
   const submitRef = useRef(onSubmit);
   submitRef.current = onSubmit;
+
+  useEffect(() => {
+    if (path?.endsWith('.tsx')) void ensureReactTypes();
+  }, [path]);
 
   const onMount: OnMount = (editor) => {
     if (editor.getValue() !== initialValue) editor.setValue(initialValue);

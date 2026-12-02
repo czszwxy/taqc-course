@@ -1,0 +1,77 @@
+{
+  "type": "quiz",
+  "title": "Arrays and objects in state quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "push",
+      "kind": "single",
+      "text": "`tasks.push(newTask); setTasks(tasks);` — чому екран не оновлюється?",
+      "options": [
+        { "text": "Це той самий масив: React порівнює за посиланням і вирішує, що змін немає", "correct": true },
+        { "text": "push не працює з useState" },
+        { "text": "Треба викликати setTasks двічі" }
+      ]
+    },
+    {
+      "id": "add",
+      "kind": "single",
+      "text": "Як додати рецепт у кінець стану `recipes`?",
+      "options": [
+        { "text": "`setRecipes([...recipes, recipe])`", "correct": true },
+        { "text": "`setRecipes(recipes.push(recipe))`", "explain": "push повертає нову довжину масиву (число), а не масив." },
+        { "text": "`recipes[recipes.length] = recipe`" }
+      ]
+    },
+    {
+      "id": "remove",
+      "kind": "single",
+      "text": "Як видалити тікет з `id = 7`?",
+      "options": [
+        { "text": "`setTickets(tickets.filter((t) => t.id !== 7))`", "correct": true },
+        { "text": "`tickets.splice(index, 1); setTickets(tickets)`", "explain": "splice змінює той самий масив." },
+        { "text": "`delete tickets[7]`" }
+      ]
+    },
+    {
+      "id": "change-one",
+      "kind": "single",
+      "text": "Як позначити прочитаною новину з `id`?",
+      "options": [
+        { "text": "`setNews(news.map((n) => (n.id === id ? { ...n, read: true } : n)))`", "correct": true },
+        { "text": "`setNews(news.map((n) => { if (n.id === id) n.read = true; return n; }))`", "explain": "Масив новий, але об'єкт новини змінено на місці — це мутація." },
+        { "text": "`news.find((n) => n.id === id).read = true`" }
+      ]
+    },
+    {
+      "id": "nested",
+      "kind": "single",
+      "text": "Стан `{ title, author: { name } }`. Як змінити ім'я автора?",
+      "options": [
+        { "text": "`setPost({ ...post, author: { ...post.author, name: 'Ірина' } })`", "correct": true },
+        { "text": "`setPost({ ...post }); post.author.name = 'Ірина'`" },
+        { "text": "`setPost({ ...post, name: 'Ірина' })`", "explain": "Так з'явиться нове поле name на верхньому рівні, а автор не зміниться." }
+      ]
+    },
+    {
+      "id": "derived",
+      "kind": "single",
+      "text": "Де тримати суму кошика?",
+      "options": [
+        { "text": "Ніде: обчислювати з `cart` під час малювання", "correct": true },
+        { "text": "В окремому useState і оновлювати разом з кошиком" },
+        { "text": "У глобальній змінній поза компонентом" }
+      ]
+    },
+    {
+      "id": "sort",
+      "kind": "single",
+      "text": "Як показати коментарі від нових до старих, не змінивши стан?",
+      "options": [
+        { "text": "`[...comments].sort(byNewest)` перед показом", "correct": true },
+        { "text": "`comments.sort(byNewest)`" },
+        { "text": "`comments.reverse()`" }
+      ]
+    }
+  ]
+}

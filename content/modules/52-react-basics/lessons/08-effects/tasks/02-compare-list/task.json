@@ -1,0 +1,17 @@
+{
+  "type": "web",
+  "title": "A compare list saved with effects",
+  "visits": [
+    { "id": "first", "label": "First visit", "localStorage": {} },
+    { "id": "returning", "label": "Returning visitor", "localStorage": { "gadgetly:compare": "[3,7]" } },
+    { "id": "broken", "label": "Broken saved list", "localStorage": { "gadgetly:compare": "{oops" } },
+    { "id": "foreign", "label": "Saved data of another shape", "localStorage": { "gadgetly:compare": "[\"3\",\"7\"]" } }
+  ],
+  "statement": "Покупець обирає до трьох товарів для порівняння. Допиши `CompareCatalog` у `main.tsx` (HTML і CSS не змінюй):\n\n1. У кожного товару `<button type=\"button\" className=\"compare\" aria-pressed=…>`: `Порівняти` / `У порівнянні`. Клік додає товар у список порівняння (масив id) або прибирає з нього.\n2. Обрати можна до 3: коли вже 3, кнопки інших товарів вимкнені (`disabled`), а над списком видно `<p className=\"limit\">Можна порівняти до 3 товарів</p>` (інакше цього тексту немає).\n3. **Ефект** зберігає список у localStorage `gadgetly:compare` (JSON-масив чисел). Початковий стан читай лінивою ініціалізацією з перевіркою: зламані чи чужі дані → порожній список, без помилок.\n4. **Ефект** змінює `document.title`: `Порівняння (2) — Gadgetly`, а для порожнього списку — `Каталог — Gadgetly`.\n5. Після кожного кліку на 2 секунди з'являється `<p role=\"status\" className=\"saved\">Збережено ✓</p>`. Новий клік починає відлік заново (очищення ефекту!). При відкритті сторінки цього напису немає.\n\nCheck відкриє сторінку чотири рази: вперше, з уже збереженим списком, зі зламаним JSON і з даними іншого вигляду.",
+  "hints": [
+    "`const [ids, setIds] = useState<number[]>(loadIds);` — функція з try/catch: `Array.isArray(parsed) && parsed.every((id) => typeof id === 'number') ? parsed : []`.",
+    "Два ефекти: `useEffect(() => { localStorage.setItem(KEY, JSON.stringify(ids)); }, [ids]);` і `useEffect(() => { document.title = ids.length > 0 ? `Порівняння (${ids.length}) — Gadgetly` : 'Каталог — Gadgetly'; }, [ids]);`.",
+    "Напис «Збережено»: лічильник кліків у стані (`changes`) і ефект `[changes]`: якщо changes > 0 — показати, `const timer = setTimeout(() => setShowSaved(false), 2000); return () => clearTimeout(timer);`."
+  ],
+  "explanation": "Клік змінює лише стан — усе інше «наздоганяє» ефектами: сховище й заголовок вкладки синхронізуються з `ids` після малювання. Початковий стан читається один раз через лінивий `useState(load)`, і зламані дані не валять сторінку. Таймер напису живе в ефекті з функцією очищення: новий клік скасовує старий таймер, тож напис не зникає раніше часу.\n\nТипові помилки: `useState(loadIds())` без перевірки (зламаний JSON — помилка), запис у localStorage в кожному обробнику замість одного ефекту, таймер без `clearTimeout` (напис зникає за 2 с від першого кліку), ефект без залежностей."
+}

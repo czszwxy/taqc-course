@@ -1,0 +1,42 @@
+{
+  "title": "Forms in React: controlled fields",
+  "minutes": 65,
+  "summary": "Кероване поле: value зі стану + onChange; checked для прапорців; textarea і select теж через value; лічильник символів зі стану; onSubmit з preventDefault і noValidate; перевірка під час надсилання, помилки в стані, aria-invalid і aria-describedby; очищення форми — скинути стан; попередження React про value без onChange; некероване defaultValue",
+  "resources": [
+    {
+      "title": "React docs: <input>",
+      "url": "https://react.dev/reference/react-dom/components/input",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: <select>",
+      "url": "https://react.dev/reference/react-dom/components/select",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: Reacting to Input with State",
+      "url": "https://react.dev/learn/reacting-to-input-with-state",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "W3C WAI: Form validation tutorial",
+      "url": "https://www.w3.org/WAI/tutorials/forms/validation/",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: React controlled forms validation tutorial",
+      "url": "https://www.youtube.com/results?search_query=react+controlled+form+validation+tutorial",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

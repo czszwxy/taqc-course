@@ -1,0 +1,24 @@
+{
+  "type": "classify",
+  "title": "Props: do or don't",
+  "statement": "Колега пише компоненти для сайту з рецептами. Що з цього так роблять, а що — ні?",
+  "show": 8,
+  "categories": [
+    { "id": "do", "label": "Так роблять" },
+    { "id": "dont", "label": "Так не роблять" }
+  ],
+  "items": [
+    { "id": "interface", "text": "Описати props інтерфейсом `RecipeCardProps`", "category": "do" },
+    { "id": "destructure", "text": "`function RecipeCard({ title, minutes }: RecipeCardProps)`", "category": "do" },
+    { "id": "default", "text": "`{ portions = 4 }` для необов'язкового prop", "category": "do" },
+    { "id": "children", "text": "Обгортка `Card`, що показує `{children}`", "category": "do" },
+    { "id": "computed", "text": "`const hours = Math.floor(minutes / 60);` і показати `{hours}`", "category": "do" },
+    { "id": "mutate", "text": "`props.minutes = props.minutes * 2` для подвійної порції", "category": "dont", "explain": "Props лише для читання. Обчисли нове значення в змінній." },
+    { "id": "string-number", "text": "`<RecipeCard minutes=\"40\" />`, коли prop має тип number", "category": "dont", "explain": "\"40\" — рядок. Число передають `minutes={40}`." },
+    { "id": "lowercase", "text": "`function recipeCard()` і `<recipeCard />`", "category": "dont", "explain": "З малої літери React вважає це HTML-тегом." },
+    { "id": "forgot-children", "text": "`Card` приймає children, але не виводить їх", "category": "dont", "explain": "Вміст між тегами просто зникне." },
+    { "id": "child-changes-parent", "text": "Дочірній компонент змінює дані, які передав батько, щоб батько їх побачив", "category": "dont", "explain": "Дані течуть згори вниз; зміни — через стан і функції-обробники (уроки 4 і 7)." }
+  ],
+  "hints": ["Props належать батькові: дитина їх лише читає."],
+  "explanation": "Props — як аргументи функції: їх описують типом, деструктурують, задають значення за замовчуванням, але не змінюють. Числа й булеві значення передають у фігурних дужках, а компоненти називають з великої літери."
+}

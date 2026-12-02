@@ -1,0 +1,11 @@
+{
+  "type": "web",
+  "title": "A cart without mutations",
+  "statement": "Збери кошик у компоненті `Shop` (`main.tsx`). Стан — масив рядків `CartLine[]`, спершу порожній. Оновлюй його **лише новими масивами й об'єктами** (HTML і CSS не змінюй):\n\n1. Каталог уже намальований: у кожного товару кнопка `<button type=\"button\" data-add=\"7\">Додати</button>` (`data-add` — id). Клік додає рядок з кількістю 1, а якщо товар уже в кошику — збільшує його кількість (без другого рядка).\n2. Кошик — `<ul className=\"cart\">` з `<li data-id=\"7\">` (і `key`) на кожен рядок: `<span className=\"name\">`, кнопки `<button type=\"button\" aria-label=\"Менше\">−</button>` / `<button type=\"button\" aria-label=\"Більше\">+</button>` з `<output>` кількості між ними (на 1 «Менше» вимкнена), `<span className=\"line-total\">4998 грн</span>` і `<button type=\"button\" className=\"remove\">Видалити</button>`.\n3. Порожній кошик — замість списку `<p className=\"empty\">Кошик порожній</p>`.\n4. `<p className=\"summary\">Товарів: 3 · Сума: 5247 грн</p>` — сума кількостей і загальна сума, **обчислені** з кошика.\n5. `<button type=\"button\" className=\"clear\">Очистити кошик</button>` — вимкнена, коли кошик порожній.",
+  "hints": [
+    "Додати: `setCart((lines) => lines.some((l) => l.id === item.id) ? lines.map((l) => (l.id === item.id ? { ...l, qty: l.qty + 1 } : l)) : [...lines, { ...item, qty: 1 }])`.",
+    "Змінити кількість: `map` з новим об'єктом `{ ...line, qty: line.qty + delta }`; видалити — `filter((line) => line.id !== id)`; очистити — `setCart([])`.",
+    "Підсумок: `const count = cart.reduce((n, l) => n + l.qty, 0);` і `const total = cart.reduce((s, l) => s + l.qty * l.price, 0);` — без окремого стану."
+  ],
+  "explanation": "React бачить зміну стану, лише коли отримує **новий** масив чи об'єкт. `push`, `splice` чи `line.qty++` змінюють старий — і кошик «завмирає». Тому: додати — розгорнути в новий масив, змінити — `map` з копією рядка, видалити — `filter`. Кількість і суму не зберігають окремо: їх обчислюють з кошика при кожному малюванні.\n\nТипові помилки: `cart.push(...)` + `setCart(cart)`, `line.qty += 1` усередині map, окремий стан для суми, який розходиться з рядками."
+}

@@ -783,7 +783,7 @@ export const uk: Dict = {
     scriptLinkNote: 'Сторінка спробувала відкрити іншу сторінку — перегляд лишається на цій.',
     scriptSubmitNote: 'Форму було б надіслано, а сторінку перезавантажено — щоб цього не сталося, виклич event.preventDefault() в обробнику submit.',
     unlinkedCss: 'index.html не підключає styles.css',
-    missingScript: 'index.html не завантажує main.ts',
+    missingScript: 'index.html не завантажує скрипт сторінки (main.ts / main.tsx)',
     previewTitle: 'Перегляд твоєї сторінки',
     pageLoaded: '— сторінку завантажено —',
     tsLine: (line, message) => `TypeScript, рядок ${line}: ${message}`,

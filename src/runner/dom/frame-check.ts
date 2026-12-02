@@ -67,11 +67,13 @@ function runVisit(page: string, tests: string, width: number): Promise<PageRunOu
 }
 
 export interface CompiledScript {
-  /** JavaScript of main.ts; undefined when the compiler could not run. */
+  /** JavaScript of main.ts / main.tsx; undefined when the compiler could not run. */
   js?: string;
-  /** TypeScript errors in main.ts (the page still runs with them, but Check does not pass). */
+  /** TypeScript errors in the page script (the page still runs with them, but Check does not pass). */
   diagnostics: CompileDiagnostic[];
   fatal?: string;
+  /** React tasks: the React bundle (react-vendor.ts) the page loads before its script. */
+  vendor?: string;
 }
 
 interface VisitRun {
@@ -95,7 +97,7 @@ export async function checkScriptWebTask(
   const codeErrors = compiled.diagnostics;
   const base = { ruleFailures, codeErrors, logs: [], pageLogs: [] };
   if (compiled.js === undefined) {
-    return { ...base, passed: false, results: [], pageErrors: [], runtimeError: compiled.fatal ?? 'main.ts could not be compiled.' };
+    return { ...base, passed: false, results: [], pageErrors: [], runtimeError: compiled.fatal ?? 'The page script could not be compiled.' };
   }
   const js = compiled.js;
   const files = { ...support, ...learner };
@@ -103,7 +105,7 @@ export async function checkScriptWebTask(
   const focusedBefore = document.activeElement;
   const runs = await visits.reduce<Promise<VisitRun[]>>(async (done, visit) => {
     const previous = await done;
-    const page = buildScriptPage(files, js, PAGE_RUNTIME, { mode: 'check', visit: visit.id, storage: visit.localStorage });
+    const page = buildScriptPage(files, js, PAGE_RUNTIME, { mode: 'check', visit: visit.id, storage: visit.localStorage }, compiled.vendor);
     return [...previous, { visit, output: await runVisit(page, tests, width) }];
   }, Promise.resolve([]));
   if (focusedBefore instanceof HTMLElement && focusedBefore.isConnected) focusedBefore.focus({ preventScroll: true });

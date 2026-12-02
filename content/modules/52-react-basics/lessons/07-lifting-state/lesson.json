@@ -1,0 +1,35 @@
+{
+  "title": "Lifting state up",
+  "minutes": 60,
+  "summary": "Два компоненти мають бачити ті самі дані — стан піднімають до найближчого спільного батька; дітям передають значення й функції-обробники (onChange, onSelect); керовані компоненти; похідні дані (відфільтрований список, лічильник) обчислюють у батька; одне джерело правди; кнопка «Скинути» працює, лише коли стан зверху",
+  "resources": [
+    {
+      "title": "React docs: Sharing State Between Components",
+      "url": "https://react.dev/learn/sharing-state-between-components",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: Thinking in React",
+      "url": "https://react.dev/learn/thinking-in-react",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: Choosing the State Structure",
+      "url": "https://react.dev/learn/choosing-the-state-structure",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: React lifting state up explained",
+      "url": "https://www.youtube.com/results?search_query=react+lifting+state+up+explained",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

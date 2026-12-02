@@ -1,0 +1,19 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+#root { max-width: 36rem; margin: 0 auto; padding: 1rem; }
+
+.catalog { margin-bottom: 1.5rem; }
+.count { color: #4b5563; }
+.catalog ul { list-style: none; margin: 0; padding: 0; }
+.catalog li { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #e5e7eb; }
+.price { font-weight: 700; }
+.sold-out { color: #6b7280; }
+.badge { padding: 0 0.5rem; border-radius: 999px; font-size: 0.85rem; background-color: #e5e7eb; }
+.empty { padding: 1rem; border: 1px dashed #9ca3af; border-radius: 8px; color: #4b5563; }

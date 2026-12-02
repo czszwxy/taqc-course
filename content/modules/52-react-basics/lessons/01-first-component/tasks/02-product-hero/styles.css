@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+#root { max-width: 32rem; margin: 0 auto; padding: 1rem; }
+
+.price { font-size: 1.5rem; font-weight: 700; }
+.price s { margin-left: 0.5rem; font-size: 1rem; font-weight: 400; color: #6b7280; }
+.discount { margin-left: 0.5rem; padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.9rem; color: #fff; background-color: #b91c1c; }
+
+.rating { display: flex; align-items: center; gap: 0.5rem; }
+.stars-track { position: relative; width: 6rem; height: 0.75rem; border-radius: 999px; background-color: #e5e7eb; overflow: hidden; }
+.stars { height: 100%; background-color: #f59e0b; }
+
+label { display: block; margin-top: 1rem; font-weight: 600; }
+input { width: 6rem; min-height: 2.75rem; font: inherit; }
+
+.buy { display: block; margin-top: 1rem; min-height: 2.75rem; padding: 0 1.5rem; font: inherit; color: #fff; background-color: #1d4ed8; border: 0; border-radius: 6px; }

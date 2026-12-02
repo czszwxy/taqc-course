@@ -11,7 +11,17 @@ export const LEARNER_FILE_OF: Record<string, WebFile> = {
   html: 'index.html',
   css: 'styles.css',
   ts: 'main.ts',
+  tsx: 'main.tsx',
 };
+
+/** Page scripts a task can have: main.tsx (React, module 52+) or main.ts (module 51). */
+const SCRIPT_FILES = ['main.tsx', 'main.ts'] as const;
+export type ScriptFile = (typeof SCRIPT_FILES)[number];
+
+/** The page's script file, if it has one. */
+export function scriptFileOf(files: Partial<Record<WebFile, string>>): ScriptFile | undefined {
+  return SCRIPT_FILES.find((file) => files[file] !== undefined);
+}
 
 /*
  * A <link> tag: matches `<link rel="stylesheet" href="styles.css">` and `<link rel=icon href=x.png />`,
@@ -57,11 +67,11 @@ export function buildPage(files: Partial<Record<WebFile, string>>): string {
  */
 const SCRIPT_TAG = /<script\b[^>]*>\s*<\/script\s*>/gi;
 /*
- * src pointing at the task's script: matches `src="main.ts"`, `src='./main.ts'`, `src=main.ts>`,
- * rejects `src="js/main.ts"` and `src="main.js"`.
- * https://regex101.com/?regex=%5Cbsrc%5Cs*%3D%5Cs*%5B%22'%5D%3F(%3F%3A%5C.%5C%2F)%3Fmain%5C.ts(%3F%3D%5B%22'%5Cs%3E%2F%5D)&flags=i
+ * src pointing at the task's script (group 1 = the file): matches `src="main.ts"`, `src='./main.tsx'`,
+ * `src=main.ts>`, rejects `src="js/main.ts"` and `src="main.js"`.
+ * https://regex101.com/?regex=%5Cbsrc%5Cs*%3D%5Cs*%5B%22'%5D%3F(%3F%3A%5C.%5C%2F)%3F(main%5C.tsx%3F)(%3F%3D%5B%22'%5Cs%3E%2F%5D)&flags=i
  */
-const MAIN_SRC = /\bsrc\s*=\s*["']?(?:\.\/)?main\.ts(?=["'\s>/])/i;
+const MAIN_SRC = /\bsrc\s*=\s*["']?(?:\.\/)?(main\.tsx?)(?=["'\s>/])/i;
 /*
  * A script that waits for the whole HTML: matches `type="module"`, `type=module` and `defer`,
  * rejects `type="text/javascript"` and `deferred`.
@@ -90,9 +100,13 @@ function inlineCode(code: string): string {
   return code.replace(SCRIPT_END, '<\\/$1');
 }
 
-/** The compiled main.ts as the page runs it: a CommonJS module, so it gets its own `exports` object. */
+/**
+ * The compiled page script as the page runs it: a CommonJS module with its own `exports` and a `require` that gives
+ * the modules of the React bundle (react-vendor.ts) — the only imports a page script has.
+ */
 function wrapScript(js: string): string {
-  return `(function (exports) {\n${js}\n})({});`;
+  const require = `function (name) { var found = window.__qaModules && window.__qaModules[name]; if (!found) throw new Error('Cannot import "' + name + '": a page script can import only react and react-dom.'); return found; }`;
+  return `(function (exports, require) {\n${js}\n})({}, ${require});`;
 }
 
 /**
@@ -100,12 +114,15 @@ function wrapScript(js: string): string {
  * storage, fetch and timers before anything else runs) and the compiled main.ts in place of its <script> tag — a
  * module / defer script waits for the HTML, a plain one runs where it stands, as in a real browser.
  */
-export function buildScriptPage(files: Partial<Record<WebFile, string>>, js: string, runtime: string, config: PageConfig): string {
-  const prelude = `<script>window.__qaConfig = ${JSON.stringify(config).replace(LESS_THAN, '\\u003c')};</script>\n<script>${inlineCode(runtime)}</script>`;
+export function buildScriptPage(files: Partial<Record<WebFile, string>>, js: string, runtime: string, config: PageConfig, vendor?: string): string {
+  // React tasks: the React bundle runs right after the runtime, before the page's own script.
+  const vendorScript = vendor === undefined ? '' : `\n<script>${inlineCode(vendor)}</script>`;
+  const prelude = `<script>window.__qaConfig = ${JSON.stringify(config).replace(LESS_THAN, '\\u003c')};</script>\n<script>${inlineCode(runtime)}</script>${vendorScript}`;
   const withScript = buildPage(files).replace(SCRIPT_TAG, (tag) => {
-    if (!MAIN_SRC.test(tag)) return tag;
+    const file = MAIN_SRC.exec(tag)?.[1];
+    if (file === undefined) return tag;
     const type = WAITS_FOR_HTML.test(tag) ? ' type="module"' : '';
-    return `<script${type} data-file="main.ts">\n${inlineCode(wrapScript(js))}\n</script>`;
+    return `<script${type} data-file="${file}">\n${inlineCode(wrapScript(js))}\n</script>`;
   });
   if (HEAD_OPEN.test(withScript)) return withScript.replace(HEAD_OPEN, (tag) => `${tag}\n${prelude}`);
   if (HTML_OPEN.test(withScript)) return withScript.replace(HTML_OPEN, (tag) => `${tag}\n${prelude}`);
@@ -130,6 +147,7 @@ const STRIP_COMMENTS: Record<WebFile, (code: string) => string> = {
   'index.html': (code) => code.replace(HTML_COMMENT, ''),
   'styles.css': (code) => code.replace(CSS_COMMENT, ''),
   'main.ts': (code) => code.replace(CSS_COMMENT, '').replace(TS_LINE_COMMENT, '$1'),
+  'main.tsx': (code) => code.replace(CSS_COMMENT, '').replace(TS_LINE_COMMENT, '$1'),
 };
 
 export function stripWebComments(file: WebFile, code: string): string {

@@ -1,0 +1,16 @@
+{
+  "type": "web",
+  "title": "A shopping list that remembers",
+  "visits": [
+    { "id": "first", "label": "First visit", "localStorage": {} },
+    { "id": "returning", "label": "Returning visitor", "localStorage": { "gadgetly:shopping": "[{\"id\":1,\"name\":\"Павербанк\",\"qty\":2,\"done\":true},{\"id\":4,\"name\":\"Чохол S10\",\"qty\":1,\"done\":false}]" } },
+    { "id": "broken", "label": "Saved data of another shape", "localStorage": { "gadgetly:shopping": "[{\"id\":\"x\"}]" } }
+  ],
+  "statement": "Збери список покупок у компоненті `ShoppingList` (`main.tsx`, HTML і CSS не змінюй):\n\n1. **Форма** `<form noValidate>`: `<input id=\"item\">` (підпис `Що купити`), `<input id=\"qty\" type=\"number\" min={1}>` (підпис `Кількість`, спершу `1`), `<button type=\"submit\">Додати</button>`. Перевірки (у `<p id=\"item-error\">` чи `<p id=\"qty-error\">` під полем, поле — `aria-invalid=\"true\"` і `aria-describedby`):\n   - порожня назва → `Вкажи, що купити`;\n   - така назва вже є (без різниці в регістрі й пробілах) → `Це вже є у списку`;\n   - кількість не ціле число від 1 → `Кількість — від 1`.\n   Після додавання поля очищаються (кількість знову `1`).\n2. **Список** `<ul className=\"items\">`: на кожен пункт `<li data-id=…>` (і `key`; новий `id` = найбільший наявний + 1). Усередині — `<input type=\"checkbox\">` з `<label>` `Павербанк × 2`, кнопка `<button type=\"button\" className=\"remove\" aria-label=\"Видалити Павербанк\">✕</button>`. Куплений пункт — `<li className=\"done\">` і позначений прапорець.\n3. **Фільтр**: `<div role=\"group\" aria-label=\"Фільтр\">` з кнопками `Усі`, `Треба купити`, `Куплено` (`aria-pressed` у вибраної).\n4. `<p className=\"left\">Лишилося купити: 1</p>` — скільки не куплено.\n5. Порожній список — `<p className=\"empty\">Список порожній</p>`; фільтр без результатів — `<p className=\"empty\">Тут поки нічого немає</p>`.\n6. Список зберігається в localStorage `gadgetly:shopping` (JSON-масив `{ id, name, qty, done }`) і відновлюється при відкритті; зламані дані → порожній список без помилок.\n\nCheck відкриє сторінку тричі: вперше, зі збереженим списком і з даними іншого вигляду.",
+  "hints": [
+    "Стан: `items` (лінивий `useState(loadItems)`), `name`, `qty` (рядок з поля), `errors`, `filter: 'all' | 'todo' | 'done'`. Ефект `[items]` → `localStorage.setItem(KEY, JSON.stringify(items))`.",
+    "Перевірка дубліката: `items.some((i) => i.name.toLowerCase() === name.trim().toLowerCase())`; кількість: `const n = Number(qty); if (!Number.isInteger(n) || n < 1) …`.",
+    "Відмітка: `items.map((i) => (i.id === id ? { ...i, done: !i.done } : i))`; відфільтровані: `items.filter((i) => filter === 'all' || (filter === 'done') === i.done)`."
+  ],
+  "explanation": "Це весь модуль в одному застосунку: стан — масив пунктів, поля форми, помилки й фільтр; лічильник, відфільтрований список і порожні стани обчислюються. Дії повертають нові масиви, форма керована й доступна, а ефект синхронізує список зі сховищем, з якого лінивий `useState` відновлює його з перевіркою.\n\nТипові помилки: мутація `item.done = true`, дублікати через різний регістр, `Number('')` = 0 проходить як кількість, `useState(loadItems())` без try/catch, `key={index}` у фільтрованому списку."
+}

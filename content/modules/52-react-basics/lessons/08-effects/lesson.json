@@ -1,0 +1,42 @@
+{
+  "title": "Effects: useEffect",
+  "minutes": 65,
+  "summary": "Ефект — синхронізація зі світом поза React: document.title, localStorage, таймери, підписки; useEffect(fn, [залежності]): після малювання, коли змінилися залежності; [] — один раз після першого малювання; без масиву — після кожного; функція очищення (clearTimeout) перед наступним запуском і при знятті; лінива ініціалізація useState(() => load()) з try/catch; ефект не async; не дублюй стан ефектами",
+  "resources": [
+    {
+      "title": "React docs: Synchronizing with Effects",
+      "url": "https://react.dev/learn/synchronizing-with-effects",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: You Might Not Need an Effect",
+      "url": "https://react.dev/learn/you-might-not-need-an-effect",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: useEffect",
+      "url": "https://react.dev/reference/react/useEffect",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: useState — avoiding recreating the initial state",
+      "url": "https://react.dev/reference/react/useState#avoiding-recreating-the-initial-state",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: React useEffect explained with cleanup",
+      "url": "https://www.youtube.com/results?search_query=react+useEffect+cleanup+dependencies+explained",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

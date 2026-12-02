@@ -24,6 +24,17 @@ export interface CompilerOptions {
    * after LOOP_LIMIT turns — a half-typed loop in the live preview must not freeze the page.
    */
   dom?: boolean;
+  /**
+   * Declaration files by absolute path (e.g. `/node_modules/@types/react/index.d.ts`, see react-files.ts): what
+   * `import … from 'react'` resolves to. With `dom`, JSX compiles to `react/jsx-runtime` calls.
+   */
+  typeFiles?: Record<string, string>;
+}
+
+/** '/node_modules/@types/react/index.d.ts' → ['/node_modules', '/node_modules/@types', '/node_modules/@types/react']. */
+function parentDirs(file: string): string[] {
+  const parts = file.split('/').slice(1, -1);
+  return parts.map((_, i) => `/${parts.slice(0, i + 1).join('/')}`);
 }
 
 const LIB_DIR = '/lib/';
@@ -35,6 +46,8 @@ const LIB_DIR = '/lib/';
 export function createCompiler(ts: typeof TS, libFiles: Record<string, string>, compilerOptions: CompilerOptions = {}) {
   const libCache = new Map<string, TS.SourceFile>();
   const dom = compilerOptions.dom === true;
+  const typeFiles = compilerOptions.typeFiles ?? {};
+  const typeDirs = new Set(Object.keys(typeFiles).flatMap(parentDirs));
 
   const options: TS.CompilerOptions = {
     target: ts.ScriptTarget.ES2022,
@@ -49,7 +62,7 @@ export function createCompiler(ts: typeof TS, libFiles: Record<string, string>, 
     types: [],
     noEmitOnError: false,
     newLine: ts.NewLineKind.LineFeed,
-    ...(dom ? { moduleDetection: ts.ModuleDetectionKind.Force } : {}),
+    ...(dom ? { moduleDetection: ts.ModuleDetectionKind.Force, jsx: ts.JsxEmit.ReactJSX } : {}),
   };
   const transformers: TS.CustomTransformers = dom ? { before: [loopGuard(ts)] } : {};
 
@@ -70,6 +83,12 @@ export function createCompiler(ts: typeof TS, libFiles: Record<string, string>, 
           }
           return sf;
         }
+        const typeText = typeFiles[fileName];
+        if (typeText !== undefined) {
+          const cached = libCache.get(fileName) ?? ts.createSourceFile(fileName, typeText, languageVersion);
+          libCache.set(fileName, cached);
+          return cached;
+        }
         const text = files[fileName];
         return text === undefined ? undefined : ts.createSourceFile(fileName, text, languageVersion);
       },
@@ -83,13 +102,14 @@ export function createCompiler(ts: typeof TS, libFiles: Record<string, string>, 
       getNewLine: () => '\n',
       fileExists: (f) => {
         const lib = libName(f);
-        return lib !== null ? lib in libFiles : f in files;
+        return lib !== null ? lib in libFiles : f in files || f in typeFiles;
       },
       readFile: (f) => {
         const lib = libName(f);
-        return lib !== null ? libFiles[lib] : files[f];
+        return lib !== null ? libFiles[lib] : (files[f] ?? typeFiles[f]);
       },
-      directoryExists: (d) => d === '/' || d === '/lib' || d === LIB_DIR,
+      // A relative "./" import (react/jsx-runtime → "./") asks for the folder with a trailing slash.
+      directoryExists: (d) => d === '/' || d === '/lib' || d === LIB_DIR || typeDirs.has(d.endsWith('/') ? d.slice(0, -1) : d),
       getDirectories: () => [],
     };
 

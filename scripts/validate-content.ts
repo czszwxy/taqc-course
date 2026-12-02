@@ -27,7 +27,8 @@ import { runPythonJob } from './python-node';
 import { missingPythonTaskLab, runPythonTaskJobs } from '../server/lab-python-tasks';
 import { parallelism, runPool } from '../server/lab-python';
 import { courseSchema, formatZodError, lessonSchema, moduleSchema, taskSchema, WEB_FILES, type Task, type WebFile } from '../src/content/schema';
-import { evaluateWebRules, includesMainScript, LEARNER_FILE_OF, linksStylesheet } from '../src/runner/web-page';
+import { evaluateWebRules, includesMainScript, LEARNER_FILE_OF, linksStylesheet, scriptFileOf, type ScriptFile } from '../src/runner/web-page';
+import { bundleFrameReact, readReactTypes } from '../server/frame-runtime-build';
 import type { WebCheckResult } from '../src/runner/web';
 import type { CompiledScript } from '../src/runner/dom/frame-check';
 import { MemoryStorage, withNamedProperties } from '../src/runner/dom/memory-storage';
@@ -73,8 +74,18 @@ const libs = Object.fromEntries(
     .map((f) => [f, fs.readFileSync(path.join(libDir, f), 'utf8')]),
 );
 const compile = createCompiler(ts, libs);
+const domLibs = { ...libs, ...Object.fromEntries(DOM_LIBS.map((f) => [f, fs.readFileSync(path.join(libDir, f), 'utf8')])) };
 /** The compiler of page scripts (main.ts of web tasks, module 51+): DOM types, every file a module, loop guards. */
-const compileDom = createCompiler(ts, { ...libs, ...Object.fromEntries(DOM_LIBS.map((f) => [f, fs.readFileSync(path.join(libDir, f), 'utf8')])) }, { dom: true });
+const compileDom = createCompiler(ts, domLibs, { dom: true });
+/** The same for React tasks (main.tsx, module 52+): JSX and React's types. */
+const compileReact = createCompiler(ts, domLibs, { dom: true, typeFiles: readReactTypes(root) });
+let reactVendor: Promise<string> | null = null;
+
+/** React for the pages of React tasks, bundled once per run — exactly what the app's virtual:frame-react gives. */
+async function bundleReactVendor(): Promise<string> {
+  const bundle = await bundleFrameReact(root);
+  return bundle.code;
+}
 
 type TaskOf<T extends Task['type']> = Extract<Task, { type: T }>;
 type Checker<T extends Task['type']> = (dir: string, task: TaskOf<T>) => void | Promise<void>;
@@ -557,14 +568,14 @@ function webFailures(r: WebCheckResult): string[] {
     ...(r.results.length === 0 && !r.runtimeError ? ['tests.js has no checks'] : []),
     ...r.results.filter((t) => !t.passed).map((t) => `check "${t.name}" fails: ${t.error ?? ''}`),
     ...r.ruleFailures.map((m) => `code rule: ${m}`),
-    ...(r.codeErrors ?? []).map((d) => `main.ts line ${d.line}: ${d.message}`),
+    ...(r.codeErrors ?? []).map((d) => `page script line ${d.line}: ${d.message}`),
     ...(r.pageErrors ?? []).map((m) => `the page threw: ${m}`),
   ];
 }
 
-/** main.ts compiled like the app does it (Node instead of the compile worker). */
-function compilePageScript(code: string): CompiledScript {
-  const result = compileDom({ '/main.ts': code });
+/** A page script compiled like the app does it (Node instead of the compile worker); React's bundle is added by the caller. */
+function compilePageScript(code: string, file: ScriptFile = 'main.ts'): CompiledScript {
+  const result = (file === 'main.tsx' ? compileReact : compileDom)({ [`/${file}`]: code });
   return { js: result.outputs['/main.js'], diagnostics: result.diagnostics.filter((d) => d.category === 'error') };
 }
 
@@ -596,7 +607,7 @@ const checkWebTaskFolder: Checker<'web'> = async (dir, task) => {
   fs.readdirSync(dir)
     .filter((name) => !WEB_TASK_FILES.has(name))
     .forEach((name) =>
-      fail(path.join(dir, name), 'unexpected file in a web task (learner files: starter.html / starter.css / starter.ts + solution.*, read-only: index.html / styles.css / main.ts, checks: tests.js)'),
+      fail(path.join(dir, name), 'unexpected file in a web task (learner files: starter.html / starter.css / starter.ts / starter.tsx + solution.*, read-only: index.html / styles.css / main.ts / main.tsx, checks: tests.js)'),
     );
   const starter = readWebFiles(dir, 'starter.');
   const solution = readWebFiles(dir, 'solution.');
@@ -614,14 +625,15 @@ const checkWebTaskFolder: Checker<'web'> = async (dir, task) => {
   if (learnerNames.every((f) => starter[f as WebFile]?.trim() === solution[f as WebFile]?.trim())) fail(dir, 'starter files are identical to the solution');
   task.codeRules.filter((r) => !isValidPattern(r.pattern, r.flags ?? 'im')).forEach((r) => fail(dir, `invalid code rule regex /${r.pattern}/`));
   task.codeRules.filter((r) => r.file && !(r.file in starter)).forEach((r) => fail(dir, `code rule for ${r.file}, which is not a learner file`));
-  const scripted = page['main.ts'] !== undefined;
-  if (scripted && !includesMainScript(page['index.html'] ?? '')) fail(dir, 'index.html of the solution does not load main.ts (<script type="module" src="main.ts"></script>)');
-  if (!scripted && task.visits.length > 1) fail(dir, 'visits only make sense for a page with main.ts');
+  const scriptFile = scriptFileOf(page);
+  if (page['main.ts'] !== undefined && page['main.tsx'] !== undefined) fail(dir, 'a page has one script: main.ts or main.tsx, not both');
+  if (scriptFile && !includesMainScript(page['index.html'] ?? '')) fail(dir, `index.html of the solution does not load ${scriptFile} (<script type="module" src="${scriptFile}"></script>)`);
+  if (!scriptFile && task.visits.length > 1) fail(dir, 'visits only make sense for a page with main.ts / main.tsx');
   if (duplicates(task.visits.map((v) => v.id)).length > 0) fail(dir, 'visit ids must be unique');
   if (errors.length > errorsBefore) return;
   evaluateWebRules(solution, task.codeRules).forEach((m) => fail(dir, `solution breaks its own code rule: ${m}`));
-  const solutionScript = scripted ? compilePageScript(page['main.ts'] ?? '') : null;
-  solutionScript?.diagnostics.forEach((d) => fail(dir, `TypeScript error in the solution's main.ts, line ${d.line}: ${d.message}`));
+  const solutionScript = scriptFile ? compilePageScript(page[scriptFile] ?? '', scriptFile) : null;
+  solutionScript?.diagnostics.forEach((d) => fail(dir, `TypeScript error in the solution's ${scriptFile}, line ${d.line}: ${d.message}`));
 
   webRunner ??= startWebRunner(root);
   const started = await webRunner;
@@ -629,9 +641,10 @@ const checkWebTaskFolder: Checker<'web'> = async (dir, task) => {
     webSkipped.push(dir);
     return;
   }
+  const vendor = scriptFile === 'main.tsx' ? await (reactVendor ??= bundleReactVendor()) : undefined;
   const run = (learner: WebFiles): Promise<WebCheckResult> => {
-    if (!scripted) return started.runner.check(learner, support, tests, task.viewport, task.codeRules);
-    const script = compilePageScript({ ...support, ...learner }['main.ts'] ?? '');
+    if (!scriptFile) return started.runner.check(learner, support, tests, task.viewport, task.codeRules);
+    const script = { ...compilePageScript({ ...support, ...learner }[scriptFile] ?? '', scriptFile), vendor };
     return started.runner.checkScript(learner, support, tests, task.viewport, task.codeRules, script, task.visits);
   };
   const sol = await run(solution);

@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+#root { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+.filters > div { display: flex; flex-direction: column; flex: 1 1 12rem; }
+label { font-weight: 600; }
+input, select { min-height: 2.75rem; padding: 0.5rem; font: inherit; border: 1px solid #9ca3af; border-radius: 6px; }
+button { min-height: 2.75rem; padding: 0 1rem; font: inherit; border: 1px solid #9ca3af; border-radius: 6px; background-color: #fff; }
+
+.summary { color: #4b5563; }
+.products { list-style: none; padding: 0; }
+.products li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid #e5e7eb; }
+.empty { padding: 1rem; border: 1px dashed #9ca3af; border-radius: 8px; color: #4b5563; }

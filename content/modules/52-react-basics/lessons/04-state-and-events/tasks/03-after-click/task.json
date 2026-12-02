@@ -1,0 +1,24 @@
+{
+  "type": "table",
+  "title": "What happens after the click?",
+  "statement": "У фотогалереї `likes` = 5, `photos` — масив з 3 фото. Що побачить людина після кліку по кнопці з таким обробником?",
+  "givenColumns": ["Обробник"],
+  "answerColumns": [
+    {
+      "id": "result",
+      "label": "Результат",
+      "options": ["6", "7", "5 — екран не зміниться", "з'явиться 4-те фото", "у консолі 5, на екрані 6"]
+    }
+  ],
+  "rows": [
+    { "given": ["`setLikes(likes + 1)`"], "answers": { "result": "6" } },
+    { "given": ["`setLikes(likes + 1); setLikes(likes + 1);`"], "answers": { "result": "6" }, "explain": "Обидва виклики бачать знімок likes = 5." },
+    { "given": ["`setLikes((n) => n + 1); setLikes((n) => n + 1);`"], "answers": { "result": "7" }, "explain": "Функція-оновлювач отримує найсвіжіше значення." },
+    { "given": ["`likes = likes + 1` (likes — звичайна змінна `let`)"], "answers": { "result": "5 — екран не зміниться" }, "explain": "React не дізнається про зміну, нового малювання не буде." },
+    { "given": ["`setLikes(likes + 1); console.log(likes);`"], "answers": { "result": "у консолі 5, на екрані 6" }, "explain": "Стан — знімок поточного малювання; нове значення буде в наступному." },
+    { "given": ["`photos.push(newPhoto); setPhotos(photos);`"], "answers": { "result": "5 — екран не зміниться" }, "explain": "Той самий масив — React вважає, що нічого не змінилося (урок 5)." },
+    { "given": ["`setPhotos([...photos, newPhoto]);`"], "answers": { "result": "з'явиться 4-те фото" } }
+  ],
+  "hints": ["Сеттер не змінює змінну в поточному виклику — він планує нове малювання з новим значенням."],
+  "explanation": "Стан у React — знімок: під час обробника значення не змінюються. Кілька `setX(x + 1)` бачать той самий x; функція-оновлювач `setX((x) => x + 1)` отримує найсвіжіше. А якщо передати той самий масив, React не побачить змін і не перемалює."
+}

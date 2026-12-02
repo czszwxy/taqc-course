@@ -1,0 +1,14 @@
+{
+  "title": "React Basics",
+  "description": "Перший фреймворк: React. Сторінка складається з компонентів — функцій, що повертають JSX; дані йдуть згори вниз через props, а зміни живуть у стані (useState). Ти пишеш main.tsx — справжній React-застосунок на TypeScript: Preview одразу його показує, Console ловить попередження React (наприклад, про key у списках), а Check клікає, друкує й надсилає форми, як людина. Списки й умовний показ, форми з керованими полями, оновлення масивів без мутацій, підняття стану й перші ефекти — і міні-проєкт, що зберігається в localStorage.",
+  "goals": [
+    "Write components with JSX and mount an app with createRoot",
+    "Pass typed props and compose components with children",
+    "Render lists with stable keys and show content conditionally",
+    "Keep changing data in state with useState and handle events",
+    "Update arrays and objects in state without mutating them",
+    "Build controlled forms with validation and accessible errors",
+    "Lift shared state up and derive values instead of storing them twice",
+    "Synchronise with the outside world in useEffect: title, localStorage, timers"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "classify",
+  "title": "Good key or bad key?",
+  "statement": "Для кожного списку обрано `key`. Добрий це вибір чи поганий?",
+  "show": 8,
+  "categories": [
+    { "id": "good", "label": "Добрий key" },
+    { "id": "bad", "label": "Поганий key" }
+  ],
+  "items": [
+    { "id": "id", "text": "Новини з API: `key={article.id}`", "category": "good" },
+    { "id": "slug", "text": "Рецепти: `key={recipe.slug}` — slug унікальний і не змінюється", "category": "good" },
+    { "id": "composite", "text": "Рядки кошика, де той самий товар буває різних розмірів: `` key={`${line.productId}-${line.size}`} ``", "category": "good" },
+    { "id": "email", "text": "Учасники клубу читачів: `key={member.email}` — email унікальний", "category": "good" },
+    { "id": "static-index", "text": "Пункти меню, яке ніколи не змінюється: `key={index}`", "category": "good", "explain": "Індекс допустимий, коли список ніколи не сортується, не фільтрується й рядки не додаються в середину." },
+    { "id": "index-sorted", "text": "Коментарі, які сортують і видаляють: `key={index}`", "category": "bad", "explain": "Після видалення чи сортування індекси зсуваються — стан і фокус перейдуть до чужого рядка." },
+    { "id": "random", "text": "Фото галереї: `key={Math.random()}`", "category": "bad", "explain": "Щоразу новий key — React перебудовує всі рядки й губить їхній стан." },
+    { "id": "uuid-render", "text": "Тікети підтримки: `key={crypto.randomUUID()}` прямо в map", "category": "bad", "explain": "Новий UUID на кожне малювання — те саме, що випадкове число." },
+    { "id": "title-dup", "text": "Прогноз на тиждень: `key={day.weather}` («Сонячно» може бути кілька днів)", "category": "bad", "explain": "Key має бути унікальним серед сусідів — однакові значення React попередить у Console." },
+    { "id": "none", "text": "Список без key узагалі", "category": "bad", "explain": "React попередить у Console і використає індекс — з тими самими проблемами." }
+  ],
+  "hints": ["Добрий key — унікальний серед сусідів і той самий для того самого рядка між малюваннями."],
+  "explanation": "Key — це «паспорт» рядка: з даних (id, slug, email чи складений ключ), унікальний і стабільний. Індекс годиться лише для списків, що ніколи не змінюють порядок і склад; випадкові значення — ніколи."
+}

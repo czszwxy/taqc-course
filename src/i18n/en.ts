@@ -795,7 +795,7 @@ export const en = {
     scriptLinkNote: 'The page tried to open another page — the preview stays on this one.',
     scriptSubmitNote: 'The form would be sent and the page reloaded — call event.preventDefault() in the submit handler to stop that.',
     unlinkedCss: 'styles.css is not linked from index.html',
-    missingScript: 'main.ts is not loaded by index.html',
+    missingScript: 'index.html does not load the page script (main.ts / main.tsx)',
     previewTitle: 'Preview of your page',
     pageLoaded: '— page loaded —',
     tsLine: (line: number, message: string) => `TypeScript, line ${line}: ${message}`,

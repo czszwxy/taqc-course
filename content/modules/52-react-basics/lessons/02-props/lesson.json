@@ -1,0 +1,35 @@
+{
+  "title": "Props and composition",
+  "minutes": 60,
+  "summary": "Props — вхідні дані компонента: атрибути JSX стають об'єктом-аргументом; типізація інтерфейсом, деструктуризація, необов'язкові props зі значенням за замовчуванням, числа й булеві значення, children для вкладеного вмісту; props лише для читання; дані йдуть згори вниз",
+  "resources": [
+    {
+      "title": "React docs: Passing Props to a Component",
+      "url": "https://react.dev/learn/passing-props-to-a-component",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: Thinking in React",
+      "url": "https://react.dev/learn/thinking-in-react",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React TypeScript Cheatsheet: Typing Component Props",
+      "url": "https://react-typescript-cheatsheet.netlify.app/docs/basic/getting-started/basic_type_example",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: React props with TypeScript",
+      "url": "https://www.youtube.com/results?search_query=react+props+typescript+tutorial",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

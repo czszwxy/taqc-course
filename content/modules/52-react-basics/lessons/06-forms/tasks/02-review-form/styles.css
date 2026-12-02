@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+#root { max-width: 36rem; margin: 0 auto; padding: 1rem; }
+
+label { display: block; margin-top: 1rem; font-weight: 600; }
+input, select, textarea { width: 100%; min-height: 2.75rem; padding: 0.5rem; font: inherit; border: 1px solid #9ca3af; border-radius: 6px; }
+textarea { min-height: 6rem; }
+[aria-invalid="true"] { border-color: #b91c1c; }
+.error { margin: 0.25rem 0 0; color: #b91c1c; }
+#text-count { margin: 0.25rem 0 0; color: #4b5563; font-size: 0.9rem; }
+
+button { margin-top: 1rem; min-height: 2.75rem; padding: 0 1.5rem; font: inherit; color: #fff; background-color: #1d4ed8; border: 0; border-radius: 6px; }
+
+.reviews { list-style: none; padding: 0; }
+.reviews li { padding: 0.75rem 0; border-bottom: 1px solid #e5e7eb; }
+.who { font-weight: 700; }

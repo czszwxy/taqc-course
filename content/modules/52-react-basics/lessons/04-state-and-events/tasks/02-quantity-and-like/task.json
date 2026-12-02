@@ -1,0 +1,11 @@
+{
+  "type": "web",
+  "title": "Quantity stepper and a like toggle with useState",
+  "statement": "`App` показує два рядки товарів. Допиши компонент `ProductRow` у `main.tsx` так, щоб у кожного рядка був **свій** стан (HTML і CSS не змінюй):\n\n1. Кількість від 1 до 5: кнопки `<button type=\"button\" aria-label=\"Менше\">−</button>` і `<button type=\"button\" aria-label=\"Більше\">+</button>`, між ними `<output>` з числом. На 1 «Менше» вимкнена (`disabled`), на 5 — «Більше».\n2. `<p className=\"total\">` — сума `кількість × ціна`, наприклад `4998 грн`.\n3. Кнопка `<button type=\"button\" className=\"like\">` з `aria-pressed`: спершу `false` і текст `♡ В обране`, після кліку — `true` і `♥ В обраному`, наступний клік повертає назад.\n\nЗміни в одному рядку не чіпають інший.",
+  "hints": [
+    "Два стани: `const [qty, setQty] = useState(1);` і `const [liked, setLiked] = useState(false);`.",
+    "`<button type=\"button\" aria-label=\"Більше\" disabled={qty === MAX} onClick={() => setQty((q) => q + 1)}>+</button>` — і так само для «Менше».",
+    "`<button type=\"button\" className=\"like\" aria-pressed={liked} onClick={() => setLiked(!liked)}>{liked ? '♥ В обраному' : '♡ В обране'}</button>`."
+  ],
+  "explanation": "Стан — пам'ять компонента. Усе на екрані виводиться зі стану: число, сума, `disabled`, `aria-pressed`, текст кнопки. Обробник лише викликає сеттер — React сам перемалює рядок. Оскільки стан живе в кожному екземплярі `ProductRow`, два рядки не заважають один одному.\n\nТипові помилки: звичайна змінна замість `useState`, `onClick={setQty(qty + 1)}` (виклик під час малювання), межі через `if` в обробнику без `disabled` — кнопка виглядає робочою, але нічого не робить."
+}

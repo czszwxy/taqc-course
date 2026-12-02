@@ -1,0 +1,16 @@
+{
+  "type": "web",
+  "title": "A catalog filter with lifted state",
+  "statement": "Каталог складається з компонентів `SearchBox`, `CategoryFilter`, `Summary` і `ProductList`. Підніми стан у `App` і з'єднай їх (`main.tsx`, HTML і CSS не змінюй):\n\n1. `App` тримає два стани: запит і категорію (`''` = усі).\n2. `SearchBox({ value, onChange })` — `<label htmlFor=\"search\">Пошук</label>` і кероване `<input id=\"search\">`.\n3. `CategoryFilter({ value, onChange })` — `<label htmlFor=\"category\">Категорія</label>` і `<select id=\"category\">` з пунктами `<option value=\"\">Усі</option>` і категоріями з `CATEGORIES`.\n4. `App` обчислює відфільтрований список: назва містить запит (без різниці великих і малих літер, пробіли по краях не враховуються) **і** категорія збігається (якщо вибрана).\n5. `Summary` показує `<p className=\"summary\">Показано 2 з 8</p>`; `ProductList` — `<ul className=\"products\">` з `<li data-id=…>` (і `key`), а порожній результат — `<p className=\"empty\">Нічого не знайдено</p>`.\n6. `<button type=\"button\" className=\"reset\">Скинути фільтри</button>` очищає **обидва** поля.",
+  "codeRules": [
+    { "kind": "require", "pattern": "function\\s+SearchBox\\s*\\(\\s*\\{\\s*value\\s*,\\s*onChange", "message": "SearchBox отримує value і onChange з props (стан — у App).", "file": "main.tsx" },
+    { "kind": "require", "pattern": "function\\s+CategoryFilter\\s*\\(\\s*\\{\\s*value\\s*,\\s*onChange", "message": "CategoryFilter отримує value і onChange з props.", "file": "main.tsx" },
+    { "kind": "require", "pattern": "<SearchBox\\b[^>]*onChange=", "message": "App передає SearchBox функцію onChange.", "file": "main.tsx" }
+  ],
+  "hints": [
+    "У `App`: `const [query, setQuery] = useState('');` і `const [category, setCategory] = useState('');` → `<SearchBox value={query} onChange={setQuery} />`.",
+    "`const q = query.trim().toLowerCase(); const shown = products.filter((p) => p.name.toLowerCase().includes(q) && (category === '' || p.category === category));`",
+    "У дитини: `<input id=\"search\" value={value} onChange={(e) => onChange(e.target.value)} />`. Скидання: `onClick={() => { setQuery(''); setCategory(''); }}`."
+  ],
+  "explanation": "Пошук, фільтр, лічильник і список залежать від тих самих двох значень — тому стан живе в їхньому спільному батькові `App`. Діти керовані: показують `value` і повідомляють про зміни через `onChange`. Відфільтрований список і лічильник обчислюються з одного джерела, а кнопка «Скинути» просто ставить порожні значення — поля оновляться самі.\n\nТипові помилки: `useState` усередині `SearchBox` (тоді `App` не знає запиту, а «Скинути» не очищає поле), окремий стан для відфільтрованого списку, порівняння без `toLowerCase()`."
+}

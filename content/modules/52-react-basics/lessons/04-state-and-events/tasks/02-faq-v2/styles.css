@@ -1,0 +1,15 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+#root { max-width: 36rem; margin: 0 auto; padding: 1rem; }
+
+h3 { margin: 0; border-bottom: 1px solid #e5e7eb; }
+h3 button { width: 100%; min-height: 2.75rem; padding: 0.5rem 0; font: inherit; font-weight: 700; text-align: left; background: none; border: 0; }
+h3 button[aria-expanded="true"] { color: #1d4ed8; }
+[id^="answer-"] { padding: 0.5rem 0 1rem; color: #374151; }

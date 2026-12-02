@@ -1,0 +1,35 @@
+{
+  "title": "Lists, keys and conditional rendering",
+  "minutes": 60,
+  "summary": "Список з масиву через map, key — стабільний унікальний id (не індекс і не Math.random), попередження React про key у Console; умовний показ: if перед return, тернарний оператор, && і пастка з 0; null нічого не малює; сортування й фільтр без зміни масиву-пропа: [...items].sort(), filter",
+  "resources": [
+    {
+      "title": "React docs: Rendering Lists",
+      "url": "https://react.dev/learn/rendering-lists",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: Conditional Rendering",
+      "url": "https://react.dev/learn/conditional-rendering",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "MDN: Array.prototype.map()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: React lists and keys explained",
+      "url": "https://www.youtube.com/results?search_query=react+lists+and+keys+explained",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

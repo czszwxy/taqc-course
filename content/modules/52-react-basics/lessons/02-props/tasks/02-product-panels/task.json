@@ -1,0 +1,11 @@
+{
+  "type": "web",
+  "title": "Typed product cards in panels",
+  "statement": "Компонент `App` уже написаний і показує дві панелі з картками товарів. Допиши `main.tsx`: інтерфейс props, `ProductCard` і `Panel` (HTML і CSS не змінюй). Поки інтерфейс неповний, TypeScript підкреслює виклики в `App` — це перший підказник.\n\n1. `ProductCardProps`: `name: string`, `price: number`, `inStock: boolean`, необов'язковий `badge?: string`.\n2. `ProductCard` малює `<article className=\"card\">` (а для товару, якого немає, — `className=\"card card--out\"`) з:\n   - `<h3>` з назвою,\n   - `<p className=\"price\">2499 грн</p>`,\n   - `<span className=\"badge\">Хіт</span>` — лише коли `badge` передано,\n   - `<button type=\"button\" disabled={…}>Додати в кошик</button>` — вимкнена, коли товару немає; поруч з такою кнопкою текст `<p className=\"out\">Немає в наявності</p>`.\n3. `Panel` з props `title: string` і `children: ReactNode` малює `<section className=\"panel\">` з `<h2>` і `<div className=\"panel-body\">`, у якому — children.",
+  "hints": [
+    "`interface ProductCardProps { name: string; price: number; inStock: boolean; badge?: string }` і `function ProductCard({ name, price, inStock, badge }: ProductCardProps) { … }`.",
+    "Умовний показ: `{badge && <span className=\"badge\">{badge}</span>}` і `{!inStock && <p className=\"out\">Немає в наявності</p>}`. Клас: `className={inStock ? 'card' : 'card card--out'}`.",
+    "`import type { ReactNode } from 'react';` → `function Panel({ title, children }: { title: string; children: ReactNode }) { return <section className=\"panel\"><h2>{title}</h2><div className=\"panel-body\">{children}</div></section>; }`."
+  ],
+  "explanation": "Props — вхід компонента. Інтерфейс змушує передавати правильні типи: `price={2499}`, а не рядок. Необов'язковий prop позначають `?` і перевіряють перед показом, а `children` дає обгортці показати будь-що, що вклали між її тегами.\n\nТипові помилки: забути вивести `{children}` (панель порожня), показувати порожній бейдж, коли `badge` не передано, змінювати props замість того, щоб обчислити нове значення."
+}

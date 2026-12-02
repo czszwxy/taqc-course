@@ -1,0 +1,42 @@
+{
+  "title": "State and events: useState",
+  "minutes": 65,
+  "summary": "Звичайна змінна не оновлює екран — потрібен стан: useState повертає значення й функцію-сеттер; виклик сеттера → нове малювання; події onClick / onChange з функцією, а не викликом; стан — знімок на час малювання; функція-оновлювач setCount(c => c + 1); у кожного екземпляра компонента свій стан; aria-pressed і aria-expanded зі стану",
+  "resources": [
+    {
+      "title": "React docs: State: A Component's Memory",
+      "url": "https://react.dev/learn/state-a-components-memory",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: Responding to Events",
+      "url": "https://react.dev/learn/responding-to-events",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: State as a Snapshot",
+      "url": "https://react.dev/learn/state-as-a-snapshot",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "React docs: Queueing a Series of State Updates",
+      "url": "https://react.dev/learn/queueing-a-series-of-state-updates",
+      "kind": "docs",
+      "lang": "en",
+      "needsVerification": true
+    },
+    {
+      "title": "YouTube: React useState hook explained",
+      "url": "https://www.youtube.com/results?search_query=react+useState+hook+explained",
+      "kind": "video",
+      "lang": "en",
+      "needsVerification": true
+    }
+  ]
+}

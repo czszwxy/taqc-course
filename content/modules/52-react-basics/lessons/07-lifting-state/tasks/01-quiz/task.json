@@ -1,0 +1,67 @@
+{
+  "type": "quiz",
+  "title": "Lifting state up quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "where",
+      "kind": "single",
+      "text": "Поле пошуку і список рецептів — сусіди в `RecipesPage`. Де тримати запит пошуку?",
+      "options": [
+        { "text": "У `RecipesPage` — найближчому спільному батькові", "correct": true },
+        { "text": "У полі пошуку, а список хай читає його через querySelector" },
+        { "text": "І в полі, і в списку — по копії" }
+      ]
+    },
+    {
+      "id": "callback",
+      "kind": "single",
+      "text": "Як `SearchBox` змінює стан, що живе в батька?",
+      "options": [
+        { "text": "Викликає функцію з props: `onChange(event.target.value)`", "correct": true },
+        { "text": "Змінює `props.value` напряму" },
+        { "text": "Ніяк: дитина не може впливати на батька" }
+      ]
+    },
+    {
+      "id": "type",
+      "kind": "single",
+      "text": "Як описати prop `onRemove`, що отримує id тікета?",
+      "options": [
+        { "text": "`onRemove: (id: number) => void`", "correct": true },
+        { "text": "`onRemove: function`" },
+        { "text": "`onRemove: number`" }
+      ]
+    },
+    {
+      "id": "derived",
+      "kind": "single",
+      "text": "Лічильник «Знайдено: N» інколи показує стару кількість. Найімовірніша причина?",
+      "options": [
+        { "text": "N зберігають в окремому стані й забувають оновити — краще обчислювати з одного джерела", "correct": true },
+        { "text": "React повільно малює числа" },
+        { "text": "Бракує key у лічильника" }
+      ]
+    },
+    {
+      "id": "reset",
+      "kind": "single",
+      "text": "Кнопка «Скинути фільтри» очищає список, але в полі пошуку лишається старий текст. Чому?",
+      "options": [
+        { "text": "Поле тримає власний стан (або некероване) — батько його не контролює", "correct": true },
+        { "text": "Треба перезавантажити сторінку" },
+        { "text": "Бракує `noValidate`" }
+      ]
+    },
+    {
+      "id": "not-lift",
+      "kind": "single",
+      "text": "Що НЕ варто піднімати?",
+      "options": [
+        { "text": "«Чи розгорнуто опис» в одній картці, яку більше ніхто не читає", "correct": true },
+        { "text": "Запит пошуку, що впливає на список і лічильник" },
+        { "text": "Обрану категорію, яку показує і фільтр, і заголовок" }
+      ]
+    }
+  ]
+}

@@ -11,6 +11,18 @@ declare module 'virtual:ts-dom-libs' {
   export default libs;
 }
 
+/** React's type files for .tsx page scripts, keyed by compiler path (src/runner/react-files.ts; loaded lazily). */
+declare module 'virtual:ts-react-types' {
+  const files: Record<string, string>;
+  export default files;
+}
+
+/** React (development build) for the pages of React tasks: one script that sets window.__qaModules. */
+declare module 'virtual:frame-react' {
+  const code: string;
+  export default code;
+}
+
 /** The runtime of the sandboxed page of a scripted web task, bundled into one script (src/runner/dom/runtime.ts). */
 declare module 'virtual:frame-runtime' {
   const code: string;

@@ -1,0 +1,27 @@
+{
+  "type": "classify",
+  "title": "Mutation or a new copy?",
+  "statement": "Стан фотогалереї — масив `photos` і об'єкт `album`. Який рядок створює **нове** значення, а який **змінює** старе (і React може не помітити змін)?",
+  "show": 8,
+  "categories": [
+    { "id": "copy", "label": "Нове значення", "description": "можна передати в сеттер" },
+    { "id": "mutation", "label": "Мутація", "description": "змінює старий масив чи об'єкт" }
+  ],
+  "items": [
+    { "id": "spread-add", "text": "`[...photos, photo]`", "category": "copy" },
+    { "id": "filter", "text": "`photos.filter((p) => p.id !== id)`", "category": "copy" },
+    { "id": "map-copy", "text": "`photos.map((p) => (p.id === id ? { ...p, liked: true } : p))`", "category": "copy" },
+    { "id": "sort-copy", "text": "`[...photos].sort(byDate)`", "category": "copy" },
+    { "id": "slice-reverse", "text": "`photos.slice().reverse()`", "category": "copy" },
+    { "id": "obj-spread", "text": "`{ ...album, title: 'Карпати' }`", "category": "copy" },
+    { "id": "push", "text": "`photos.push(photo)`", "category": "mutation" },
+    { "id": "splice", "text": "`photos.splice(index, 1)`", "category": "mutation" },
+    { "id": "sort", "text": "`photos.sort(byDate)`", "category": "mutation" },
+    { "id": "reverse", "text": "`photos.reverse()`", "category": "mutation" },
+    { "id": "assign", "text": "`album.title = 'Карпати'`", "category": "mutation" },
+    { "id": "map-mutate", "text": "`photos.map((p) => { p.liked = true; return p; })`", "category": "mutation", "explain": "Масив новий, але кожен об'єкт фото змінено на місці." },
+    { "id": "index-assign", "text": "`photos[0] = photo`", "category": "mutation" }
+  ],
+  "hints": ["`map`, `filter`, `slice` і розгортання `...` створюють нове; `push`, `splice`, `sort`, `reverse` і присвоєння змінюють старе."],
+  "explanation": "React помічає зміну стану, лише коли посилання нове. Методи, що повертають новий масив (`map`, `filter`, `slice`, `[...a]`), і розгортання об'єкта `{ ...o }` безпечні. `push`, `splice`, `sort`, `reverse` і присвоєння полю змінюють старе значення — навіть усередині `map`."
+}

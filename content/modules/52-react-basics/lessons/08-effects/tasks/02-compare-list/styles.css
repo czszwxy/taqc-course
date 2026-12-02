@@ -1,0 +1,18 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+#root { max-width: 36rem; margin: 0 auto; padding: 1rem; }
+
+ul { list-style: none; padding: 0; }
+li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid #e5e7eb; }
+button { min-height: 2.75rem; padding: 0 1rem; font: inherit; border: 1px solid #9ca3af; border-radius: 6px; background-color: #fff; }
+button[aria-pressed="true"] { color: #fff; background-color: #1d4ed8; border-color: #1d4ed8; }
+button:disabled { color: #9ca3af; }
+.limit { padding: 0.5rem 0.75rem; border-radius: 6px; background-color: #fef3c7; }
+.saved { color: #15803d; font-weight: 700; }

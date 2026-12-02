@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { DOM_LIBS, isNeededLibFile } from './src/runner/lib-files';
-import { bundleFrameRuntime } from './server/frame-runtime-build';
+import { bundleFrameReact, bundleFrameRuntime, readReactTypes } from './server/frame-runtime-build';
 import { PYTHON_PACKAGE_WHEELS, PYTHON_PACKAGES_DIR } from './src/runner/python-packages';
 import { API_BASE, API_FIXED_BASE, mockApiMiddleware } from './server/mock-api';
 import { labMiddleware } from './server/lab-runner';
@@ -83,6 +83,44 @@ function frameRuntime(): Plugin {
     async load(loadId) {
       if (loadId !== resolved) return null;
       const bundle = await bundleFrameRuntime(root);
+      bundle.inputs.forEach((file) => this.addWatchFile(file));
+      return `export default ${JSON.stringify(bundle.code)};`;
+    },
+  };
+}
+
+/**
+ * React's type files for the .tsx page scripts of React tasks (src/runner/react-files.ts), as a separate virtual
+ * module: the compile worker and Monaco import it only when a React task opens (~1.1 MB, mostly csstype).
+ */
+function tsReactTypes(): Plugin {
+  const id = 'virtual:ts-react-types';
+  const resolved = '\0' + id;
+  const root = path.dirname(fileURLToPath(import.meta.url));
+  return {
+    name: 'my-university:ts-react-types',
+    resolveId(source) {
+      return source === id ? resolved : null;
+    },
+    load(loadId) {
+      return loadId === resolved ? `export default ${JSON.stringify(readReactTypes(root))};` : null;
+    },
+  };
+}
+
+/** React (development build) for the pages of React tasks, bundled by esbuild into one script string. */
+function frameReact(): Plugin {
+  const id = 'virtual:frame-react';
+  const resolved = '\0' + id;
+  const root = path.dirname(fileURLToPath(import.meta.url));
+  return {
+    name: 'my-university:frame-react',
+    resolveId(source) {
+      return source === id ? resolved : null;
+    },
+    async load(loadId) {
+      if (loadId !== resolved) return null;
+      const bundle = await bundleFrameReact(root);
       bundle.inputs.forEach((file) => this.addWatchFile(file));
       return `export default ${JSON.stringify(bundle.code)};`;
     },
@@ -169,10 +207,10 @@ function mockApi(): Plugin {
 export default defineConfig({
   // "/" for the local app; the GitHub Pages build sets VITE_BASE=/taqc-course/ (see .github/workflows/deploy-site.yml).
   base: process.env['VITE_BASE'] ?? '/',
-  plugins: [react(), tailwindcss(), tsLibs(), tsDomLibs(), frameRuntime(), mockApi(), playwrightLab(), pyodideAssets()],
+  plugins: [react(), tailwindcss(), tsLibs(), tsDomLibs(), tsReactTypes(), frameRuntime(), frameReact(), mockApi(), playwrightLab(), pyodideAssets()],
   worker: {
     format: 'es',
-    plugins: () => [tsLibs(), tsDomLibs()],
+    plugins: () => [tsLibs(), tsDomLibs(), tsReactTypes()],
   },
   // Only the app's own page: the pages of web tasks (content/**/index.html) load a main.ts that is not an app module.
   optimizeDeps: { entries: ['index.html'] },

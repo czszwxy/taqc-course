@@ -1,0 +1,14 @@
+{
+  "type": "web",
+  "title": "A product review form with controlled fields",
+  "codeRules": [
+    { "kind": "forbid", "pattern": "\\.(push|splice|unshift)\\(", "message": "Не змінюй масив стану на місці: setReviews([...reviews, новий]) (урок 5).", "file": "main.tsx" }
+  ],
+  "statement": "Збери форму відгуку про навушники в компоненті `ReviewForm` (`main.tsx`). Усі поля — керовані, помилки — у стані (HTML і CSS не змінюй):\n\n1. `<form noValidate>` з полями та підписами: `<input id=\"name\">` (`Ім'я`), `<select id=\"rating\">` (`Оцінка`) з першим пунктом `<option value=\"\">Оберіть оцінку</option>` і пунктами `5`–`1` (текст `5 ★`), `<textarea id=\"text\" maxLength={500}>` (`Відгук`).\n2. Під textarea — `<p id=\"text-count\">0 / 500</p>`, що оновлюється на кожен символ.\n3. Надсилання (`<button type=\"submit\">Надіслати</button>`) без перезавантаження сторінки. Перевірки:\n   - ім'я порожнє (після `trim`) → `Вкажи ім'я`;\n   - оцінку не вибрано → `Обери оцінку`;\n   - у відгуку менше 20 символів (після `trim`) → `Напиши щонайменше 20 символів`.\n   Помилка — в `<p id=\"name-error\">` / `rating-error` / `text-error` під полем; поле з помилкою має `aria-invalid=\"true\"` і `aria-describedby` з id помилки. Правильне поле — без помилки й без `aria-invalid=\"true\"`.\n4. Правильна форма додає відгук у `<ul className=\"reviews\">`: `<li>` з `<span className=\"who\">Олена · 5 ★</span>` і `<p>` з текстом. Поля очищаються, лічильник показує `0 / 500`, а `<p role=\"status\">` — `Дякуємо за відгук!`.",
+  "hints": [
+    "Стан: `name`, `rating` (рядок, '' = не вибрано), `text`, `errors: Record<string, string>`, `reviews: Review[]`, `status`.",
+    "`<textarea id=\"text\" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} />` і `<p id=\"text-count\">{text.length} / {MAX}</p>`.",
+    "У handleSubmit: `event.preventDefault()`, зібрати помилки в об'єкт, `setErrors(found)`; якщо помилок немає — `setReviews([...reviews, { name: name.trim(), rating, text: text.trim() }])` і скинути поля. На полі: `aria-invalid={errors.name ? true : undefined}`."
+  ],
+  "explanation": "У керованій формі все — стан: значення полів, помилки, список відгуків, повідомлення. Під час надсилання з цих значень обчислюють помилки; поле з помилкою отримує `aria-invalid` і `aria-describedby`, а очищення форми — це просто порожні значення в стані.\n\nТипові помилки: `value` без `onChange` (поле не друкує, попередження в Console), забутий `preventDefault()` (сторінка перезавантажується), перевірка без `trim()` (пробіли проходять як ім'я), мутація масиву відгуків."
+}

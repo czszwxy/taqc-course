@@ -1,0 +1,24 @@
+{
+  "type": "table",
+  "title": "What will React show?",
+  "statement": "У службі підтримки `unread` — кількість непрочитаних тікетів, `user` — поточний користувач або `null`. Що з'явиться на сторінці в кожному випадку?",
+  "givenColumns": ["Код", "Дані"],
+  "answerColumns": [
+    {
+      "id": "shows",
+      "label": "На сторінці",
+      "options": ["нічого", "0", "<b>Нові</b>", "Привіт, Олено", "Увійдіть", "текст «false»"]
+    }
+  ],
+  "rows": [
+    { "given": ["`{unread && <b>Нові</b>}`", "unread = 3"], "answers": { "shows": "<b>Нові</b>" } },
+    { "given": ["`{unread && <b>Нові</b>}`", "unread = 0"], "answers": { "shows": "0" }, "explain": "`0 && …` дорівнює 0, а число 0 React показує. Пиши `unread > 0 &&`." },
+    { "given": ["`{unread > 0 && <b>Нові</b>}`", "unread = 0"], "answers": { "shows": "нічого" }, "explain": "`false` React не малює." },
+    { "given": ["`{user ? <p>Привіт, {user.name}</p> : <p>Увійдіть</p>}`", "user = { name: 'Олено' }"], "answers": { "shows": "Привіт, Олено" } },
+    { "given": ["`{user ? <p>Привіт, {user.name}</p> : <p>Увійдіть</p>}`", "user = null"], "answers": { "shows": "Увійдіть" } },
+    { "given": ["`{user && user.isAdmin && <AdminLink />}`", "user = null"], "answers": { "shows": "нічого" }, "explain": "`null && …` дорівнює null — React нічого не малює." },
+    { "given": ["`<p>{false}</p>`", "—"], "answers": { "shows": "нічого" }, "explain": "`true`, `false`, `null` і `undefined` React пропускає." }
+  ],
+  "hints": ["`a && b` повертає `a`, якщо воно «хибне» (0, '', null, false), інакше — `b`. З цих значень React показує лише 0 і непорожні рядки."],
+  "explanation": "`&&` і тернарний оператор — звичайний JavaScript. React не малює `null`, `undefined`, `true` і `false`, але показує числа — звідси пастка з `0 && …`. Умову краще писати порівнянням, що дає булеве значення."
+}

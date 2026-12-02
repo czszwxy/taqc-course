@@ -1,0 +1,77 @@
+{
+  "type": "quiz",
+  "title": "Lists and conditions quiz",
+  "show": 5,
+  "questions": [
+    {
+      "id": "map",
+      "kind": "single",
+      "text": "Як вивести масив `tickets` списком у JSX?",
+      "options": [
+        { "text": "`<ul>{tickets.map((t) => <li key={t.id}>{t.subject}</li>)}</ul>`", "correct": true },
+        { "text": "`<ul>{for (const t of tickets) <li>{t.subject}</li>}</ul>`", "explain": "У `{ }` — лише вирази; `for` — інструкція." },
+        { "text": "`<ul>{tickets.forEach((t) => <li>{t.subject}</li>)}</ul>`", "explain": "`forEach` повертає undefined — список буде порожній." }
+      ]
+    },
+    {
+      "id": "key-why",
+      "kind": "single",
+      "text": "Навіщо React потрібен `key` у списку?",
+      "options": [
+        { "text": "Щоб після змін зіставити рядки нового списку зі старими й не переплутати їхній стан", "correct": true },
+        { "text": "Щоб задати порядок сортування" },
+        { "text": "Щоб CSS міг стилізувати рядки" }
+      ]
+    },
+    {
+      "id": "key-random",
+      "kind": "single",
+      "text": "`<li key={Math.random()}>` — що не так?",
+      "options": [
+        { "text": "Кожне малювання дає новий key: React вважає всі рядки новими, перебудовує їх і губить стан", "correct": true },
+        { "text": "Нічого: key унікальний" },
+        { "text": "Math.random не можна викликати в JSX" }
+      ]
+    },
+    {
+      "id": "zero",
+      "kind": "single",
+      "text": "Що покаже `<p>{unread && <b>Нові</b>}</p>`, коли `unread` = 0?",
+      "options": [
+        { "text": "0", "correct": true },
+        { "text": "Нічого" },
+        { "text": "Нові" }
+      ]
+    },
+    {
+      "id": "null",
+      "kind": "single",
+      "text": "Компонент `Banner` повертає `null`. Що буде на сторінці?",
+      "options": [
+        { "text": "Нічого — null нічого не малює", "correct": true },
+        { "text": "Текст «null»" },
+        { "text": "Помилка: компонент мусить повертати JSX" }
+      ]
+    },
+    {
+      "id": "sort-props",
+      "kind": "single",
+      "text": "Як показати статті з props `articles` відсортованими за датою, не зіпсувавши дані батька?",
+      "options": [
+        { "text": "`[...articles].sort(byDate)`", "correct": true },
+        { "text": "`articles.sort(byDate)`", "explain": "`sort` змінює масив на місці — тобто масив батька." },
+        { "text": "`articles.reverse()`", "explain": "`reverse` теж змінює масив на місці." }
+      ]
+    },
+    {
+      "id": "key-where",
+      "kind": "single",
+      "text": "`map` повертає `<NewsCard … />`. Куди ставити `key`?",
+      "options": [
+        { "text": "На `<NewsCard key={item.id} … />` у самому map", "correct": true },
+        { "text": "На `<article>` усередині NewsCard" },
+        { "text": "У props NewsCard як `props.key`" }
+      ]
+    }
+  ]
+}

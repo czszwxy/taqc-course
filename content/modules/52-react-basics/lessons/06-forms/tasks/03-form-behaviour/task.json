@@ -1,0 +1,30 @@
+{
+  "type": "table",
+  "title": "What does this form code do?",
+  "statement": "Форма підписки на розсилку новин. Що станеться в кожному випадку?",
+  "givenColumns": ["Код"],
+  "answerColumns": [
+    {
+      "id": "result",
+      "label": "Що станеться",
+      "options": [
+        "поле не змінюється, у Console попередження",
+        "поле працює, React знає значення",
+        "поле працює, але React не знає значення",
+        "сторінка перезавантажиться",
+        "форма надішлеться через React",
+        "прапорець не відображає стан"
+      ]
+    }
+  ],
+  "rows": [
+    { "given": ["`<input value={email} />`"], "answers": { "result": "поле не змінюється, у Console попередження" } },
+    { "given": ["`<input value={email} onChange={(e) => setEmail(e.target.value)} />`"], "answers": { "result": "поле працює, React знає значення" } },
+    { "given": ["`<input defaultValue=\"news@example.com\" />`"], "answers": { "result": "поле працює, але React не знає значення" }, "explain": "Некероване поле: значення живе в DOM, щоб прочитати — треба звертатися до елемента." },
+    { "given": ["`<form onSubmit={() => subscribe(email)}>` без preventDefault"], "answers": { "result": "сторінка перезавантажиться" } },
+    { "given": ["`<form onSubmit={(e) => { e.preventDefault(); subscribe(email); }}>`"], "answers": { "result": "форма надішлеться через React" } },
+    { "given": ["`<input type=\"checkbox\" value={agree} onChange={(e) => setAgree(e.target.checked)} />`"], "answers": { "result": "прапорець не відображає стан" }, "explain": "Для прапорця стан передають у `checked`, а не у `value`." }
+  ],
+  "hints": ["Кероване поле = значення зі стану + onChange. Прапорець керують через `checked`."],
+  "explanation": "React керує полем, лише коли отримує і значення (`value` / `checked`), і обробник змін. Без обробника поле «замерзає», з `defaultValue` — живе само по собі. Надсилання без `preventDefault()` перезавантажує сторінку."
+}

@@ -8,7 +8,7 @@ import { Callout } from '../../components/ui';
 import { useAsync } from '../../lib/useAsync';
 import { Collapsible, ExplanationPanel, HintsPanel, NextActions } from '../tasks/shared';
 import { DiagnosticList } from '../tasks/DiagnosticList';
-import { buildPage, buildScriptPage, includesMainScript, linksStylesheet } from '../../runner/web-page';
+import { buildPage, buildScriptPage, includesMainScript, linksStylesheet, scriptFileOf } from '../../runner/web-page';
 import { checkWebTask, type WebCheckResult } from '../../runner/web';
 import { compilePageScript, warmUpCompiler } from '../../runner/client';
 import { PAGE_RUNTIME, checkScriptWebTask } from '../../runner/dom/frame-check';
@@ -29,8 +29,8 @@ const WEB_TAB_SIZE = 2;
 /** Console lines kept for the preview (the oldest drop out first). */
 const MAX_CONSOLE_LINES = 200;
 
-const LANGUAGE_OF: Record<WebFile, EditorLanguage> = { 'index.html': 'html', 'styles.css': 'css', 'main.ts': 'typescript' };
-const ICON_OF: Record<WebFile, string> = { 'index.html': '📄', 'styles.css': '🎨', 'main.ts': '⚙️' };
+const LANGUAGE_OF: Record<WebFile, EditorLanguage> = { 'index.html': 'html', 'styles.css': 'css', 'main.ts': 'typescript', 'main.tsx': 'typescript' };
+const ICON_OF: Record<WebFile, string> = { 'index.html': '📄', 'styles.css': '🎨', 'main.ts': '⚙️', 'main.tsx': '⚛️' };
 
 /** A typical phone and tablet viewport width (CSS pixels). */
 const PHONE_WIDTH = 375;
@@ -68,9 +68,10 @@ function savedFiles(draft: unknown, starter: Files): Files | null {
   return Object.fromEntries(names.map((name) => [name, record[name] as string]));
 }
 
-/** Check of a page with main.ts: compile the script, then run the checks inside the sandboxed page. */
+/** Check of a page with main.ts / main.tsx: compile the script, then run the checks inside the sandboxed page. */
 async function checkScriptTask(task: WebTask, learner: Files, data: WebTaskFiles): Promise<WebCheckResult> {
-  const compiled = await compilePageScript(learner['main.ts'] ?? data.support['main.ts'] ?? '');
+  const file = scriptFileOf({ ...data.support, ...learner }) ?? 'main.ts';
+  const compiled = await compilePageScript(learner[file] ?? data.support[file] ?? '', file);
   return checkScriptWebTask(learner, data.support, data.tests, task.viewport, task.codeRules, compiled, task.visits);
 }
 
@@ -84,7 +85,7 @@ export default function WebTaskView({ ct, header, onSimilar, next }: TaskViewPro
   const markSolutionViewed = useProgress((s) => s.markSolutionViewed);
 
   const learnerNames = useMemo(() => WEB_FILES.filter((name) => files.data?.starter[name] !== undefined), [files.data]);
-  const scripted = files.data !== undefined && (files.data.starter['main.ts'] !== undefined || files.data.support['main.ts'] !== undefined);
+  const scripted = files.data !== undefined && scriptFileOf({ ...files.data.support, ...files.data.starter }) !== undefined;
   const [activeFile, setActiveFile] = useState<WebFile | null>(null);
   const current = activeFile ?? learnerNames[0] ?? 'index.html';
   const codeRef = useRef<Files>({});
@@ -375,13 +376,14 @@ function ScriptPreview({ files, visit, onLine }: ScriptPreviewProps): ReactEleme
   const onLineRef = useRef(onLine);
   onLineRef.current = onLine;
   const width = PREVIEW_WIDTHS.find((w) => w.id === widthId)?.width ?? null;
-  const missingScript = files['main.ts'] !== undefined && !includesMainScript(files['index.html'] ?? '');
+  const scriptFile = scriptFileOf(files);
+  const missingScript = scriptFile !== undefined && !includesMainScript(files['index.html'] ?? '');
   const unlinkedCss = files['styles.css'] !== undefined && !linksStylesheet(files['index.html'] ?? '');
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const compiled = await compilePageScript(files['main.ts'] ?? '');
+      const compiled = await compilePageScript(files[scriptFile ?? 'main.ts'] ?? '', scriptFile);
       if (cancelled) return;
       onLineRef.current('system', tr().web.pageLoaded);
       compiled.diagnostics.forEach((d) => onLineRef.current('error', tr().web.tsLine(d.line, d.message)));
@@ -390,12 +392,12 @@ function ScriptPreview({ files, visit, onLine }: ScriptPreviewProps): ReactEleme
         return;
       }
       setNote(null);
-      setPage(buildScriptPage(files, compiled.js, PAGE_RUNTIME, { mode: 'preview', visit: visit?.id ?? 'default', storage: storageRef.current }));
+      setPage(buildScriptPage(files, compiled.js, PAGE_RUNTIME, { mode: 'preview', visit: visit?.id ?? 'default', storage: storageRef.current }, compiled.vendor));
     })();
     return () => {
       cancelled = true;
     };
-  }, [files, visit, reloads]);
+  }, [files, scriptFile, visit, reloads]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent): void => {
