@@ -41,7 +41,7 @@
     "react-router-dom": "^7.6.0",
     "rehype-highlight": "^7.0.2",
     "remark-gfm": "^4.0.1",
-    "sql.js": "^1.12.0",
+    "sql.js": "^1.17.0",
     "typescript": "~5.8.3",
     "zod": "^4.6.7",
     "zustand": "^5.0.5"
@@ -54,7 +54,7 @@
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "@types/sql.js": "^1.4.9",
+    "@types/sql.js": "^1.16.1",
     "@vitejs/plugin-react": "^4.5.0",
     "esbuild": "^0.28.2",
     "jsdom": "^26.1.0",
