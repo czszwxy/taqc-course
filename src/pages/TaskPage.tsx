@@ -19,6 +19,7 @@ import { TableTaskView } from '../features/tasks/TableTaskView';
 import { SelectorTaskView } from '../features/tasks/SelectorTaskView';
 import { TechCheckTaskView } from '../features/tasks/TechCheckTaskView';
 import type { TaskViewProps } from '../features/tasks/types';
+import { TaskErrorBoundary } from '../features/tasks/TaskErrorBoundary';
 import { NotFound } from './NotFound';
 
 const CodeTaskView = lazy(() => import('../features/tasks/CodeTaskView'));
@@ -176,13 +177,15 @@ export function TaskPage() {
 
   return (
     <Suspense fallback={<div className="p-8 text-sm text-muted">{t.task.loading}</div>}>
-      {SPLIT_TYPES.has(active.task.type) ? (
-        <View key={`${active.id}:${seed}`} {...props} />
-      ) : (
-        <div className="task-sheet">
+      <TaskErrorBoundary key={active.id} taskId={active.id}>
+        {SPLIT_TYPES.has(active.task.type) ? (
           <View key={`${active.id}:${seed}`} {...props} />
-        </div>
-      )}
+        ) : (
+          <div className="task-sheet">
+            <View key={`${active.id}:${seed}`} {...props} />
+          </div>
+        )}
+      </TaskErrorBoundary>
     </Suspense>
   );
 }

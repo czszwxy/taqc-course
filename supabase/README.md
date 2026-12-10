@@ -56,8 +56,12 @@ The app works without this: without the two values below there is no Sign in but
   `select login from public.profiles where email = lower('THEIR-EMAIL');` (an email may belong to several accounts).
 - A learner's saved progress is limited to 3 MB of JSON (`progress_data_size`), and once the whole progress table
   passes 300 MB (`progress_budget_bytes()`) saves may only shrink, so sign-ups cannot fill the free database. A save
-  over either limit shows a sync error in the app. If the budget fills up, look for spam accounts under
-  **Authentication → Users** and delete them.
+  over either limit shows a sync error in the app. Over the budget a save may not make a row bigger than what is
+  stored now, so most saves fail until there is space again (migration `20261211000000_budget_stored_size.sql`). If
+  the budget fills up, look for spam accounts under **Authentication → Users** and delete them, then run
+  `vacuum full public.progress;` in **SQL Editor**: the table size the budget reads only shrinks after that (it locks
+  the table for a moment). If real learners fill it, the project has outgrown the free plan: raise
+  `progress_budget_bytes()` after upgrading.
 - Free plan backups are not automatic: Settings → Export / Import in the app still works per learner. Before running
   a migration on the real project, download a backup (**Database → Backups** on a paid plan, or `npx supabase db dump
   --db-url <connection string> -f backup.sql` with the database password from your password manager).

@@ -56,6 +56,16 @@ function post(message: PythonWorkerMessage): void {
   self.postMessage(message);
 }
 
+/** A failed load (a network blip) is not kept: the next run tries again instead of failing until a page reload. */
+async function bootOnce(): Promise<PyodideAPI> {
+  try {
+    return await boot();
+  } catch (err) {
+    ready = null;
+    throw err;
+  }
+}
+
 self.onmessage = async (event: MessageEvent<PythonJob>) => {
   const job = event.data;
   if (isolationError) {
@@ -63,7 +73,7 @@ self.onmessage = async (event: MessageEvent<PythonJob>) => {
     return;
   }
   try {
-    ready ??= boot();
+    ready ??= bootOnce();
     const py = await ready;
     await loadPackages(py, job.files);
     post({ id: job.id, type: 'started' });

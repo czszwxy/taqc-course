@@ -26,6 +26,10 @@ const ACCOUNT_GONE = /no longer exists|session has ended/;
 const BIG_DRAFT_CHARS = 2_000_000;
 /** Just over the database's limit on saved progress (progress_data_size: 3 MiB of JSON text). */
 const OVER_LIMIT_CHARS = 3_200_000;
+/** Length of the padding in the budget swap test: far over Postgres' 2 kB compression threshold, far under 3 MiB. */
+const PAD_CHARS = 100_000;
+/** md5() gives 32 hex characters: PAD_CHARS / 32 of them make random text of the same length as the padding. */
+const MD5_HEX_CHARS = 32;
 /** The local database container (`supabase_db_<project_id>` of supabase/config.jsonc). */
 const DB_CONTAINER = 'supabase_db_my-university';
 /**
@@ -404,6 +408,21 @@ test('once the progress table is over its budget, saves may shrink but not grow'
     runSql(`begin;\ncreate or replace function public.progress_budget_bytes() returns bigint language sql stable set search_path = '' as $$ select 0::bigint $$;\n${body}\nrollback;\n`);
   expect(psql(`update public.progress set data = '{}'::jsonb where user_id = '${userId}';`)).toContain('UPDATE 1');
   expect(() => psql(`update public.progress set data = '{"tasks":{"a":1}}'::jsonb where user_id = '${userId}';`)).toThrow(BUDGET_FULL);
+});
+
+test('over the budget, swapping compressible progress for random text of the same length is refused', async () => {
+  const learner = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const login = uniqueLogin();
+  const created = await learner.auth.signUp({ email: standIn(login), password: PASSWORD, options: { data: { login, first_name: 'T', last_name: 'L', email: '' } } });
+  const userId = created.data.user?.id ?? '';
+  expect(created.error).toBeNull();
+  // Stored compressed: a few hundred bytes on disk for 100 000 characters of JSON text.
+  runSql(`update public.progress set data = jsonb_build_object('tasks', '{}'::jsonb, 'pad', repeat('a', ${PAD_CHARS})) where user_id = '${userId}';\n`);
+  // The same text length, but random: about 100 kB on disk. Over the budget (0 bytes here, rolled back) it must not pass.
+  const swap = `update public.progress set data = jsonb_build_object('tasks', '{}'::jsonb, 'pad', (select string_agg(md5(random()::text), '') from generate_series(1, ${PAD_CHARS / MD5_HEX_CHARS}))) where user_id = '${userId}';`;
+  expect(() =>
+    runSql(`begin;\ncreate or replace function public.progress_budget_bytes() returns bigint language sql stable set search_path = '' as $$ select 0::bigint $$;\n${swap}\nrollback;\n`),
+  ).toThrow(BUDGET_FULL);
 });
 
 test('a real address cannot be registered as a login', async () => {

@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { applyLabBugs, isLocalRequest, labBugsFromUserAgent } from './lab-types';
+import { readBody } from './read-body';
 import {
   CHECKOUT_PROCESSING_MS,
   CHECKOUT_PRODUCTS,
@@ -183,15 +184,6 @@ function toResponse(r: Reply): ApiResponse {
   return { status: r.status, headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(r.body, null, LIMITS.jsonIndent) };
 }
 
-function readBody(req: IncomingMessage): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    req.on('data', (c: Buffer) => chunks.push(c));
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-    req.on('error', reject);
-  });
-}
-
 type Parsed = { ok: true; body: unknown } | { ok: false; reply: Reply };
 
 function parseBody(raw: string, contentType: string | undefined): Parsed {
@@ -229,13 +221,22 @@ interface Route {
   handle: (ctx: Ctx) => Reply | Promise<Reply>;
 }
 
+/** A bad escape such as `/products/%` stays as it is (the handler then answers 400), instead of throwing into a 500. */
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 function matchPath(pattern: string, path: string): Record<string, string> | null {
   const want = pattern.split('/').filter(Boolean);
   const got = path.split('/').filter(Boolean);
   if (want.length !== got.length) return null;
   const pairs = want.map((seg, i) => ({ seg, value: got[i] ?? '' }));
   if (!pairs.every(({ seg, value }) => seg.startsWith(':') || seg === value)) return null;
-  return Object.fromEntries(pairs.filter(({ seg }) => seg.startsWith(':')).map(({ seg, value }) => [seg.slice(1), decodeURIComponent(value)]));
+  return Object.fromEntries(pairs.filter(({ seg }) => seg.startsWith(':')).map(({ seg, value }) => [seg.slice(1), safeDecode(value)]));
 }
 
 function authenticate(header: string | undefined): { user: User | null; problem: string | null } {
@@ -516,7 +517,12 @@ export async function handleApiRequest(base: string, req: ApiRequest): Promise<A
 }
 
 async function respond(base: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const body = await readBody(req);
+  const body = await readBody(req, LIMITS.maxBodyBytes);
+  if (body === null) {
+    const tooLarge = toResponse(error(STATUS.payloadTooLarge, 'Body is too large'));
+    res.writeHead(tooLarge.status, { ...tooLarge.headers, Connection: 'close' }).end(tooLarge.body);
+    return;
+  }
   const r = await handleApiRequest(base, {
     method: req.method ?? 'GET',
     url: req.url ?? '/',
@@ -538,6 +544,7 @@ export function mockApiMiddleware(base: string) {
       res.writeHead(STATUS.forbidden, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Forbidden');
       return;
     }
-    void respond(base, req, res);
+    // A client that hangs up mid-body rejects readBody: close this response instead of crashing the dev server.
+    respond(base, req, res).catch(() => res.destroy());
   };
 }

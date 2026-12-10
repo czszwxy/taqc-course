@@ -64,7 +64,20 @@ class _AssertRewriter(ast.NodeTransformer):
         return node
 
 
+# One Python serves every run of a Check (the subject and each mutant): environment variables and the current folder
+# a test changed (os.environ.update, os.chdir) must not leak into the next run (audit 2026-12-11).
+_BASE_ENV = dict(os.environ)
+_BASE_CWD = os.getcwd()
+
+
+def _reset_process_state():
+    os.environ.clear()
+    os.environ.update(_BASE_ENV)
+    os.chdir(_BASE_CWD)
+
+
 def _prepare(files):
+    _reset_process_state()
     os.makedirs(WORKDIR, exist_ok=True)
     for name in os.listdir(WORKDIR):
         path = os.path.join(WORKDIR, name)

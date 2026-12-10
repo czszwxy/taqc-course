@@ -8,6 +8,7 @@ import { ACCOUNTS_ENABLED, getSupabase } from './client';
 import { newerSettings, type SyncedSettings } from './rules';
 import { tr } from '../../i18n';
 import { isFromOtherTab } from '../../app/otherTabs';
+import { parseProgress } from '../progress/importFile';
 
 /**
  * Progress sync of a signed-in account: this browser keeps the working copy (localStorage), the account's row in
@@ -162,7 +163,6 @@ interface ProgressRow {
   rev: number;
 }
 
-const isProgress = (data: Partial<ProgressData> | null): data is ProgressData => Boolean(data && typeof data.tasks === 'object');
 
 async function readRow<T>(columns: string, userId: string): Promise<T> {
   const supabase = await getSupabase();
@@ -211,7 +211,9 @@ async function syncOnce(userId: string, changesAtStart: number): Promise<Outcome
   }
   const row = await readRow<ProgressRow>('data, epoch, settings, rev', userId);
   if (superseded()) throw SUPERSEDED;
-  const remote = isProgress(row.data) ? { data: row.data, epoch: row.epoch } : null;
+  // The same check as an imported file: another device must not bring in a shape that breaks a task view.
+  const rowData = parseProgress(row.data);
+  const remote = rowData ? { data: rowData, epoch: row.epoch } : null;
   // A saved row that is not progress: stop rather than overwrite the only other copy.
   if (remote === null && row.rev > 0) throw new AccountError(tr().account.errors.unreadable);
   // The first sync of this browser joins the account's epoch (signing in = combine, not reset).

@@ -43,7 +43,8 @@ export function lessonStats(lesson: CourseLesson, data: Pick<ProgressData, 'task
 export function moduleStats(m: CourseModule, data: Pick<ProgressData, 'tasks' | 'theoryRead'>) {
   const stats = m.lessons.map((l) => lessonStats(l, data));
   const completed = stats.filter((s) => s.complete).length;
-  const percent = stats.length ? Math.round(stats.reduce((a, s) => a + s.percent, 0) / stats.length) : 0;
+  // floor, not round: 166 of 167 lessons done must not show 100 % (and the "Job-ready" rank).
+  const percent = stats.length ? Math.floor(stats.reduce((a, s) => a + s.percent, 0) / stats.length) : 0;
   return { completed, total: m.lessons.length, percent, started: stats.some((s) => s.started) };
 }
 
@@ -56,7 +57,7 @@ export function courseStats(course: Course, data: Pick<ProgressData, 'tasks' | '
     tasksSolved: allTasks.filter((t) => taskStatus(t, data.tasks) === 'solved').length,
     tasksTotal: allTasks.length,
     percent: lessonStatsList.length
-      ? Math.round(lessonStatsList.reduce((a, s) => a + s.percent, 0) / lessonStatsList.length)
+      ? Math.floor(lessonStatsList.reduce((a, s) => a + s.percent, 0) / lessonStatsList.length)
       : 0,
   };
 }

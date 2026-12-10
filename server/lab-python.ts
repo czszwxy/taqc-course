@@ -125,20 +125,22 @@ function readResult(file: string): VariantResult | null {
   return { tests: parsed.tests.map((t) => (t.error ? { ...t, error: cleanMessage(t.error) } : t)), errors: parsed.errors.map(cleanMessage) };
 }
 
-function runVariant(root: string, runDir: string, variant: Variant, index: number, deadline: number): Promise<VariantOutcome> {
-  const resultFile = path.join(runDir, `result-${index}.json`);
+/** Each page variant runs in its own folder: parallel variants must not share files a test writes (state.json). */
+function runVariant(root: string, variantDir: string, code: string, variant: Variant, deadline: number): Promise<VariantOutcome> {
+  writeRun(root, variantDir, code);
+  const resultFile = path.join(variantDir, 'result.json');
   const args = [
     '-m', 'pytest', LEARNER_FILE,
     '-c', INI_FILE, '--rootdir', '.',
     '-p', 'no:cacheprovider',
     '--base-url', LAB_BASE_URL,
     '--browser', 'chromium',
-    '--output', `output-${index}`,
+    '--output', 'output',
     '-q',
   ];
   return new Promise((resolve) => {
     const child = spawn(labVenvPython(root), args, {
-      cwd: runDir,
+      cwd: variantDir,
       env: { ...pythonLabEnv(root), QA_LAB_BUGS: variant.bugs, QA_LAB_RESULT_FILE: resultFile },
       windowsHide: true,
     });
@@ -190,10 +192,11 @@ export async function runPythonLab(root: string, request: LabRunRequest): Promis
   const started = Date.now();
   const runDir = path.join(root, LAB_DIR, RUNS_DIR, randomUUID());
   try {
-    writeRun(root, runDir, request.code);
     const variants = variantsOf(request);
     const deadline = started + RUN_TIMEOUT_MS;
-    const outcomes = await runPool(variants, parallelism(), (variant, index) => runVariant(root, runDir, variant, index, deadline));
+    const outcomes = await runPool(variants, parallelism(), (variant, index) =>
+      runVariant(root, path.join(runDir, `variant-${index}`), request.code, variant, deadline),
+    );
     if (outcomes.some((o) => o.timedOut)) {
       return { ok: false, reason: 'error', message: `The run took longer than ${RUN_TIMEOUT_MS / MS_PER_SECOND} s and was stopped. Look for a test that waits forever.` };
     }

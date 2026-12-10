@@ -25,18 +25,23 @@ function buildRoute(): THREE.CatmullRomCurve3 {
 }
 
 export default function HeroRoute() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const theme = useSettings((s) => s.theme);
   const repaintRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const box = canvas?.parentElement;
-    if (!canvas || !box) return;
+    const box = boxRef.current;
+    if (!box) return;
+    // A new canvas per mount: the cleanup loses its WebGL context and removes it. Browsers allow only ~16 live
+    // contexts, so a canvas kept across visits to the home page made Chrome drop older ones (audit 2026-12-11).
+    const canvas = document.createElement('canvas');
+    canvas.className = 'hero-canvas';
+    box.append(canvas);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     } catch {
+      canvas.remove();
       return; // no WebGL: the hero is complete without the object
     }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -148,11 +153,13 @@ export default function HeroRoute() {
       room.dispose();
       pmrem.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
     };
   }, []);
 
   // A theme switch changes the tokens: repaint once the new class is on <html>.
   useEffect(() => repaintRef.current(), [theme]);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className="hero-canvas" />;
+  return <div ref={boxRef} aria-hidden="true" className="h-full w-full" />;
 }

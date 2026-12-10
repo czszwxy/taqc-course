@@ -28,6 +28,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The pure checks (sync merge rules, imported files, toEqual…): a change that loses progress must not reach the site.
+      - run: npm test
       - name: Build the website
         run: npm run build
         env:

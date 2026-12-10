@@ -16,14 +16,33 @@ export const PYTHON_RUN_TIMEOUT_MS = 5000;
 let worker: Worker | null = null;
 let nextJobId = 0;
 
-function getWorker(): Worker {
-  worker ??= new Worker(new URL('./python.worker.ts', import.meta.url), { type: 'module' });
-  return worker;
+/** Jobs sent to the current worker that have not answered yet. A worker that dies still answers every one of them,
+    otherwise its Check would wait on "Checking…" forever (audit 2026-12-11). */
+const pending = new Map<number, (result: PythonRunResult) => void>();
+
+function failPending(error: string): void {
+  const waiting = [...pending.values()];
+  pending.clear();
+  waiting.forEach((finish) => finish({ error, tests: [], stdout: '' }));
 }
 
 function stopWorker(): void {
   worker?.terminate();
   worker = null;
+  failPending('The Python run was stopped before it finished. Run it again.');
+}
+
+function getWorker(): Worker {
+  if (worker) return worker;
+  const w = new Worker(new URL('./python.worker.ts', import.meta.url), { type: 'module' });
+  // The worker file did not load (an old file after the website was updated) or crashed.
+  w.addEventListener('error', () => {
+    w.terminate();
+    if (worker === w) worker = null;
+    failPending('Python could not start. Reload the page and try again.');
+  });
+  worker = w;
+  return w;
 }
 
 function request(kind: PythonJob['kind'], files: Record<string, string>, entry: string): Promise<PythonRunResult> {
@@ -32,21 +51,25 @@ function request(kind: PythonJob['kind'], files: Record<string, string>, entry: 
     nextJobId += 1;
     const id = nextJobId;
     let timer: number | undefined;
+    const finish = (result: PythonRunResult): void => {
+      window.clearTimeout(timer);
+      w.removeEventListener('message', onMessage);
+      pending.delete(id);
+      resolve(result);
+    };
     const onMessage = (event: MessageEvent<PythonWorkerMessage>) => {
       const msg = event.data;
       if (msg.id !== id) return;
       if (msg.type === 'started') {
         timer = window.setTimeout(() => {
-          w.removeEventListener('message', onMessage);
+          finish({ error: null, tests: [], stdout: '', timedOut: true });
           stopWorker();
-          resolve({ error: null, tests: [], stdout: '', timedOut: true });
         }, PYTHON_RUN_TIMEOUT_MS);
         return;
       }
-      window.clearTimeout(timer);
-      w.removeEventListener('message', onMessage);
-      resolve(msg.result);
+      finish(msg.result);
     };
+    pending.set(id, finish);
     w.addEventListener('message', onMessage);
     const job: PythonJob = { id, kind, files, entry };
     w.postMessage(job);

@@ -134,6 +134,8 @@ export const en = {
   task: {
     stop: { solved: 'solved', attempted: 'tried', new: 'not started' },
     stopsNav: 'Tasks in this lesson',
+    brokenDraft: 'The work saved in this task could not be opened. It may come from an older version of the app or from another device.',
+    startFresh: 'Start this task fresh',
     stopLabel: (n: number, total: number, title: string, state: string) => `Task ${n} of ${total}: ${title}, ${state}`,
     nextTask: 'Next task',
     nextLesson: 'Next lesson',
@@ -705,6 +707,7 @@ export const en = {
     hideRows: 'Hide rows',
     previewRows: 'Preview rows',
     engineFailed: 'Could not start the SQL engine',
+    timeout: 'the query ran for more than 5 seconds and was stopped. Is it endless (for example WITH RECURSIVE without a stop condition)?',
     loadingEngine: 'Loading the SQL engine…',
     fieldLabel: (n: number) => `SQL for task ${n}`,
     runNote: 'Ctrl+Enter · every run starts from the original data',

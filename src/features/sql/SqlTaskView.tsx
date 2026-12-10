@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import type { SqlJsStatic } from 'sql.js';
 import type { SqlChallenge, SqlTask } from '../../content/schema';
 import { DATABASE_SCRIPTS } from '../../content/loader';
-import { useProgress } from '../progress/store';
+import { useProgress, useSettings } from '../progress/store';
 import { Markdown } from '../../components/Markdown';
 import { Callout } from '../../components/ui';
 import { Collapsible, ExplanationPanel, HintsPanel, NextActions } from '../tasks/shared';
 import type { TaskViewProps } from '../tasks/types';
-import { checkSqlChallenge, describeDatabase, openDatabase, runOnFreshDb, runPreview, type PreviewRun, type QueryResult, type RunOutcome, type SqlCheck, type TableInfo } from './engine';
+import { describeDatabase, openDatabase, runOnFreshDb, type PreviewRun, type QueryResult, type RunOutcome, type SqlCheck, type TableInfo } from './engine';
+import { checkSql, previewSql } from './run';
 import { loadSqlJs } from './load';
 import { useT } from '../../i18n';
 
@@ -184,6 +185,7 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
   const [runs, setRuns] = useState<Record<string, PreviewRun>>({});
   const [results, setResults] = useState<Record<string, SqlCheck> | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const language = useSettings((s) => s.language);
   const t = useT();
 
   useEffect(() => {
@@ -195,14 +197,16 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
   const passed = results !== null && correctCount === task.challenges.length;
   const allFilled = task.challenges.every((c) => (values[c.id] ?? '').trim().length > 0);
 
-  const run = (c: SqlChallenge): void => {
+  // The learner's SQL runs in a worker with a time limit (run.ts): an endless query must not freeze the tab.
+  const run = async (c: SqlChallenge): Promise<void> => {
     if (!SQL || !(values[c.id] ?? '').trim()) return;
-    setRuns((prev) => ({ ...prev, [c.id]: runPreview(SQL, scripts, values[c.id] ?? '', c.verify) }));
+    const preview = await previewSql(scripts, values[c.id] ?? '', c.verify);
+    setRuns((prev) => ({ ...prev, [c.id]: preview }));
   };
 
-  const check = (): void => {
+  const check = async (): Promise<void> => {
     if (!SQL) return;
-    const checked = Object.fromEntries(task.challenges.map((c) => [c.id, checkSqlChallenge(SQL, scripts, c, values[c.id] ?? '', t.sql)]));
+    const checked = await checkSql(scripts, task.challenges, values, language);
     setResults(checked);
     recordAttempt(
       ct.id,
@@ -261,13 +265,13 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                         e.preventDefault();
-                        run(c);
+                        void run(c);
                       }
                     }}
                     disabled={passed}
                   />
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <button className="btn btn-secondary btn-sm" onClick={() => run(c)} disabled={!SQL || !(values[c.id] ?? '').trim()}>
+                    <button className="btn btn-secondary btn-sm" onClick={() => void run(c)} disabled={!SQL || !(values[c.id] ?? '').trim()}>
                       {t.code.run}
                     </button>
                     <span className="text-xs text-faint">{t.sql.runNote}</span>
@@ -294,7 +298,7 @@ export default function SqlTaskView({ ct, header, onSimilar, next }: TaskViewPro
 
       <div className="mt-5 space-y-3">
         {!passed && (
-          <button className="btn btn-primary" onClick={check} disabled={!allFilled || !SQL}>
+          <button className="btn btn-primary" onClick={() => void check()} disabled={!allFilled || !SQL}>
             {t.sql.check}
           </button>
         )}

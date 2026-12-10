@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { cleanMessage, hasLocalChromium, LAB_DIR, MS_PER_SECOND, RUN_TIMEOUT_MS, RUNS_DIR } from './lab-common';
 import { pythonLabStatus, runPythonLab } from './lab-python';
 import { isTaskFileName, pythonTaskLabStatus, runPythonTaskJobs } from './lab-python-tasks';
+import { readBody } from './read-body';
 import {
   isLocalRequest,
   LAB_BASE_URL,
@@ -94,7 +95,9 @@ function runPlaywright(root: string, runDir: string, extraArgs: string[] = []): 
   const args = [cli, 'test', '--config', path.join(root, LAB_DIR, CONFIG_FILE), ...extraArgs];
   return new Promise((resolve) => {
     const child = spawn(process.execPath, args, {
-      cwd: root,
+      // The run's own folder: files a spec writes with a relative path (storageState, screenshots) are deleted with it,
+      // instead of landing in the repository and making the next Check pass with an old login (audit 2026-12-11).
+      cwd: runDir,
       env: { ...process.env, QA_LAB_RUN_DIR: runDir, FORCE_COLOR: '0' },
       windowsHide: true,
     });
@@ -275,15 +278,6 @@ function parsePythonRequest(raw: string): LabPythonJob[] | null {
   }
 }
 
-function readBody(req: IncomingMessage): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    req.on('data', (c: Buffer) => chunks.push(c));
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-    req.on('error', reject);
-  });
-}
-
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
 }
@@ -294,8 +288,8 @@ type Next = (err?: unknown) => void;
 const state = { running: false, pythonRunning: false };
 
 async function handlePythonJobs(root: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const raw = await readBody(req);
-  const jobs = Buffer.byteLength(raw) <= MAX_PYTHON_BODY_BYTES ? parsePythonRequest(raw) : null;
+  const raw = await readBody(req, MAX_PYTHON_BODY_BYTES);
+  const jobs = raw === null ? null : parsePythonRequest(raw);
   if (!jobs) {
     sendJson(res, HTTP_BAD_REQUEST, { ok: false, reason: 'error', message: 'Bad lab request.' });
     return;
@@ -313,8 +307,8 @@ async function handlePythonJobs(root: string, req: IncomingMessage, res: ServerR
 }
 
 async function handleRun(root: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const raw = await readBody(req);
-  const request = Buffer.byteLength(raw) <= MAX_BODY_BYTES ? parseRequest(raw) : null;
+  const raw = await readBody(req, MAX_BODY_BYTES);
+  const request = raw === null ? null : parseRequest(raw);
   if (!request) {
     sendJson(res, HTTP_BAD_REQUEST, { ok: false, reason: 'error', message: 'Bad lab request.' });
     return;

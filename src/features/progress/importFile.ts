@@ -10,7 +10,6 @@ import type { ProgressData } from './store';
 /** Largest file accepted, the same as the account's limit on saved progress (supabase/migrations: progress_data_size). */
 export const MAX_IMPORT_BYTES = 3_145_728;
 const MAX_KEY = 500;
-const MAX_DATE = 40;
 const MAX_TITLE = 300;
 
 /**
@@ -20,7 +19,9 @@ const MAX_TITLE = 300;
 const APP_PATH = /^\/(?!\/)/;
 
 const key = z.string().max(MAX_KEY);
-const date = z.string().max(MAX_DATE);
+/** A saved time as the app writes it (toISOString) or empty: a made-up value such as "9999" would win every later
+    merge of drafts and lessons on every device (audit 2026-12-11). */
+const date = z.union([z.iso.datetime(), z.literal('')]);
 const count = z.number().int().nonnegative();
 
 const taskSchema = z.object({
@@ -43,7 +44,7 @@ const progressSchema = z.object({
   last: z.object({ path: z.string().max(MAX_TITLE).regex(APP_PATH), title: z.string().max(MAX_TITLE), at: date }).optional(),
 });
 
-/** The file's progress in the app's shape, or null when it is not one. */
+/** Progress in the app's shape, or null when it is not one: for imported files and for the copies the gist and the account sync read. */
 export function parseProgress(data: unknown): ProgressData | null {
   const result = progressSchema.safeParse(data);
   return result.success ? result.data : null;

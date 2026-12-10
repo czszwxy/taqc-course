@@ -21,6 +21,8 @@ const checks: [string, () => void][] = [
   ['a task with a wrong status is refused', () => assert.equal(parseProgress({ tasks: { x: { ...solved, status: 'hacked' } } }), null)],
   ['negative counters are refused', () => assert.equal(parseProgress({ tasks: { x: { ...solved, attempts: -1 } } }), null)],
   ['a non-string date is refused', () => assert.equal(parseProgress({ ...good, theoryRead: { x: { a: 1 } } }), null)],
+  ['a made-up time is refused (it would win every later merge)', () => assert.equal(parseProgress({ ...good, draftTimes: { 'a/b/c': '9999' } }), null)],
+  ['an emptied draft ("start this task fresh") loads', () => assert.notEqual(parseProgress({ ...good, drafts: { 'a/b/c': null }, draftTimes: { 'a/b/c': T } }), null)],
   ['the last page must be a path of this app', () => {
     assert.notEqual(parseProgress({ ...good, last: { path: '/learn/a/b', title: 'B', at: T } }), null);
     assert.equal(parseProgress({ ...good, last: { path: '//evil.example', title: 'B', at: T } }), null);

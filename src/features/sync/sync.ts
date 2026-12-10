@@ -8,6 +8,7 @@ import { isSignedIn, useAccount } from '../account/accountSync';
 import { ACCOUNTS_ENABLED } from '../account/client';
 import { tr } from '../../i18n';
 import { isFromOtherTab } from '../../app/otherTabs';
+import { parseProgress } from '../progress/importFile';
 
 /**
  * Progress sync between devices (the course on the computer, the website on the phone) through one secret GitHub gist.
@@ -83,7 +84,9 @@ function fromFile(text: string | null): RemoteProgress | null {
   if (text === null) return null;
   try {
     const file = JSON.parse(text) as Partial<SyncFile>;
-    return file.app === APP_ID && file.data && typeof file.data.tasks === 'object' ? { data: file.data, epoch: file.epoch ?? '' } : null;
+    // The same check as an imported file: another device (or a hand-edited gist) must not bring in a shape that breaks a task view.
+    const data = file.app === APP_ID ? parseProgress(file.data) : null;
+    return data ? { data, epoch: typeof file.epoch === 'string' ? file.epoch : '' } : null;
   } catch {
     return null;
   }
