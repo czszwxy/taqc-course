@@ -93,7 +93,7 @@ money or stock).
 - [x] Supabase: minimum password length 10 (was 8), "Confirm email" off, anonymous sign-ins off, JWT expiry 900 s (was 3600), refresh-token reuse detection on. Security Advisor: 0 errors; 3 expected warnings (`account_taken` is callable without sign-in on purpose; leaked-password protection needs a paid plan).
 - [x] Migrations `20261203000000_progress_budget.sql` (it had never reached the hosted project) and `20261210000000_reset_expiry_data_shape.sql` applied on 2026-12-10.
 - [x] Turnstile widget `my-university` for `courses.kuznyakodu.com.ua` (Managed), `VITE_TURNSTILE_SITE_KEY` in Actions Variables; the check shows on the live sign-in form.
-- [ ] Turnstile secret key in Supabase → Authentication → Attack Protection (only the owner handles the secret).
+- [x] Turnstile secret key in Supabase → Authentication → Attack Protection (set by the owner on 2026-12-11; a sign-up without a token now gets `captcha_failed`).
 - [ ] Sign-up / sign-in rate limit: still the default 30 per 5 minutes per IP (rule 2 asks for 5 failed attempts per 15 minutes; Supabase counts every attempt, so a lower number also slows a class behind one school IP).
 - [x] GitHub Pages: "Enforce HTTPS" on, certificate approved (checked 2026-12-10).
 - [ ] **2FA on GitHub, Supabase and Cloudflare** — all three were off on 2026-12-10. GitHub matters most: it owns the
