@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { applyLabBugs, labBugsFromUserAgent } from './lab-types';
+import { applyLabBugs, isLocalRequest, labBugsFromUserAgent } from './lab-types';
 import {
   CHECKOUT_PROCESSING_MS,
   CHECKOUT_PRODUCTS,
@@ -533,6 +533,11 @@ type Next = (err?: unknown) => void;
 /** Connect-style middleware for one base path (Vite strips the mount path from req.url). */
 export function mockApiMiddleware(base: string) {
   return (req: IncomingMessage, res: ServerResponse, _next: Next): void => {
+    // Pages of other sites (or a DNS-rebinding domain) must not read or reset the store graded runs use.
+    if (!isLocalRequest(req.headers.host, req.headers.origin)) {
+      res.writeHead(STATUS.forbidden, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Forbidden');
+      return;
+    }
     void respond(base, req, res);
   };
 }

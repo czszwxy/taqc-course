@@ -27,107 +27,122 @@
   --color-pen: var(--c-pen);
   --color-track: var(--track, var(--c-accent));
   --font-sans: "Manrope Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Lora Variable", Georgia, "Times New Roman", serif;
-  --font-hand: "Caveat Variable", "Segoe Print", "Comic Sans MS", cursive;
+  --font-display: "Manrope Variable", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  /* Short notes (the old handwriting): now the same grotesk, set as small bold capitals in the pen colour (.hand). */
+  --font-hand: "Manrope Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospace;
 }
 
 /*
- * "QA Notebook" theme. Light = grid paper, ink, a yellow highlighter and a red pen.
- * Dark = a blueprint: navy paper with a light grid.
- * Contrast goals: body text ~12:1, secondary text >= 4.5:1. Layering: canvas < surface < hover
- * (hover is always lighter in dark mode).
+ * "Lime studio" theme (owner's choice 2026-12-10, layout B of the redesign demo, palette "Лайм").
+ * Every colour comes from ONE main colour by the golden-ratio recipe of the design library
+ * (D:\kuznya-kodu\docs\design-library.md): main lime = HSB 78° 74% 88%; accent = hue − 137.5° (magenta),
+ * light = saturation × 0.382, dark = brightness × 0.382. Lime is the brand (highlighter, "you are here", big fields),
+ * magenta belongs to the main action only (primary buttons, links), so it stays the 10% that draws the eye.
+ * Dark (default) = near-black with a lime tint; light = a pale lime-tinted paper. Contrast goals: body text ~12:1,
+ * secondary >= 4.5:1, field borders >= 3:1. Layering: canvas < surface < hover (hover is always lighter in dark mode).
  */
 :root {
   color-scheme: light;
   /* Motion: a strong ease-out for things that appear (replaces Tailwind's weak default of the same name). */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --c-canvas: #f7f3e9;
-  /* Soft shadows (a lifted card, a sticky note): ink on paper, near-black on the blueprint. */
-  --c-shade: #1c2840;
-  --c-grid: #ebe4d3;
-  --c-surface: #fffdf7;
-  --c-hover: #f2ecdd;
-  --c-sunken: #f3eee2;
-  --c-line: #dcd2bd;
-  --c-fg: #1c2840;
-  --c-muted: #48546d;
-  --c-faint: #5d667c;
-  --c-accent: #2449c9;
-  --c-accent-hover: #1d3ba6;
-  --c-accent-soft: #e5ebfb;
-  --c-accent-fg: #1f43b8;
-  --c-accent-on: #ffffff;
-  --c-ok: #1d7a3c;
-  --c-ok-soft: #e2f1e2;
-  --c-bad: #c2362c;
-  --c-bad-soft: #fbe6e1;
-  --c-warn: #94590a;
-  --c-warn-soft: #fbefd2;
-  --c-highlight: #ffe066;
-  --c-highlight-fg: #1c2840;
-  --c-pen: #c2362c;
-  --c-sticky: #fff1a6;
-  --c-sticky-fg: #3b3410;
-  --c-code: #fbf8f0;
-  --c-code-inline: #efe8d6;
-  --c-code-fg: #283a8a;
-  --track-1: #2449c9;
-  --track-2: #c2362c;
-  --track-3: #1d7a3c;
-  --track-4: #7a35c9;
-  --track-5: #b8480f;
-  --track-6: #0d6f86;
+  --c-canvas: #f1f5e9;
+  /* Soft shadows under things that lift. */
+  --c-shade: #1a1c14;
+  --c-grid: #dfe6cf;
+  --c-surface: #fcfef9;
+  --c-hover: #e7edda;
+  --c-sunken: #eaeee0;
+  --c-line: #c8d1b4;
+  /* Borders of form fields and other controls: >= 3:1 against the surface (WCAG 1.4.11). */
+  --c-field: #858d75;
+  --c-fg: #1a1c14;
+  --c-muted: #4f5442;
+  --c-faint: #616656;
+  --c-accent: #e03adf;
+  --c-accent-hover: #cc2dcb;
+  --c-accent-soft: #fad7fa;
+  --c-accent-fg: #8f118e;
+  --c-accent-on: #1a1c14;
+  --c-ok: #0b703e;
+  --c-ok-soft: #d0f2e1;
+  --c-bad: #bd2f22;
+  --c-bad-soft: #fadedc;
+  --c-warn: #8f5d07;
+  --c-warn-soft: #fae9cd;
+  --c-highlight: #afe03a;
+  --c-highlight-fg: #1a1c14;
+  /* The recipe's light and dark of the lime (same in both themes): hero cards and the 3D route line. */
+  --c-lime-light: #d8eca9;
+  --c-lime-deep: #435616;
+  --c-accent-pale: #eca9ec;
+  /* The 30 of 60-30-10: the second colour of cards, the top bar and other chrome (.card / .second). Light = the lime
+     with saturation x 0.382, dark (below) = the lime with brightness x 0.382. */
+  --c-second: #d8eca9;
+  --c-pen: #4f6b0d;
+  --c-sticky: #e6f3bf;
+  --c-sticky-fg: #1a1c14;
+  --c-code: #f6f8f1;
+  --c-code-inline: #e3e9d4;
+  --c-code-fg: #4a2a8a;
+  --track-1: #4f6b0d;
+  --track-2: #a516a4;
+  --track-3: #0a7f73;
+  --track-4: #b45309;
+  --track-5: #1f62c7;
+  --track-6: #6d3fd6;
   --hl-kw: #7a35c9;
   --hl-str: #1d7a3c;
   --hl-num: #b8480f;
-  --hl-com: #6a7183;
+  --hl-com: #676d5c;
   --hl-fn: #1f4fc4;
-  --hl-type: #94590a;
+  --hl-type: #8f5d07;
   --hl-attr: #0d6f86;
 }
 
 .dark {
   color-scheme: dark;
-  --c-canvas: #0e1b30;
-  --c-shade: #02060e;
-  --c-grid: #142641;
-  --c-surface: #13243f;
-  --c-hover: #1b3254;
-  --c-sunken: #0b1628;
-  --c-line: #2b4672;
-  --c-fg: #e6edfb;
-  --c-muted: #b1c0dd;
-  --c-faint: #8d9fc3;
-  --c-accent: #86b6ff;
-  --c-accent-hover: #a3c7ff;
-  --c-accent-soft: #1d3560;
-  --c-accent-fg: #a9caff;
-  --c-accent-on: #0b1730;
-  --c-ok: #62d69c;
-  --c-ok-soft: #143a31;
-  --c-bad: #ff8d7e;
-  --c-bad-soft: #3f2333;
-  --c-warn: #ffcf5c;
-  --c-warn-soft: #3a3121;
-  --c-highlight: #ffd84d;
-  --c-highlight-fg: #0e1b30;
-  --c-pen: #ff8d7e;
-  --c-sticky: #ffe27a;
-  --c-sticky-fg: #3b3410;
-  --c-code: #0b1628;
-  --c-code-inline: #1d3560;
-  --c-code-fg: #d7e5ff;
-  --track-1: #86b6ff;
-  --track-2: #ff8d7e;
-  --track-3: #62d69c;
-  --track-4: #c9b3ff;
-  --track-5: #ffb27a;
-  --track-6: #6fe0ef;
+  --c-second: #435616;
+  --c-canvas: #0f110c;
+  --c-shade: #000000;
+  --c-grid: #1d2017;
+  --c-surface: #181a13;
+  --c-hover: #23251e;
+  --c-sunken: #0a0b08;
+  --c-line: #3a3d32;
+  --c-field: #737a64;
+  --c-fg: #f1f5e9;
+  --c-muted: #c1c7b3;
+  --c-faint: #9da390;
+  --c-accent: #e03adf;
+  --c-accent-hover: #f060ef;
+  --c-accent-soft: #3d223d;
+  --c-accent-fg: #fa91f9;
+  --c-accent-on: #1a1c14;
+  --c-ok: #51d694;
+  --c-ok-soft: #172e22;
+  --c-bad: #ff7366;
+  --c-bad-soft: #331c1a;
+  --c-warn: #ffbe4d;
+  --c-warn-soft: #332917;
+  --c-highlight: #afe03a;
+  --c-highlight-fg: #1a1c14;
+  --c-pen: #afe03a;
+  --c-sticky: #262d14;
+  --c-sticky-fg: #f1f5e9;
+  --c-code: #0a0b08;
+  --c-code-inline: #2a2e22;
+  --c-code-fg: #e6f3bf;
+  --track-1: #afe03a;
+  --track-2: #f07ef0;
+  --track-3: #3ad6c4;
+  --track-4: #ffa04d;
+  --track-5: #7cbcff;
+  --track-6: #b9a2ff;
   --hl-kw: #c9b3ff;
-  --hl-str: #8ee6b0;
+  --hl-str: #a6e88a;
   --hl-num: #ffbe8a;
-  --hl-com: #8394b5;
+  --hl-com: #8d9580;
   --hl-fn: #9cc6ff;
   --hl-type: #ffd97a;
   --hl-attr: #7fe0f0;
@@ -154,17 +169,13 @@
   }
   body {
     background-color: var(--c-canvas);
-    background-image:
-      linear-gradient(var(--c-grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--c-grid) 1px, transparent 1px);
-    background-size: 24px 24px;
     color: var(--c-fg);
     font-family: var(--font-sans);
     font-size: 15px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  /* The parts the browser draws follow the notebook too: red-pen caret, inked form controls and scrollbars. */
+  /* The parts the browser draws follow the palette too: pen-coloured caret, accent form controls, quiet scrollbars. */
   html {
     accent-color: var(--c-accent);
     caret-color: var(--c-pen);
@@ -174,7 +185,7 @@
   h2,
   h3 {
     text-wrap: balance;
-    letter-spacing: -0.012em;
+    letter-spacing: -0.022em;
   }
   p,
   li {
@@ -213,8 +224,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    border-radius: 0.55rem;
-    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    padding: 0.6rem 1.15rem;
     font-size: 0.9rem;
     font-weight: 700;
     line-height: 1.25rem;
@@ -233,16 +244,14 @@
   .btn-primary {
     background: var(--c-accent);
     color: var(--c-accent-on);
-    box-shadow: 0 2px 0 color-mix(in srgb, var(--c-fg) 22%, transparent);
   }
   .btn-primary:hover:not(:disabled) {
     background: var(--c-accent-hover);
   }
   .btn-secondary {
-    background: var(--c-surface);
-    border-color: var(--c-line);
+    background: transparent;
+    border-color: var(--c-field);
     color: var(--c-fg);
-    box-shadow: 0 1px 0 var(--c-line);
   }
   .btn-secondary:hover:not(:disabled) {
     border-color: var(--c-accent);
@@ -259,7 +268,6 @@
   .btn-ok {
     background: var(--c-ok);
     color: #fff;
-    box-shadow: 0 2px 0 color-mix(in srgb, var(--c-fg) 22%, transparent);
   }
   .dark .btn-ok {
     color: #0b1f17;
@@ -267,14 +275,58 @@
   .btn-sm {
     padding: 0.35rem 0.7rem;
     font-size: 0.84rem;
-    border-radius: 0.5rem;
   }
 
   .card {
     background: var(--c-surface);
     border: 1px solid var(--c-line);
-    border-radius: 0.75rem;
-    box-shadow: 0 1px 0 var(--c-line);
+    border-radius: 1rem;
+  }
+
+  /*
+   * 60-30-10 (owner's choice 2026-12-11): 60 = the neutral canvas, reading sheets and lists of cards; 30 = the second
+   * colour on the chrome and on the ONE main block of a page (.second: the top bar, the hero field, the course and
+   * module intros, the lesson menu, the Workdesk's Continue and goal cards); 10 = lime + magenta. Card grids stay
+   * neutral: all-second cards filled ~70 % of the Workdesk, Bug Playground and Settings. A .second block re-sets the
+   * surface tokens, so everything inside follows (backgrounds, lines, fields, hover); text, status and track colours
+   * are re-tuned to stay >= 4.6:1 on the block and on its hover.
+   */
+  .second {
+    --c-surface: var(--c-second);
+    --c-hover: #c8e090;
+    --c-line: #92a85d;
+    --c-field: #5c6e33;
+    --c-muted: #464d36;
+    --c-faint: #4a5139;
+    --c-ok: #0a683a;
+    --c-bad: #ab2b1f;
+    --c-warn: #7d5106;
+    --c-pen: #49630c;
+    --track-1: #49630c;
+    --track-2: #a0159f;
+    --track-3: #08685e;
+    --track-4: #954507;
+    --track-5: #1c59b5;
+    --track-6: #683ccc;
+  }
+  .dark .second {
+    --c-hover: #4f631e;
+    --c-line: #6a8039;
+    --c-field: #a3b86e;
+    --c-muted: #d7e0c1;
+    --c-faint: #d2dac0;
+    --c-accent-fg: #ffc5fe;
+    --c-accent-soft: #5a2a5a;
+    --c-ok: #73edb1;
+    --c-bad: #ffcac5;
+    --c-warn: #ffcf7b;
+    --c-pen: #b7e844;
+    --track-1: #b7e844;
+    --track-2: #ffc3ff;
+    --track-3: #5aeddc;
+    --track-4: #ffcea3;
+    --track-5: #b6daff;
+    --track-6: #dcd0ff;
   }
 
   /* Single-column task pages: TaskPage wraps the task view, whose own centred column becomes a .page sheet. */
@@ -282,45 +334,44 @@
     padding: 1.25rem 0.75rem 2.5rem;
   }
 
-  /* A notebook page: solid paper on top of the grid, for long reading. */
+  /* A sheet for long reading: one solid surface with a hairline edge, no shadow. */
   .page,
   .task-sheet > * {
     background: var(--c-surface);
     border: 1px solid var(--c-line);
-    border-radius: 0.9rem;
-    box-shadow: 0 2px 0 var(--c-line);
+    border-radius: 1.4rem;
   }
 
-  /* Highlighter stroke behind a word. In dark mode a full marker with dark ink keeps contrast. */
+  /* The brand mark: a word set on a solid lime block in dark ink (both themes). */
   .marker {
-    background: linear-gradient(transparent 56%, var(--c-highlight) 56%, var(--c-highlight) 90%, transparent 90%);
-    padding: 0 0.12em;
+    background: var(--c-highlight);
+    color: var(--c-highlight-fg);
+    border-radius: 0.22em;
+    padding: 0 0.16em;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
-  .dark .marker {
-    background: var(--c-highlight);
-    color: var(--c-highlight-fg);
-    border-radius: 0.2em;
-  }
 
-  /* Handwritten note in red pen. */
+  /* A short note beside a title or after a text (once handwritten): small bold capitals in the pen colour.
+     Components still pass the old handwriting sizes (text-[1.5rem]…), so the size here is !important. */
   .hand {
     font-family: var(--font-hand);
     color: var(--c-pen);
-    font-weight: 600;
-    font-size: 1.3em;
-    line-height: 1.1;
+    font-weight: 800;
+    font-size: 0.78rem !important;
+    line-height: 1.35;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
   .sticky-note {
     background: var(--c-sticky);
     color: var(--c-sticky-fg);
-    border-radius: 0.2rem;
+    border-radius: 1rem;
     box-shadow: 0 10px 14px -10px color-mix(in srgb, var(--c-shade) 55%, transparent);
   }
 
-  /* Notebook divider tab: a coloured label on top of a section. Set --track on a parent. */
+  /* Track label: a coloured pill above a section. Set --track on a parent. */
   .track-tab {
     display: inline-flex;
     align-items: center;
@@ -331,8 +382,8 @@
     font-size: 0.78rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    padding: 0.3rem 0.8rem 0.25rem;
-    border-radius: 0.5rem 0.5rem 0 0;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
   }
   .track-1 { --track: var(--track-1); }
   .track-2 { --track: var(--track-2); }
@@ -346,8 +397,8 @@
   .select {
     width: 100%;
     background: var(--c-surface);
-    border: 1px solid var(--c-line);
-    border-radius: 0.5rem;
+    border: 1px solid var(--c-field);
+    border-radius: 0.75rem;
     padding: 0.55rem 0.75rem;
     font-size: 0.95rem;
     color: var(--c-fg);
@@ -422,23 +473,26 @@
   .prose-lesson h1 {
     font-family: var(--font-display);
     font-size: 2rem;
-    font-weight: 700;
-    line-height: 1.22;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
     margin: 0 0 1.1rem;
   }
   .prose-lesson h2 {
     font-family: var(--font-display);
     font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1.3;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
     margin: 2.6rem 0 0.9rem;
-    padding-bottom: 0.35rem;
-    border-bottom: 2px solid var(--c-line);
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--c-line);
   }
   .prose-lesson h3 {
     font-family: var(--font-display);
     font-size: 1.2rem;
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: -0.015em;
     margin: 1.9rem 0 0.6rem;
   }
   .prose-lesson p {
@@ -566,17 +620,20 @@
   .prose-lesson blockquote.callout {
     position: relative;
     border: 1px solid;
-    border-radius: 0.5rem;
-    padding: 0.75rem 1.1rem;
+    border-radius: 1rem;
+    padding: 0.85rem 1.15rem;
     color: var(--c-fg);
   }
+  /* The label of a callout: small bold capitals, like the notes (.hand). */
   .prose-lesson blockquote.callout::before {
     display: block;
     font-family: var(--font-hand);
-    font-weight: 700;
-    font-size: 1.45rem;
-    line-height: 1.1;
-    margin-bottom: 0.2rem;
+    font-weight: 800;
+    font-size: 0.74rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    margin-bottom: 0.35rem;
   }
   .prose-lesson blockquote.callout > p:first-of-type {
     margin-top: 0;
@@ -587,8 +644,7 @@
   .callout-tip {
     background: var(--c-sticky);
     color: var(--c-sticky-fg) !important;
-    border-color: transparent !important;
-    box-shadow: 0 10px 14px -10px color-mix(in srgb, var(--c-shade) 55%, transparent);
+    border-color: color-mix(in srgb, var(--c-highlight) 45%, transparent) !important;
   }
   .callout-tip :not(pre) > code {
     background: color-mix(in srgb, #000 8%, transparent) !important;
@@ -596,30 +652,19 @@
   }
   .callout-tip::before {
     content: "Tip";
-    color: #8a4b0a;
-  }
-  .callout-tip::after {
-    content: "";
-    position: absolute;
-    top: -0.55rem;
-    left: 50%;
-    width: 4.5rem;
-    height: 1.1rem;
-    transform: translateX(-50%) rotate(-2deg);
-    background: color-mix(in srgb, #fff 55%, transparent);
-    border: 1px solid color-mix(in srgb, #000 8%, transparent);
+    color: var(--c-pen);
   }
   .callout-note {
     background: var(--c-surface);
-    border-color: color-mix(in srgb, var(--c-accent) 40%, var(--c-line)) !important;
+    border-color: var(--c-line) !important;
   }
   .callout-note::before {
     content: "Note";
-    color: var(--c-accent-fg);
+    color: var(--c-muted);
   }
   .callout-warning {
     background: var(--c-warn-soft);
-    border: 2px dashed color-mix(in srgb, var(--c-warn) 60%, transparent) !important;
+    border: 1px dashed color-mix(in srgb, var(--c-warn) 70%, transparent) !important;
   }
   .callout-warning::before {
     content: "Watch out!";
@@ -627,15 +672,15 @@
   }
   .callout-important {
     background: var(--c-bad-soft);
-    border: 2px solid var(--c-pen) !important;
+    border: 1px solid color-mix(in srgb, var(--c-bad) 70%, transparent) !important;
   }
   .callout-important::before {
     content: "Important!";
-    color: var(--c-pen);
+    color: var(--c-bad);
   }
   .callout-qa {
     background: var(--c-surface);
-    border: 2px solid var(--c-accent) !important;
+    border: 1px solid var(--c-accent) !important;
   }
   .callout-qa::before {
     content: "QA angle";
@@ -718,6 +763,270 @@
   .enter {
     opacity: 0;
     transform: translateY(-4px);
+  }
+}
+
+/*
+ * Home hero (layout B of the redesign demo, 2026-12-10). The stage holds the title split in two and the 3D route
+ * (features/hero/HeroRoute.tsx); a field in the second colour (60-30-10) rises from behind the foot into the lower
+ * part of the stage, so the object sits on the border of the two (the field is the foot's ::before, --rise tall
+ * above it); text on it is --c-fg (7.4:1 dark, 13.5:1 light). The seal is a turning sticker on the border; the main
+ * button fills with magenta on hover. The cards are lime (the accent) and page, each with its own data shape.
+ */
+.hero {
+  --rise: 8rem;
+  position: relative;
+  isolation: isolate;
+}
+.hero-stage {
+  position: relative;
+  height: 23rem;
+}
+/* Taller than the stage and reaching into the field, so the route sits across the border; the foot paints above it. */
+.hero-object {
+  position: absolute;
+  inset: 1rem 34% -3rem 8%;
+  z-index: 0;
+}
+.hero-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: fade-in 600ms var(--ease-out);
+}
+.hero-title {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.4rem, 5.6vw, 4.6rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+.hero-title > span {
+  display: block;
+}
+.hero-title > span + span {
+  max-width: 11ch;
+  margin: 1rem 0 0 auto;
+  text-align: right;
+  text-wrap: balance;
+}
+.hero-seal {
+  position: absolute;
+  z-index: 2;
+  left: 4%;
+  bottom: calc(var(--rise) - 4rem);
+  width: 8rem;
+  height: 8rem;
+  border-radius: 50%;
+  background: var(--c-fg);
+  color: var(--c-canvas);
+}
+.hero-seal svg {
+  width: 100%;
+  height: 100%;
+  animation: seal-turn 30s linear infinite;
+}
+.hero-seal > span {
+  position: absolute;
+  inset: 2.35rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--c-accent);
+}
+.hero-seal > span::after {
+  content: "";
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 3px solid var(--c-highlight-fg);
+  border-radius: 3px;
+}
+@keyframes seal-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.hero-foot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.35fr repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0 1.75rem 1.75rem;
+  color: var(--c-fg);
+}
+.hero-foot::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--rise)) 0 0;
+  z-index: -1;
+  background: var(--c-second);
+  border-radius: 2rem;
+}
+.hero-lead {
+  max-width: 38ch;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  font-weight: 500;
+}
+.hero-fill {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.85rem 1.35rem;
+  font-weight: 800;
+  background: var(--c-accent-pale);
+  color: var(--c-highlight-fg);
+}
+.hero-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--c-accent);
+  transform-origin: left;
+  transform: scaleX(0.12);
+  transition: transform 450ms var(--ease-out);
+}
+.hero-fill:focus-visible::before {
+  transform: scaleX(1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hero-fill:hover::before {
+    transform: scaleX(1);
+  }
+}
+.hero-foot :focus-visible {
+  outline-color: var(--c-fg);
+}
+.proof {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 8rem;
+  border-radius: 1.4rem;
+  padding: 1rem 1.15rem;
+  container-type: inline-size;
+}
+.proof b {
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.proof > span:last-child {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.proof-1 {
+  background: var(--c-highlight);
+  color: var(--c-highlight-fg);
+}
+.proof-2 {
+  background: var(--c-canvas);
+  color: var(--c-fg);
+}
+.proof-3 {
+  background: var(--c-canvas);
+  color: var(--c-fg);
+}
+.proof-art {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  opacity: 0.6;
+}
+.proof-art i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.proof-art i.on {
+  background: currentColor;
+}
+/* Narrow cards (tablets) keep only the number and the label. */
+@container (max-width: 10.5rem) {
+  .proof-art {
+    display: none;
+  }
+}
+.proof-art.wave i {
+  width: 3px;
+  height: var(--h);
+  border: 0;
+  border-radius: 3px;
+  background: currentColor;
+}
+.hero-in {
+  animation: hero-in 700ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 120ms);
+}
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(10px);
+  }
+}
+@media (max-width: 47.99rem) {
+  .hero {
+    --rise: 6rem;
+  }
+  .hero-stage {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .hero-object {
+    position: relative;
+    inset: auto;
+    order: 2;
+    height: 16rem;
+  }
+  .hero-title > span + span {
+    max-width: none;
+    margin: 0.2rem 0 0;
+    text-align: left;
+  }
+  .hero-seal {
+    left: auto;
+    right: 0.5rem;
+    width: 6rem;
+    height: 6rem;
+    bottom: calc(var(--rise) - 3rem);
+  }
+  .hero-seal > span {
+    inset: 1.8rem;
+  }
+  .hero-foot {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 1rem 1rem;
+  }
+  .proof {
+    min-height: 0;
+    flex-direction: row;
+    align-items: baseline;
+  }
+  .proof b {
+    font-size: 1.7rem;
+  }
+  .proof-art {
+    display: none;
   }
 }
 
@@ -1053,8 +1362,15 @@
     animation: none;
     stroke-dashoffset: 0;
   }
-  .rise {
+  .rise,
+  .hero-in {
     animation-name: fade-in;
+  }
+  .hero-seal svg {
+    animation: none;
+  }
+  .hero-fill::before {
+    transition: none;
   }
   .lift:hover {
     transform: none;

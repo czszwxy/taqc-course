@@ -9,6 +9,9 @@ import { LANGUAGES, LANGUAGE_SHORTCUT, useLanguageShortcut, useT } from '../i18n
 import { useCurrentCourse } from './currentCourse';
 import { Icon } from '../components/icons';
 import { switchTheme } from './theme';
+import { useOtherTabs } from './otherTabs';
+import { useDailyGoal } from '../features/workdesk/goal';
+import { useReadingSize } from './readingSize';
 
 const MAX_SHOWN_ERRORS = 8;
 /** Routes that belong to one course: only there the top bar shows that course's lesson counter. */
@@ -24,10 +27,6 @@ function navClass({ isActive }: { isActive: boolean }): string {
 }
 
 /** On phones the logo is the way home: the Professions link is the same link and the bar is full at 375px. */
-function professionsClass(state: { isActive: boolean }): string {
-  return `${navClass(state)} max-sm:hidden`;
-}
-
 /** EN / УК: one click on the wanted language; Alt+M (useLanguageShortcut) toggles from anywhere. */
 function LanguageSwitch() {
   const t = useT();
@@ -53,7 +52,10 @@ function LanguageSwitch() {
   );
 }
 
-/** App chrome: a notebook-style top bar (no sidebar). Lesson pages add their own module menu. */
+/** Every store saved in localStorage: when another tab saves one, this tab takes its copy (otherTabs.ts). */
+const PERSISTED_STORES = [useProgress, useSettings, useAccount, useSync, useDailyGoal, useReadingSize];
+
+/** App chrome: a top bar (no sidebar). Lesson pages add their own module menu. */
 export function Layout() {
   const t = useT();
   const theme = useSettings((s) => s.theme);
@@ -63,6 +65,7 @@ export function Layout() {
   const { pathname, search } = useLocation();
   const inCourse = COURSE_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const stats = current && inCourse ? courseStats(current, { tasks, theoryRead }) : undefined;
+  useOtherTabs(PERSISTED_STORES);
   useAutoSync();
   useAccountSync();
   useLanguageShortcut();
@@ -77,21 +80,19 @@ export function Layout() {
 
   return (
     <div className="app flex h-full flex-col">
-      <header className="relative shrink-0 border-b-2 border-line bg-surface">
+      <header className="second relative shrink-0 border-b-2 border-line bg-surface">
         {onTheory && <div className="reading-progress" aria-hidden="true" />}
         <div className={`mx-auto flex h-14 items-center gap-1 ${onTask ? 'px-3 sm:px-5 lg:px-6' : 'max-w-6xl px-3 sm:px-4 lg:px-8'}`}>
+          {/* The logo is the way to the professions (the home page): no separate Professions link next to it. */}
           <Link
             to="/"
             className="mr-1 shrink-0 font-display text-[1.1rem] font-bold leading-none sm:mr-4 sm:text-[1.25rem]"
+            aria-label={t.layout.home}
             title={t.layout.allProfessions}
           >
             my-<span className="marker">university</span>
           </Link>
           <nav className="flex min-w-0 items-center gap-1" aria-label={t.layout.mainNav}>
-            <NavLink to="/" end className={professionsClass} title={t.layout.allProfessions}>
-              <Icon name="courses" size={ICON_SIZE} />
-              <span className="hidden md:inline">{t.layout.professions}</span>
-            </NavLink>
             <NavLink to="/playground" className={navClass} title="Bug Playground">
               <Icon name="bug" size={ICON_SIZE} />
               <span className="hidden md:inline">Bug Playground</span>

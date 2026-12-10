@@ -25,7 +25,7 @@ export function LessonMenu({ course, module: m }: { course: Course; module: Cour
   return (
     <nav aria-label={t.module.lessonsNav} className="text-[14px]">
       <TrackTab index={trackIndex}>{t.common.module(formatModuleNumber(m.number))}</TrackTab>
-      <div className="page rounded-tl-none p-3">
+      <div className="page second mt-2 p-3">
         <Link to={`/module/${m.slug}`} className="block px-2 font-display text-[1.05rem] font-bold leading-snug hover:text-accent-fg">
           {m.title}
         </Link>

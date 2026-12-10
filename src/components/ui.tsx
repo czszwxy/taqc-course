@@ -18,7 +18,7 @@ export function ProgressBar({ percent, className, tone = 'accent' }: { percent: 
 }
 
 /**
- * Notebook checkbox of a task: empty (new), half-filled (attempted), ticked (solved).
+ * Checkbox of a task: empty (new), half-filled (attempted), ticked (solved).
  * `celebrate`: the task was solved just now — the box pops and the tick draws itself (index.css .status-pop / .tick-draw).
  */
 export function StatusIcon({ status, size = DEFAULT_ICON_SIZE, celebrate = false }: { status: Status; size?: number; celebrate?: boolean }) {
@@ -69,7 +69,7 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-xl border border-dashed border-line bg-surface px-4 py-8 text-center text-sm text-muted">{children}</div>;
 }
 
-/** Notebook divider label for a track (colour comes from the `track-N` class on it or a parent). */
+/** Coloured label for a track (colour comes from the `track-N` class on it or a parent). */
 export function TrackTab({ index, children }: { index: number; children: ReactNode }) {
   return <span className={`track-tab ${trackClass(index)}`}>{children}</span>;
 }

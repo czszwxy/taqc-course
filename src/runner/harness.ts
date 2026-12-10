@@ -411,6 +411,8 @@ export function deepEqual(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
+  // Like Jest: arrays of different length never match ([1, 2, undefined] is not [1, 2]); the undefined-key rule below is for objects.
+  if (Array.isArray(a) && a.length !== (b as unknown[]).length) return false;
   if (a instanceof Date || b instanceof Date) {
     return a instanceof Date && b instanceof Date && a.getTime() === b.getTime();
   }

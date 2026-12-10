@@ -9,6 +9,22 @@ export const LAB_ROUTE = '/__lab';
 /** The app's own origin: the Bug Playground pages the tests open. Same fixed port as DEV_PORT in vite.config.ts. */
 export const LAB_BASE_URL = 'http://localhost:5173';
 
+/*
+ * Host of a request made on this computer: matches "localhost:5173", "127.0.0.1:4173", "[::1]:5175", rejects
+ * "rebind.evil.example:5173" (a DNS-rebinding page sends its own domain). https://regex101.com/?regex=%5E(localhost%7C127%5C.0%5C.0%5C.1%7C%5C%5B%3A%3A1%5C%5D)(%3A%5Cd%2B)%3F%24
+ */
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+
+/**
+ * The lab runs code and the mock API holds the graded runs' data, so both serve only the app's own pages and local
+ * tools (pytest, Playwright, requests send no Origin). A browser page on ANY other origin is refused, including
+ * another localhost port: a page of the learner's own practice app on :8000 must not start lab runs (audit 2026-12-11).
+ */
+export function isLocalRequest(host: string | undefined, origin: string | undefined): boolean {
+  if (host === undefined || !LOCAL_HOST.test(host)) return false;
+  return origin === undefined || origin === `http://${host}`;
+}
+
 /** Legacy localStorage fallback for withLabMode(); graded runs put "qa-lab-bugs=<none|bugId>" into the user agent instead. */
 export const LAB_BUGS_KEY = 'qa-lab:bugs';
 export const LAB_NO_BUGS = 'none';

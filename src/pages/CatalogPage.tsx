@@ -1,8 +1,8 @@
-import type { CSSProperties } from 'react';
+import { lazy, Suspense, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { catalog, coursePath, type Course } from '../content/loader';
 import type { CourseStatus } from '../content/schema';
-import { useProgress } from '../features/progress/store';
+import { useProgress, useSettings } from '../features/progress/store';
 import { courseStats, moduleStats } from '../features/progress/selectors';
 import { trackClass } from '../components/ui';
 import { useCurrentCourse } from '../app/currentCourse';
@@ -10,15 +10,22 @@ import { stationState, type StationState } from '../app/RouteMap';
 import { Workdesk } from '../features/workdesk/Workdesk';
 import { Icon, courseIconName } from '../components/icons';
 import { useT } from '../i18n';
+import HERO from '../features/hero/hero.json';
 
 type ProgressInput = Parameters<typeof courseStats>[1];
 
 const COURSE_ICON_SIZE = 24;
 
+// three.js is big: the 3D route is its own chunk, loaded only when the welcome hero shows.
+const HeroRoute = lazy(() => import('../features/hero/HeroRoute'));
+
+/** Waveform bars (px) and mini-route stops drawn on the hero cards, the order its parts ease in (× 120 ms). */
+const { cards: CARDS, order: IN } = HERO;
+
 /** Colour of the status stamp (the words come from the dictionary). */
 const STATUS_TONE: Record<CourseStatus, string> = {
   available: 'text-ok',
-  'in-progress': 'text-accent-fg',
+  'in-progress': 'text-warn',
   planned: 'text-faint',
 };
 
@@ -58,9 +65,10 @@ export function CatalogPage() {
     <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
       {current && hasProgress ? <Workdesk course={current} /> : <Welcome />}
 
-      <h2 className="mt-12 font-display text-2xl font-bold">
+      <h2 id="professions" className="mt-12 scroll-mt-6 font-display text-2xl font-bold">
         <span className="marker">{t.catalog.professions}</span>
       </h2>
+      <p className="mt-3 max-w-2xl text-sm text-muted">{t.catalog.sharedModules}</p>
       <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {catalog.courses.map((c, i) => (
           <CourseCard key={c.id} course={c} index={i} data={data} />
@@ -73,14 +81,71 @@ export function CatalogPage() {
 /** Shown before the learner has done anything; afterwards the Workdesk takes its place. */
 function Welcome() {
   const t = useT();
+  const language = useSettings((s) => s.language);
+  const number = new Intl.NumberFormat(language);
+  const professions = catalog.courses.length;
+  const lessons = catalog.lessonsById.size;
+  const tasks = catalog.tasksById.size;
   return (
-    <section className="page px-6 py-7 lg:px-10 lg:py-9">
-      <h1 className="max-w-3xl font-display text-[2rem] font-bold leading-tight lg:text-[2.6rem]">
-        {t.catalog.welcomeTitle}
-        <span className="marker">{t.catalog.welcomeMarked}</span>
-      </h1>
-      <p className="mt-3 max-w-2xl text-muted">{t.catalog.welcomeText}</p>
-      <p className="hand mt-4 text-[1.5rem]">{t.catalog.welcomeNote}</p>
+    <section className="hero" aria-labelledby="hero-title">
+      <div className="hero-stage">
+        <div className="hero-object">
+          <Suspense fallback={null}>
+            <HeroRoute />
+          </Suspense>
+        </div>
+        <h1 id="hero-title" className="hero-title hero-in" style={{ '--i': IN.title } as CSSProperties}>
+          <span>{t.catalog.heroFrom}</span> <span>{t.catalog.heroTo}</span>
+        </h1>
+        <div className="hero-seal" aria-hidden="true">
+          <svg viewBox="0 0 200 200">
+            <defs>
+              <path id="hero-seal-ring" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" />
+            </defs>
+            <text fill="currentColor" fontSize="16" fontWeight="800" letterSpacing="2">
+              <textPath href="#hero-seal-ring" textLength="462" lengthAdjust="spacing">
+                {t.catalog.heroSeal.toUpperCase()}
+              </textPath>
+            </text>
+          </svg>
+          <span />
+        </div>
+      </div>
+      <div className="hero-foot">
+        <div className="hero-in" style={{ '--i': IN.lead } as CSSProperties}>
+          <p className="hero-lead">{t.catalog.heroLead}</p>
+          {/* One action here: the Bug Playground link lives in the top bar. */}
+          <a href="#professions" className="hero-fill mt-4">
+            {t.catalog.heroPick} <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+        <div className="proof proof-1 hero-in" style={{ '--i': IN.proofs } as CSSProperties}>
+          <span className="proof-art" aria-hidden="true">
+            {CARDS.stops.map((on, i) => (
+              <i key={i} className={on ? 'on' : undefined} />
+            ))}
+          </span>
+          <b>{number.format(professions)}</b>
+          <span>{t.catalog.heroProfessions(professions)}</span>
+        </div>
+        <div className="proof proof-2 hero-in" style={{ '--i': IN.proofs + 1 } as CSSProperties}>
+          <span className="proof-art wave" aria-hidden="true">
+            {CARDS.wave.map((h, i) => (
+              <i key={i} style={{ '--h': `${h}px` } as CSSProperties} />
+            ))}
+          </span>
+          <b>{number.format(lessons)}</b>
+          <span>{t.catalog.heroLessons(lessons)}</span>
+        </div>
+        <div className="proof proof-3 hero-in" style={{ '--i': IN.proofs + IN.lead } as CSSProperties}>
+          <svg className="proof-art" width="96" height="40" viewBox="0 0 96 40" aria-hidden="true">
+            <path d="M2 36 C 26 34, 34 26, 48 19 S 78 5, 94 3" fill="none" stroke="currentColor" strokeWidth="2" />
+            <circle cx="48" cy="19" r="4" fill="currentColor" />
+          </svg>
+          <b>{number.format(tasks)}</b>
+          <span>{t.catalog.heroTasks(tasks)}</span>
+        </div>
+      </div>
     </section>
   );
 }
@@ -99,7 +164,7 @@ function CourseCard({ course, index, data }: { course: Course; index: number; da
         <span className="grid h-11 w-11 place-items-center rounded-lg bg-track/12 text-track">
           <Icon name={courseIconName(course.icon)} size={COURSE_ICON_SIZE} />
         </span>
-        <span className={`font-hand text-[1.3rem] font-bold leading-none ${STATUS_TONE[course.status]}`}>{t.catalog.status[course.status]}</span>
+        <span className={`text-[0.74rem] font-extrabold uppercase leading-none tracking-[0.08em] ${STATUS_TONE[course.status]}`}>{t.catalog.status[course.status]}</span>
       </div>
       <h3 className="mt-3 font-display text-xl font-bold leading-snug group-hover:text-accent-fg">{course.title}</h3>
       <div className="text-sm font-bold text-track">{course.subtitle}</div>

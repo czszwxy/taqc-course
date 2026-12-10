@@ -219,7 +219,7 @@ function SimpleCodeEditor({ language, initialValue, tabSize, onChange, onSubmit,
   const keepFocus = (e: MouseEvent<HTMLButtonElement>): void => e.preventDefault();
 
   return (
-    <div className="flex h-full flex-col bg-[#fffdf7] dark:bg-[#0b1628]">
+    <div className="flex h-full flex-col bg-[#fcfef9] dark:bg-[#0a0b08]">
       <div className="scroll-thin flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-surface px-2 py-1.5" aria-label={t.editor.extraKeys}>
         <button type="button" className="btn btn-ghost btn-sm shrink-0 font-mono" onMouseDown={keepFocus} onClick={() => insert(' '.repeat(tabSize))} title={t.editor.indent}>
           ⇥ Tab

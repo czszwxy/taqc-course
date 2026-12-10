@@ -52,7 +52,7 @@ export function ModulePage() {
           {m.trackTitle} · {t.common.module(formatModuleNumber(m.number))}
         </TrackTab>
       </div>
-      <section className="page rounded-tl-none px-6 py-6 lg:px-8">
+      <section className="page second mt-2 px-6 py-6 lg:px-8">
         <h1 className="font-display text-[1.9rem] font-bold leading-tight">{m.title}</h1>
         {m.description && <p className="mt-2 text-muted">{m.description}</p>}
 
@@ -65,7 +65,7 @@ export function ModulePage() {
 
         {m.goals.length > 0 && (
           <div className="mt-6 border-t border-dashed border-line pt-5">
-            <h2 className="font-hand text-[1.5rem] font-bold leading-none text-pen">{t.module.goals}</h2>
+            <h2 className="hand">{t.module.goals}</h2>
             <ul className="mt-3 space-y-1.5 text-[15px]">
               {m.goals.map((g) => (
                 <li key={g} className="flex gap-2">

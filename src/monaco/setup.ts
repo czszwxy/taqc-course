@@ -51,18 +51,18 @@ ts.typescriptDefaults.setEagerModelSync(true);
 // describe / it / expect for tasks where the learner writes tests.
 ts.typescriptDefaults.addExtraLib(TEST_GLOBALS_DTS, 'file:///qa-academy/test-globals.d.ts');
 
-// Mirror the "QA Notebook" palette in src/index.css: blueprint navy (dark) and warm paper (light).
+// Mirror the "Lime studio" palette in src/index.css: lime-tinted near-black (dark) and pale lime paper (light).
 monaco.editor.defineTheme('qa-dark', {
   base: 'vs-dark',
   inherit: true,
   rules: [],
   colors: {
-    'editor.background': '#0b1628',
-    'editorGutter.background': '#0b1628',
-    'editor.lineHighlightBackground': '#13243f',
-    'editorLineNumber.foreground': '#5b6f96',
-    'editorLineNumber.activeForeground': '#b1c0dd',
-    'editor.selectionBackground': '#2b4672',
+    'editor.background': '#0a0b08',
+    'editorGutter.background': '#0a0b08',
+    'editor.lineHighlightBackground': '#181a13',
+    'editorLineNumber.foreground': '#6b7160',
+    'editorLineNumber.activeForeground': '#c1c7b3',
+    'editor.selectionBackground': '#3d4a1f',
   },
 });
 monaco.editor.defineTheme('qa-light', {
@@ -70,12 +70,12 @@ monaco.editor.defineTheme('qa-light', {
   inherit: true,
   rules: [],
   colors: {
-    'editor.background': '#fffdf7',
-    'editorGutter.background': '#fffdf7',
-    'editor.lineHighlightBackground': '#f5f0e3',
-    'editorLineNumber.foreground': '#a79f8c',
-    'editorLineNumber.activeForeground': '#48546d',
-    'editor.selectionBackground': '#ffe9a3',
+    'editor.background': '#fcfef9',
+    'editorGutter.background': '#fcfef9',
+    'editor.lineHighlightBackground': '#eef2e4',
+    'editorLineNumber.foreground': '#8e947f',
+    'editorLineNumber.activeForeground': '#4f5442',
+    'editor.selectionBackground': '#dcefb0',
   },
 });
 

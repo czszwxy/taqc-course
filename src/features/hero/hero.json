@@ -1,0 +1,86 @@
+{
+  "scene": {
+    "route": [
+      [-3.2, -1.2, -0.6],
+      [-2.2, 0.4, 0.8],
+      [-0.9, -0.6, 1.2],
+      [0.2, 0.9, 0.2],
+      [1.2, -0.3, -0.9],
+      [2.4, 0.6, -0.2],
+      [3.2, 1.5, 0.9]
+    ],
+    "routeScale": [0.72, 0.9, 1],
+    "tube": {
+      "segments": 240,
+      "radius": 0.13,
+      "radial": 24,
+      "roughness": 0.16,
+      "clearcoatRoughness": 0.06
+    },
+    "stations": {
+      "count": 9,
+      "span": 0.94,
+      "radius": 0.22,
+      "widthSegments": 32,
+      "heightSegments": 16,
+      "roughness": 0.25
+    },
+    "terminal": {
+      "size": 0.58,
+      "rotation": { "x": 0.5, "y": 0.6, "z": 0.2 },
+      "roughness": 0.2
+    },
+    "train": {
+      "radius": 0.16,
+      "widthSegments": 24,
+      "heightSegments": 12,
+      "speed": 0.08,
+      "stillAt": 0.32,
+      "glow": 1.8
+    },
+    "camera": {
+      "fov": 34,
+      "near": 0.1,
+      "far": 100,
+      "y": 0.3,
+      "z": 9.5,
+      "phoneZ": 8.2
+    },
+    "phoneWidth": 760,
+    "pixelRatio": {
+      "phone": 1.5,
+      "desk": 2
+    },
+    "envBlur": 0.04,
+    "lean": {
+      "pointerY": 0.5,
+      "swayY": 0.25,
+      "swaySpeed": 0.25,
+      "pointerX": 0.25,
+      "baseX": -0.1,
+      "ease": 0.04,
+      "bob": 0.08,
+      "bobSpeed": 0.6
+    },
+    "still": {
+      "x": -0.1,
+      "y": 0.25
+    },
+    "lights": {
+      "sky": "#ffffff",
+      "ground": "#222222",
+      "hemisphere": 0.7,
+      "sun": 1.5,
+      "sunPosition": [3, 5, 6]
+    }
+  },
+  "cards": {
+    "wave": [10, 22, 14, 28, 18, 30, 12, 24, 16, 26, 11, 20],
+    "stops": [true, true, false, false, false]
+  },
+  "order": {
+    "title": 0,
+    "lead": 2,
+    "proofs": 3
+  }
+}

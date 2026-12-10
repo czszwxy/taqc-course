@@ -4,10 +4,8 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { IS_STATIC_SITE, ROUTER_BASENAME } from './site';
 import { installMockApi } from './site/mockApi';
-// Fonts are bundled locally (the app works offline); all four include Cyrillic for the Ukrainian lessons.
+// Fonts are bundled locally (the app works offline); both include Cyrillic for the Ukrainian lessons.
 import '@fontsource-variable/manrope';
-import '@fontsource-variable/lora';
-import '@fontsource-variable/caveat';
 import '@fontsource-variable/jetbrains-mono';
 import './index.css';
 

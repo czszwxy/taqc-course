@@ -7,6 +7,7 @@ import { useDailyGoal } from '../workdesk/goal';
 import { ACCOUNTS_ENABLED, getSupabase } from './client';
 import { newerSettings, type SyncedSettings } from './rules';
 import { tr } from '../../i18n';
+import { isFromOtherTab } from '../../app/otherTabs';
 
 /**
  * Progress sync of a signed-in account: this browser keeps the working copy (localStorage), the account's row in
@@ -61,11 +62,16 @@ interface AccountState {
 
 const signedOut = (): AccountState => ({ changes: 0, syncedChanges: 0, settingsAt: '', status: 'idle' });
 
+/** The saved fields when nobody is signed in. A saved copy without `user` (another tab signed out) must clear it here too:
+    zustand's default merge would keep this tab's old value for every key missing from the copy. */
+const SAVED_SIGNED_OUT: Partial<AccountState> = { user: undefined, rev: undefined, epoch: undefined, changes: 0, syncedChanges: 0, settingsAt: '', lastSyncedAt: undefined };
+
 export const useAccount = create<AccountState>()(
   persist(signedOut, {
     name: ACCOUNT_KEY,
     version: 1,
     partialize: ({ user, rev, epoch, changes, syncedChanges, settingsAt, lastSyncedAt }) => ({ user, rev, epoch, changes, syncedChanges, settingsAt, lastSyncedAt }),
+    merge: (saved, current) => ({ ...current, ...SAVED_SIGNED_OUT, ...(saved as Partial<AccountState> | undefined) }),
   }),
 );
 
@@ -185,10 +191,16 @@ interface Outcome {
   epoch: string;
 }
 
+/** Thrown when a Reset / Import started a new epoch during a sync: the run it queued takes over. */
+const SUPERSEDED = Symbol('superseded');
+
 /** One read–merge–write round; null when another device saved in between (try again). */
 async function syncOnce(userId: string, changesAtStart: number): Promise<Outcome | null> {
   const state = useAccount.getState();
   const head = await readRow<{ rev: number }>('rev', userId);
+  // A Reset / Import while we waited: merging or saving now would bring the old progress back.
+  const superseded = (): boolean => useAccount.getState().epoch !== state.epoch;
+  if (superseded()) throw SUPERSEDED;
   const localEpoch = state.epoch ?? '';
   const settings = localSettings(state.settingsAt);
   // Nobody saved since this browser's last sync: send this browser's copy only when it changed.
@@ -198,6 +210,7 @@ async function syncOnce(userId: string, changesAtStart: number): Promise<Outcome
     return saved ? { rev: head.rev + 1, epoch: localEpoch } : null;
   }
   const row = await readRow<ProgressRow>('data, epoch, settings, rev', userId);
+  if (superseded()) throw SUPERSEDED;
   const remote = isProgress(row.data) ? { data: row.data, epoch: row.epoch } : null;
   // A saved row that is not progress: stop rather than overwrite the only other copy.
   if (remote === null && row.rev > 0) throw new AccountError(tr().account.errors.unreadable);
@@ -219,7 +232,7 @@ async function syncOnce(userId: string, changesAtStart: number): Promise<Outcome
 }
 
 async function runSync(): Promise<void> {
-  const { user, changes } = useAccount.getState();
+  const { user, changes, epoch: startEpoch } = useAccount.getState();
   if (!user) return;
   useAccount.setState({ status: 'syncing' });
   try {
@@ -229,8 +242,10 @@ async function runSync(): Promise<void> {
     const attempts = Array.from({ length: MAX_SAVE_ATTEMPTS });
     const outcome = await attempts.reduce<Promise<Outcome | null>>(async (previous) => (await previous) ?? syncOnce(user.id, changes), Promise.resolve(null));
     if (!outcome) throw new AccountError(tr().account.errors.busy);
-    useAccount.setState({ ...outcome, syncedChanges: changes, status: 'ok', error: undefined, errorKind: undefined, lastSyncedAt: new Date().toISOString() });
+    // Never write back an older epoch over one a Reset / Import set during the save.
+    useAccount.setState((s) => ({ ...outcome, epoch: s.epoch === startEpoch ? outcome.epoch : s.epoch, syncedChanges: changes, status: 'ok', error: undefined, errorKind: undefined, lastSyncedAt: new Date().toISOString() }));
   } catch (e) {
+    if (e === SUPERSEDED) return;
     const error = e instanceof AccountError ? e : accountError(e instanceof Error ? e : { message: String(e) });
     useAccount.setState({ status: 'error', error: error.message, errorKind: error.kind });
   }
@@ -262,7 +277,8 @@ export function useAccountSync(): void {
     void accountSyncNow();
     const timer: { id?: number } = {};
     const onChange = (isSettings: boolean) => (): void => {
-      if (sync.applying) return;
+      // Another tab's change was counted (and is synced) by that tab.
+      if (sync.applying || isFromOtherTab()) return;
       useAccount.setState((s) => ({ changes: s.changes + 1, ...(isSettings ? { settingsAt: new Date().toISOString() } : {}) }));
       window.clearTimeout(timer.id);
       timer.id = window.setTimeout(() => void accountSyncNow(), SYNC_DELAY_MS);

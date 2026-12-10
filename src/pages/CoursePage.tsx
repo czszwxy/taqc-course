@@ -60,7 +60,7 @@ export function CoursePage() {
       <Link to="/" className="text-xs font-bold text-muted hover:text-fg">
         {t.course.allProfessions}
       </Link>
-      <section className="page relative mt-3 px-6 py-7 lg:px-10 lg:py-9">
+      <section className="page second relative mt-3 px-6 py-7 lg:px-10 lg:py-9">
         <h1 className="flex max-w-3xl items-center gap-3 font-display text-[2rem] font-bold leading-tight lg:text-[2.6rem]">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-fg">
             <Icon name={courseIconName(course.icon)} size={COURSE_ICON_SIZE} />
@@ -72,19 +72,14 @@ export function CoursePage() {
           <span className="hand text-[1.4rem]">{course.tagline}</span>
         </div>
         <p className="mt-3 max-w-2xl text-muted">{course.description}</p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          {/* The note stays on the main button's line, so "← start here!" points at it, not at the next button. */}
-          <div className="flex min-w-0 items-center gap-3">
-            {continueTo && (
-              <Link to={continueTo.path} className="btn btn-primary min-w-0 whitespace-normal text-left">
-                {continueTo.title ? t.course.continueTo(continueTo.title) : t.course.start} →
-              </Link>
-            )}
-            <span className="hand min-w-0 text-[1.4rem]">{heroNote(stats.lessonsCompleted, stats.lessonsTotal, t)}</span>
-          </div>
-          <Link to="/playground" className="btn btn-secondary">
-            <Icon name="bug" /> Bug Playground
-          </Link>
+        {/* One action here: the Bug Playground link lives in the top bar. */}
+        <div className="mt-6 flex min-w-0 items-center gap-3">
+          {continueTo && (
+            <Link to={continueTo.path} className="btn btn-primary min-w-0 whitespace-normal text-left">
+              {continueTo.title ? t.course.continueTo(continueTo.title) : t.course.start} →
+            </Link>
+          )}
+          <span className="hand min-w-0 text-[1.4rem]">{heroNote(stats.lessonsCompleted, stats.lessonsTotal, t)}</span>
         </div>
         <dl className="mt-7 flex max-w-2xl flex-wrap gap-x-10 gap-y-3 border-t border-dashed border-line pt-5">
           <Stat label={t.course.lessonsCompleted} value={`${stats.lessonsCompleted}/${stats.lessonsTotal}`} />

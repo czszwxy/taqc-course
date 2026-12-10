@@ -7,6 +7,7 @@ import { combineProgress, sameProgress } from './merge';
 import { isSignedIn, useAccount } from '../account/accountSync';
 import { ACCOUNTS_ENABLED } from '../account/client';
 import { tr } from '../../i18n';
+import { isFromOtherTab } from '../../app/otherTabs';
 
 /**
  * Progress sync between devices (the course on the computer, the website on the phone) through one secret GitHub gist.
@@ -40,11 +41,16 @@ interface SyncState {
   error?: string;
 }
 
+/** The saved fields when sync is off. A saved copy without `token` (another tab disconnected) must clear it here too:
+    zustand's default merge would keep this tab's old value for every key missing from the copy. */
+const SAVED_DISCONNECTED: Partial<SyncState> = { token: undefined, gistId: undefined, login: undefined, lastSyncedAt: undefined, epoch: undefined };
+
 export const useSync = create<SyncState>()(
   persist((): SyncState => ({ status: 'idle' }), {
     name: SYNC_KEY,
     version: 1,
     partialize: (s) => ({ token: s.token, gistId: s.gistId, login: s.login, lastSyncedAt: s.lastSyncedAt, epoch: s.epoch }),
+    merge: (saved, current) => ({ ...current, ...SAVED_DISCONNECTED, ...(saved as Partial<SyncState> | undefined) }),
   }),
 );
 
@@ -108,6 +114,9 @@ async function runSync(): Promise<void> {
     if (remoteText !== null && remote === null) {
       throw new SyncError(tr().sync.errors.unreadable, 'other');
     }
+    // A Reset / Import started a new epoch while we waited: merging now would bring the old progress back.
+    // Stop; the run it queued (syncNow sets pending) syncs the new state.
+    if (useSync.getState().epoch !== epoch) return;
     const localEpoch = epoch ?? '';
     const nextEpoch = remote && remote.epoch > localEpoch ? remote.epoch : localEpoch;
     const local = snapshotProgress();
@@ -115,7 +124,8 @@ async function runSync(): Promise<void> {
     if (!sameProgress(merged, local)) applyLocally(merged);
     const unchanged = remote !== null && remote.epoch === nextEpoch && sameProgress(merged, remote.data);
     if (!unchanged) await writeGist(token, activeGist, toFile(merged, nextEpoch || undefined));
-    useSync.setState({ gistId: activeGist, epoch: nextEpoch || undefined, status: 'ok', error: undefined, lastSyncedAt: new Date().toISOString() });
+    // Never write back an older epoch over one a Reset / Import set during the upload.
+    useSync.setState((s) => ({ gistId: activeGist, epoch: s.epoch === epoch ? nextEpoch || undefined : s.epoch, status: 'ok', error: undefined, lastSyncedAt: new Date().toISOString() }));
   } catch (e) {
     useSync.setState({ status: 'error', error: e instanceof SyncError ? e.message : String(e) });
   }
@@ -169,7 +179,8 @@ export function useAutoSync(): void {
     void syncNow();
     const timer: { id?: number } = {};
     const unsubscribe = useProgress.subscribe(() => {
-      if (queue.applying) return;
+      // Another tab's change is synced by that tab.
+      if (queue.applying || isFromOtherTab()) return;
       window.clearTimeout(timer.id);
       timer.id = window.setTimeout(() => void syncNow(), SYNC_DELAY_MS);
     });

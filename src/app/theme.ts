@@ -24,7 +24,7 @@ async function revealFrom(transition: ViewTransition, x: number, y: number): Pro
 }
 
 /**
- * Switches paper ↔ blueprint through the View Transitions API, so the colours never jump all at once.
+ * Switches light ↔ dark through the View Transitions API, so the colours never jump all at once.
  * With `from` (the toggle that was pressed) the new theme spreads from that button as a growing circle; without it,
  * or with reduced motion, it is the browser's plain cross-fade. Browsers without the API switch instantly.
  * The class and the store change inside the transition, so its "after" picture already has the new theme and icon.

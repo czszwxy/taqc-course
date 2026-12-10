@@ -7,6 +7,7 @@ import { cleanMessage, hasLocalChromium, LAB_DIR, MS_PER_SECOND, RUN_TIMEOUT_MS,
 import { pythonLabStatus, runPythonLab } from './lab-python';
 import { isTaskFileName, pythonTaskLabStatus, runPythonTaskJobs } from './lab-python-tasks';
 import {
+  isLocalRequest,
   LAB_BASE_URL,
   LAB_BUG_PREFIX,
   LAB_CORRECT_PROJECT,
@@ -233,12 +234,6 @@ export async function labStatus(root: string, language: LabLanguage = 'typescrip
  */
 const BUG_ID = /^[A-Za-z0-9]+$/;
 
-/*
- * Only the app itself may start runs (the runner executes code): matches "http://localhost:5173", "http://127.0.0.1:5173",
- * rejects "https://evil.example". https://regex101.com/?regex=%5Ehttp%3A%2F%2F(localhost%7C127%5C.0%5C.0%5C.1)(%3A%5Cd%2B)%3F%24
- */
-const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
-
 function parseRequest(raw: string): LabRunRequest | null {
   try {
     const body = JSON.parse(raw) as Partial<LabRunRequest>;
@@ -293,11 +288,6 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
 }
 
-function isLocalRequest(req: IncomingMessage): boolean {
-  const origin = req.headers.origin;
-  return origin === undefined || LOCAL_ORIGIN.test(origin);
-}
-
 type Next = (err?: unknown) => void;
 
 /** One run at a time: Playwright already uses several workers per run. Lab Python tasks have their own queue. */
@@ -343,7 +333,8 @@ async function handleRun(root: string, req: IncomingMessage, res: ServerResponse
 
 async function handle(root: string, req: IncomingMessage, res: ServerResponse, next: Next): Promise<void> {
   const url = req.url ?? '';
-  if (!isLocalRequest(req)) {
+  // Only the app itself may use the runner (it executes code): see isLocalRequest in lab-types.ts.
+  if (!isLocalRequest(req.headers.host, req.headers.origin)) {
     sendJson(res, HTTP_FORBIDDEN, { ok: false, reason: 'error', message: 'Forbidden' });
     return;
   }
