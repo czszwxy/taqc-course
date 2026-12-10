@@ -8,11 +8,15 @@ The app works without this: without the two values below there is no Sign in but
    Save the database password the wizard shows in your password manager — the app never needs it.
 2. **SQL Editor** → New query → paste the whole file `supabase/migrations/20261126000000_accounts.sql` → Run.
    It should say "Success. No rows returned". Then do the same, in order, with every later file in
-   `supabase/migrations/` (e.g. `20261202000000_no_email_lookup_size_limits.sql`).
+   `supabase/migrations/` (e.g. `20261202000000_no_email_lookup_size_limits.sql`). Apply a new migration **before**
+   pushing the app code that comes with it.
 3. **Authentication → Sign In / Providers → Email**:
    - **Confirm email: OFF** — accounts sign in with a made-up address `<login>@users.my-university.invalid`, which can
      never receive mail; with confirmation on, every sign-up fails.
    - Minimum password length: **10**.
+   - **Authentication → Sessions / JWT**: access token (JWT) expiry **900** seconds (15 minutes; the default is an
+     hour). A token keeps working until it expires, even after sign-out, so shorter is safer; the app refreshes it
+     by itself.
 4. **Project Settings → API**: copy the **Project URL** and the **Publishable** key. For `npm run dev`, copy
    `.env.example` to `.env` (it is never committed) and fill them in:
    ```
@@ -23,6 +27,15 @@ The app works without this: without the two values below there is no Sign in but
 5. For the website: GitHub → the repository → **Settings → Secrets and variables → Actions → Variables** → add
    `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` with the same values (Variables, not Secrets: both are
    public). The website build reads them, so accounts appear on https://courses.kuznyakodu.com.ua/ after the next push.
+6. **Bot check (Cloudflare Turnstile, free)** on sign-up, sign-in and password change. Order matters: the website
+   must show the check before Supabase starts asking for it, or every sign-in fails.
+   1. Cloudflare dashboard → **Turnstile** → Add widget: name `my-university`, hostname `courses.kuznyakodu.com.ua`,
+      mode **Managed**. It gives a **site key** (public) and a **secret key** (keep it secret).
+   2. GitHub → Actions **Variables** → add `VITE_TURNSTILE_SITE_KEY` = the site key. Push (or re-run "Deploy
+      website") and check that the account page shows the check.
+   3. Supabase → **Authentication → Bot and Abuse Protection** → enable CAPTCHA protection, provider **Turnstile**,
+      paste the **secret key**, save.
+   To switch it off again, do the same backwards: Supabase first, then the variable.
 
 ## Good to know
 
@@ -36,7 +49,9 @@ The app works without this: without the two values below there is no Sign in but
   (which lessons they finished, roughly when they signed up). A login-only account with no such proof: decline — they
   can create a new account. Then paste [reset-password.sql](reset-password.sql) into **SQL Editor**, put their login in
   place of `LOGIN` and run it: it sets a random temporary password, signs the account out everywhere and shows the
-  temporary password once. Send it to them and ask them to change it at once (account page → **Change password**).
+  temporary password once. It works for **one hour** and only to choose a new password: when they sign in with it,
+  the account page asks for their own password before anything else, and until then the account cannot read or save
+  its progress. After the hour, run the script again.
   Learners who still know their password change it there themselves; that also signs out their other devices.
 - Forgot login: learners sign in with their login only (there is no sign-in by email: it would tell strangers
   which emails have an account). If they gave an email, find it in **SQL Editor**:
@@ -45,7 +60,9 @@ The app works without this: without the two values below there is no Sign in but
   passes 300 MB (`progress_budget_bytes()`) saves may only shrink, so sign-ups cannot fill the free database. A save
   over either limit shows a sync error in the app. If the budget fills up, look for spam accounts under
   **Authentication → Users** and delete them.
-- Free plan backups are not automatic: Settings → Export / Import in the app still works per learner.
+- Free plan backups are not automatic: Settings → Export / Import in the app still works per learner. Before running
+  a migration on the real project, download a backup (**Database → Backups** on a paid plan, or `npx supabase db dump
+  --db-url <connection string> -f backup.sql` with the database password from your password manager).
 
 ## Local copy for tests (needs Docker Desktop)
 
@@ -54,3 +71,15 @@ npm run db:start      # local Supabase on http://127.0.0.1:54321 (first start do
 npm run test:accounts # end-to-end account tests in Chromium against it
 npm run db:stop
 ```
+
+A new migration reaches a running local copy with `npx supabase migration up` (no reset needed).
+
+### Testing the bot check
+
+`e2e/captcha.spec.ts` runs only when asked for, with Cloudflare's test keys (the check always passes):
+
+1. In `supabase/config.jsonc` (auth section) temporarily replace the commented `"captcha"` block with
+   `"captcha": { "enabled": true, "provider": "turnstile", "secret": "1x0000000000000000000000000000000AA" },`
+   and run `npx supabase stop` + `npx supabase start`.
+2. `E2E_TURNSTILE_SITE_KEY=1x00000000000000000000AA npx playwright test -c e2e captcha.spec.ts`
+3. Put the block back and restart again: with captcha on, the API tests of `accounts.spec.ts` cannot sign up.

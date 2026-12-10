@@ -11,13 +11,31 @@ import '@fontsource-variable/caveat';
 import '@fontsource-variable/jetbrains-mono';
 import './index.css';
 
+/**
+ * True when another site shows the app inside its own frame, to trick a learner into clicking through it (clickjacking).
+ * GitHub Pages cannot send the frame-ancestors / X-Frame-Options headers, so the app checks itself. Its own pages may
+ * frame it (the Bug Playground's help widget).
+ */
+function framedByAnotherSite(): boolean {
+  if (window.top === window.self) return false;
+  try {
+    return window.top?.location.origin !== window.location.origin;
+  } catch {
+    // Reading the location of a parent from another origin throws.
+    return true;
+  }
+}
+
 // The website has no server: answer the Gadgetly API in the browser before any page asks it for data.
 if (IS_STATIC_SITE) installMockApi();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter basename={ROUTER_BASENAME || '/'}>
-      <App />
-    </BrowserRouter>
-  </StrictMode>,
-);
+// Framed by another site: show nothing that could be clicked.
+if (!framedByAnotherSite()) {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter basename={ROUTER_BASENAME || '/'}>
+        <App />
+      </BrowserRouter>
+    </StrictMode>,
+  );
+}

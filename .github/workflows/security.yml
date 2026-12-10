@@ -1,7 +1,9 @@
 # Security checks: on every push and pull request, and weekly (new advisories appear without any code change).
 #   secrets:      gitleaks looks for keys and passwords in the pushed commits (the whole history on the weekly run);
 #                 .gitleaks.toml lists the teaching material that shows made-up secrets on purpose.
-#   dependencies: npm audit fails on any high or critical advisory.
+#   dependencies: npm audit fails on any high or critical advisory; pip-audit checks the pinned Python lab packages.
+#   accounts:     the account and task-code isolation tests (e2e/) against a local Supabase in Docker: no sign-in → 401,
+#                 another learner's data → nothing, bad values → 4xx, the reset and size rules (npm run test:accounts).
 # Actions are pinned to commit SHAs (the version is in the comment); Dependabot (.github/dependabot.yml) updates them.
 name: Security checks
 
@@ -35,3 +37,25 @@ jobs:
         with:
           node-version: 22
       - run: npm audit --audit-level=high
+
+  python-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The runner's own Python and pipx; pip-audit resolves the pins and their dependencies in a throwaway environment.
+      - run: pipx run pip-audit==2.10.1 --requirement lab/python/requirements.txt
+
+  accounts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # The Supabase CLI is a dev dependency; it runs the local stack in the runner's Docker and applies supabase/migrations.
+      - run: npx supabase start
+      - run: npm run test:accounts

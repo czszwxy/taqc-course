@@ -1,4 +1,5 @@
-# Weekly update pull requests for the pinned GitHub Actions and the npm packages (security updates come on their own).
+# Weekly update pull requests for the pinned GitHub Actions, the npm packages and the Python lab packages
+# (security updates come on their own).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -7,6 +8,12 @@ updates:
       interval: weekly
   - package-ecosystem: npm
     directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  # The Python lab's pinned packages (playwright stays equal to @playwright/test: bump both together).
+  - package-ecosystem: pip
+    directory: /lab/python
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

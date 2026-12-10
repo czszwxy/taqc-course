@@ -38,6 +38,10 @@ const RESET_SQL = new URL('../supabase/reset-password.sql', import.meta.url);
 /** Runs SQL as the database owner in the local container; `-t -A` prints bare `a|b|c` rows. */
 const runSql = (sql: string, flags = ''): string =>
   execSync(`docker exec -i ${DB_CONTAINER} psql -U postgres -d postgres -v ON_ERROR_STOP=1 ${flags}`, { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+/** Runs the owner's reset script for `login`: [temporary password, accounts changed, sessions ended]. */
+const resetPassword = (login: string): string[] =>
+  runSql(fs.readFileSync(RESET_SQL, 'utf8').replace("lower('LOGIN')", `lower('${login}')`), '-t -A').trim().split('|');
+const NEW_PASSWORD = 'my-own-pass-789';
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
@@ -355,6 +359,8 @@ test('bad values in a save are refused with a 4xx, never a 500', async () => {
     await save({ settings: { theme: 'x'.repeat(BIG_SETTINGS_CHARS) } }),
     await save({ rev: 'not a number' }),
     await save({ data: null }),
+    await save({ data: ['not', 'an', 'object'] }),
+    await save({ settings: 'not an object' }),
   ];
   expect(statuses.every((s) => s >= HTTP_BAD_REQUEST && s < HTTP_SERVER_ERROR)).toBe(true);
 });
@@ -446,13 +452,65 @@ test("the owner's reset script sets a temporary password and signs the account o
   const created = await device.auth.signUp({ email: standIn(login), password: PASSWORD, options: { data: { login, first_name: 'T', last_name: 'L', email: '' } } });
   expect(created.error).toBeNull();
 
-  const script = fs.readFileSync(RESET_SQL, 'utf8').replace("lower('LOGIN')", `lower('${login}')`);
-  const [temporary, changed, ended] = runSql(script, '-t -A').trim().split('|');
+  const [temporary, changed, ended] = resetPassword(login);
   expect([changed, Number(ended) > 0]).toEqual(['1', true]);
   expect((await device.auth.refreshSession()).error).not.toBeNull();
   const fresh = () => createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
   expect((await fresh().auth.signInWithPassword({ email: standIn(login), password: PASSWORD })).error).not.toBeNull();
-  expect((await fresh().auth.signInWithPassword({ email: standIn(login), password: temporary })).error).toBeNull();
+
+  // The temporary password opens nothing but the way to a new password.
+  const learner = fresh();
+  expect((await learner.auth.signInWithPassword({ email: standIn(login), password: temporary })).error).toBeNull();
+  expect((await learner.from('profiles').select('login')).data).toEqual([]);
+  expect((await learner.from('progress').select('user_id')).data).toEqual([]);
+  expect((await learner.auth.updateUser({ password: NEW_PASSWORD })).error).toBeNull();
+  expect((await learner.auth.refreshSession()).error).toBeNull();
+  expect((await learner.from('profiles').select('login')).data).toEqual([{ login }]);
+  expect((await fresh().auth.signInWithPassword({ email: standIn(login), password: temporary })).error).not.toBeNull();
+});
+
+test('an hour after the reset the temporary password can no longer set a new one', async () => {
+  const login = uniqueLogin();
+  const created = await createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } }).auth.signUp({
+    email: standIn(login),
+    password: PASSWORD,
+    options: { data: { login, first_name: 'T', last_name: 'L', email: '' } },
+  });
+  expect(created.error).toBeNull();
+  const [temporary] = resetPassword(login);
+  runSql(
+    `update auth.users set raw_app_meta_data = jsonb_set(raw_app_meta_data, '{password_reset_at}', to_jsonb(now() - interval '2 hours')) where email = '${standIn(login)}';`,
+  );
+
+  const learner = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  expect((await learner.auth.signInWithPassword({ email: standIn(login), password: temporary })).error).toBeNull();
+  expect((await learner.auth.updateUser({ password: NEW_PASSWORD })).error).not.toBeNull();
+  const again = createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  expect((await again.auth.signInWithPassword({ email: standIn(login), password: NEW_PASSWORD })).error).not.toBeNull();
+});
+
+test('signing in with the temporary password asks for a new one, then opens the account', async ({ page, browser }) => {
+  const login = uniqueLogin();
+  await signUp(page, { login });
+  await signedIn(page);
+  await markRead(page, LESSON_A);
+  await page.goto('/account');
+  await synced(page);
+  const [temporary] = resetPassword(login);
+
+  const other = await newPage(browser);
+  await signIn(other, login, temporary);
+  await expect(other.getByRole('heading', { name: 'Choose your own password' })).toBeVisible();
+  await other.getByLabel('New password').fill(temporary);
+  await other.getByLabel('Repeat password').fill(temporary);
+  await other.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(other.getByText('Pick a new password, not the current one.')).toBeVisible();
+  await other.getByLabel('New password').fill(NEW_PASSWORD);
+  await other.getByLabel('Repeat password').fill(NEW_PASSWORD);
+  await other.getByRole('button', { name: 'Save and continue' }).click();
+  await signedIn(other);
+  await synced(other);
+  expect(await theoryRead(other)).toContain(LESSON_A.id);
 });
 
 test('2 MB of drafts saves to the account and loads in another browser', async ({ page, browser }) => {

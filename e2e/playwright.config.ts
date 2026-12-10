@@ -51,6 +51,7 @@ export default defineConfig({
     url: `http://localhost:${APP_PORT}`,
     reuseExistingServer: false,
     timeout: SERVER_TIMEOUT_MS,
-    env: { VITE_SUPABASE_URL: status.API_URL, VITE_SUPABASE_PUBLISHABLE_KEY: process.env.E2E_PUBLISHABLE_KEY ?? '' },
+    // No bot check unless a run asks for one with Cloudflare's test key (supabase/README.md): a key from .env would not match this host.
+    env: { VITE_SUPABASE_URL: status.API_URL, VITE_SUPABASE_PUBLISHABLE_KEY: process.env.E2E_PUBLISHABLE_KEY ?? '', VITE_TURNSTILE_SITE_KEY: process.env.E2E_TURNSTILE_SITE_KEY ?? '' },
   },
 });

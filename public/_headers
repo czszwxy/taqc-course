@@ -1,0 +1,20 @@
+# Security headers for the website (owner's security rules, sections 6 and 23).
+# GitHub Pages ignores this file and cannot send any of these headers. They take effect when the site is served by
+# Cloudflare Pages (which reads this file) or behind the Cloudflare proxy (copy each header into a Response Header
+# Transform Rule). docs/security.md explains both ways.
+#
+# Why the Content-Security-Policy is not stricter:
+#   'unsafe-inline' scripts: the learner's web pages run in srcdoc frames, which inherit this policy, and their
+#                            scripts are inline (the page runtime, React, the learner's own code).
+#   'unsafe-eval':           the checker runs tests.js with new Function, in the page and in the code-task worker.
+#   'wasm-unsafe-eval':      sql.js (SQL tasks) and Pyodide (Python tasks) are WebAssembly.
+#   img-src https:           lessons and learner pages may show pictures from other sites.
+# connect-src stays narrow: the site itself, Supabase (accounts) and api.github.com (the optional gist sync).
+# challenges.cloudflare.com: the Turnstile check on sign-up / sign-in (its script and its frame).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://api.github.com; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self)
