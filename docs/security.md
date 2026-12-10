@@ -92,9 +92,11 @@ money or stock).
 
 ## Owner checklist (dashboards)
 
-- [ ] Supabase: minimum password length 10, "Confirm email" off, JWT expiry 900 s, Security Advisor clean.
-- [ ] Supabase and the new migration `20261210000000_reset_expiry_data_shape.sql` applied (SQL Editor).
-- [ ] Turnstile: widget created, `VITE_TURNSTILE_SITE_KEY` in Actions Variables, then the secret in Supabase.
+- [x] Supabase: minimum password length 10 (was 8), "Confirm email" off, anonymous sign-ins off, JWT expiry 900 s (was 3600), refresh-token reuse detection on. Security Advisor: 0 errors; 3 expected warnings (`account_taken` is callable without sign-in on purpose; leaked-password protection needs a paid plan).
+- [x] Migrations `20261203000000_progress_budget.sql` (it had never reached the hosted project) and `20261210000000_reset_expiry_data_shape.sql` applied on 2026-12-10.
+- [x] Turnstile widget `my-university` for `courses.kuznyakodu.com.ua` (Managed), `VITE_TURNSTILE_SITE_KEY` in Actions Variables; the check shows on the live sign-in form.
+- [ ] Turnstile secret key in Supabase → Authentication → Attack Protection (only the owner handles the secret).
+- [ ] Sign-up / sign-in rate limit: still the default 30 per 5 minutes per IP (rule 2 asks for 5 failed attempts per 15 minutes; Supabase counts every attempt, so a lower number also slows a class behind one school IP).
 - [ ] GitHub: 2FA on, Pages "Enforce HTTPS" on. Supabase and Cloudflare: 2FA on.
 - [ ] Headers: Cloudflare Pages or the Cloudflare proxy (see "Security headers").
 
@@ -106,3 +108,6 @@ money or stock).
 - 2026-12-10: checked against the extended rules. Added the temporary-password expiry and forced change, JSON-object
   checks on progress, the Turnstile bot check (off until the owner sets the keys), the framing guard and referrer
   policy, `public/_headers` (tested CSP), pip-audit, the account tests and Dependabot for pip in CI, and this file.
+  On the hosted project: it was paused (free plan, 7 days idle) and was resumed; the 20261203 budget migration had
+  never been applied and was applied together with 20261210; minimum password length 8 → 10; JWT expiry 3600 → 900 s.
+  First CI run with the account tests and pip-audit: all four jobs green.
