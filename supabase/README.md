@@ -17,12 +17,10 @@ The app works without this: without the two values below there is no Sign in but
    - **Authentication → Sessions / JWT**: access token (JWT) expiry **900** seconds (15 minutes; the default is an
      hour). A token keeps working until it expires, even after sign-out, so shorter is safer; the app refreshes it
      by itself.
-4. **Project Settings → API**: copy the **Project URL** and the **Publishable** key. For `npm run dev`, copy
-   `.env.example` to `.env` (it is never committed) and fill them in:
-   ```
-   VITE_SUPABASE_URL=https://xxxx.supabase.co
-   VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-   ```
+4. **Project Settings → API**: copy the **Project URL** and the **Publishable** key for step 5. Do **not** put them
+   into `.env` for `npm run dev`: development must not touch the real learners' data (owner's security rules,
+   section 21). Keep `.env` (a copy of `.env.example`, never committed) empty, so `npm run dev` has no accounts, or
+   point it at the local copy: `npm run db:start`, then `npx supabase status` shows its URL and publishable key.
    Never paste the **secret** key anywhere in the project.
 5. For the website: GitHub → the repository → **Settings → Secrets and variables → Actions → Variables** → add
    `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` with the same values (Variables, not Secrets: both are

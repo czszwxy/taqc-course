@@ -85,8 +85,6 @@ money or stock).
   on). A draft can be written; a lawyer reviews it.
 - **Public repository** (rule 0 says private): GitHub Pages needs a paid plan for a private repository; Cloudflare Pages
   does not. The tasks' answers are in the site's JavaScript anyway.
-- **Local development uses the production Supabase project** when `.env` holds its values (rule 21). Keep `.env`
-  empty (no accounts in `npm run dev`) or point it at the local copy (`npm run db:start`).
 - **No backups, no alerts**: the free plan has neither backups nor long log retention (rules 19, 25). Learners keep a
   copy in their browsers; a scheduled `supabase db dump` or the paid plan would close it.
 
@@ -97,7 +95,10 @@ money or stock).
 - [x] Turnstile widget `my-university` for `courses.kuznyakodu.com.ua` (Managed), `VITE_TURNSTILE_SITE_KEY` in Actions Variables; the check shows on the live sign-in form.
 - [ ] Turnstile secret key in Supabase → Authentication → Attack Protection (only the owner handles the secret).
 - [ ] Sign-up / sign-in rate limit: still the default 30 per 5 minutes per IP (rule 2 asks for 5 failed attempts per 15 minutes; Supabase counts every attempt, so a lower number also slows a class behind one school IP).
-- [ ] GitHub: 2FA on, Pages "Enforce HTTPS" on. Supabase and Cloudflare: 2FA on.
+- [x] GitHub Pages: "Enforce HTTPS" on, certificate approved (checked 2026-12-10).
+- [ ] **2FA on GitHub, Supabase and Cloudflare** — all three were off on 2026-12-10. GitHub matters most: it owns the
+  repository (every push deploys the site) and is the only way into Supabase.
+- [x] Local development no longer uses the production database: `.env` emptied on 2026-12-10 (README, step 4).
 - [ ] Headers: Cloudflare Pages or the Cloudflare proxy (see "Security headers").
 
 ## Log
