@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { cleanMessage, LAB_DIR, RUNS_DIR } from './lab-common';
+import { cleanMessage, LAB_DIR, removeRunDir, RUNS_DIR } from './lab-common';
 import { killTree, labPythonDir, labVenvPython, parallelism, pythonLabEnv, runPool, sitePackages } from './lab-python';
 import {
   LAB_PYTHON_RUN_TIMEOUT_MS,
@@ -137,7 +137,7 @@ async function runJob(root: string, job: LabPythonJob): Promise<LabPythonResult>
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e), tests: [], stdout: '' };
   } finally {
-    fs.rmSync(runDir, { recursive: true, force: true });
+    removeRunDir(runDir);
   }
 }
 

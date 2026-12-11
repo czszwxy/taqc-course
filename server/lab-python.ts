@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cleanMessage, hasLocalChromium, LAB_DIR, labBrowsersDir, MS_PER_SECOND, RUN_TIMEOUT_MS, RUNS_DIR } from './lab-common';
+import { cleanMessage, hasLocalChromium, LAB_DIR, labBrowsersDir, MS_PER_SECOND, removeRunDir, RUN_TIMEOUT_MS, RUNS_DIR } from './lab-common';
 import {
   LAB_BASE_URL,
   LAB_BUG_PREFIX,
@@ -211,6 +211,6 @@ export async function runPythonLab(root: string, request: LabRunRequest): Promis
   } catch (e) {
     return { ok: false, reason: 'error', message: e instanceof Error ? e.message : String(e) };
   } finally {
-    fs.rmSync(runDir, { recursive: true, force: true });
+    removeRunDir(runDir);
   }
 }

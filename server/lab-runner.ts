@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { cleanMessage, hasLocalChromium, LAB_DIR, MS_PER_SECOND, RUN_TIMEOUT_MS, RUNS_DIR } from './lab-common';
+import { cleanMessage, hasLocalChromium, LAB_DIR, MS_PER_SECOND, removeRunDir, RUN_TIMEOUT_MS, RUNS_DIR } from './lab-common';
 import { pythonLabStatus, runPythonLab } from './lab-python';
 import { isTaskFileName, pythonTaskLabStatus, runPythonTaskJobs } from './lab-python-tasks';
 import { readBody } from './read-body';
@@ -211,7 +211,7 @@ export async function runLab(root: string, request: LabRunRequest): Promise<LabR
   } catch (e) {
     return { ok: false, reason: 'error', message: e instanceof Error ? e.message : String(e) };
   } finally {
-    fs.rmSync(runDir, { recursive: true, force: true });
+    removeRunDir(runDir);
   }
 }
 
