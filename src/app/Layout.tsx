@@ -12,6 +12,7 @@ import { switchTheme } from './theme';
 import { useOtherTabs } from './otherTabs';
 import { useDailyGoal } from '../features/workdesk/goal';
 import { useReadingSize } from './readingSize';
+import { SiteFooter } from './SiteFooter';
 
 const MAX_SHOWN_ERRORS = 8;
 /** Routes that belong to one course: only there the top bar shows that course's lesson counter. */
@@ -156,11 +157,15 @@ export function Layout() {
         </div>
       )}
 
-      <main id="main" className={`scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-none ${onTask ? 'bg-canvas' : ''}`}>
+      <main
+        id="main"
+        className={`scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-none ${onTask ? 'bg-canvas' : 'flex flex-col'}`}
+      >
         {/* A new page fades up into place (.route-enter); keyed by path, so changing tabs or ?v= does not replay it. */}
-        <div key={pathname} className="route-enter h-full">
+        <div key={pathname} className={`route-enter ${onTask ? 'h-full' : 'flex-1'}`}>
           <Outlet />
         </div>
+        {!onTask && <SiteFooter />}
       </main>
     </div>
   );

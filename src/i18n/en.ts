@@ -48,6 +48,12 @@ export const en = {
     language: 'Interface language',
   },
 
+  footer: {
+    copyright: (years: string) => `© ${years} Kuznya Kodu`,
+    madeAt: 'Made at',
+    madeAtLink: 'Kuznya Kodu',
+  },
+
   notFound: {
     title: 'Page not found',
     text: "Expected result: the page exists. Actual result: it doesn't. Severity: minor",

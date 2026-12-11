@@ -50,6 +50,12 @@ export const uk: Dict = {
     language: 'Мова інтерфейсу',
   },
 
+  footer: {
+    copyright: (years) => `© ${years} Кузня Коду`,
+    madeAt: 'Розроблено в',
+    madeAtLink: 'Кузні Коду',
+  },
+
   notFound: {
     title: 'Сторінку не знайдено',
     text: 'Очікуваний результат: сторінка існує. Фактичний результат: її немає. Severity: minor',

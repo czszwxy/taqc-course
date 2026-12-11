@@ -6,7 +6,19 @@
  */
 export const IS_STATIC_SITE = import.meta.env.VITE_STATIC_SITE === '1';
 
-/** "/" locally, "/taqc-course/" on GitHub Pages: Vite puts the build's base path here. */
+/** The developer's site, linked from the footer. One place to change it. */
+export const DEVELOPER_URL = 'https://kuznyakodu.com.ua';
+
+/** First year of the copyright line. */
+const COPYRIGHT_START_YEAR = 2026;
+
+/** "2026" in the first year, "2026–2028" later. */
+export function copyrightYears(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  return year > COPYRIGHT_START_YEAR ? `${COPYRIGHT_START_YEAR}–${year}` : `${COPYRIGHT_START_YEAR}`;
+}
+
+/** "/" locally,"/taqc-course/" on GitHub Pages: Vite puts the build's base path here. */
 const BASE_URL: string = import.meta.env.BASE_URL;
 
 /** Router basename: the base path without its trailing slash ("" at the domain root). */
