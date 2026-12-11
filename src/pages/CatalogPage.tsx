@@ -57,13 +57,18 @@ export function CatalogPage() {
   const theoryRead = useProgress((s) => s.theoryRead);
   const data = { tasks, theoryRead };
   const current = useCurrentCourse();
-  // Once anything is done, the home screen is the learner's desk; before that, the welcome.
+  // The welcome hero is always the top of the home page; once anything is done, the learner's desk follows it.
   const hasProgress = Object.keys(tasks).length > 0 || Object.keys(theoryRead).length > 0;
   const t = useT();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
-      {current && hasProgress ? <Workdesk course={current} /> : <Welcome />}
+      <Welcome />
+      {current && hasProgress && (
+        <div className="mt-10">
+          <Workdesk course={current} />
+        </div>
+      )}
 
       <h2 id="professions" className="mt-12 scroll-mt-6 font-display text-2xl font-bold">
         <span className="marker">{t.catalog.professions}</span>
@@ -78,7 +83,7 @@ export function CatalogPage() {
   );
 }
 
-/** Shown before the learner has done anything; afterwards the Workdesk takes its place. */
+/** The top of the home page for everyone; with progress the Workdesk follows below it. */
 function Welcome() {
   const t = useT();
   const language = useSettings((s) => s.language);
