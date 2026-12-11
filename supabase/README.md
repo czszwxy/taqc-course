@@ -34,6 +34,11 @@ The app works without this: without the two values below there is no Sign in but
    3. Supabase → **Authentication → Bot and Abuse Protection** → enable CAPTCHA protection, provider **Turnstile**,
       paste the **secret key**, save.
    To switch it off again, do the same backwards: Supabase first, then the variable.
+   If every sign-up / sign-in shows "The check that stops bots did not pass" although the widget shows a tick, the
+   reason is in the response of `POST <project>.supabase.co/auth/v1/token` (DevTools → Network → Response):
+   `"msg": "captcha protection: request disallowed (invalid-input-secret)"` means the secret saved in Supabase is not
+   the secret of this widget (the site key pasted instead of the secret, a stray space, or the secret was rotated in
+   Cloudflare). Copy the **Secret key** again (Turnstile → the widget → Settings), paste it into Supabase, save.
 
 ## Good to know
 
