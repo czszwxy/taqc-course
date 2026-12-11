@@ -1,37 +1,30 @@
 {
   "scene": {
-    "steps": {
-      "count": 8,
-      "width": 0.95,
-      "height": 0.22,
-      "depth": 1.5,
-      "radius": 0.08,
-      "segments": 4,
-      "run": 0.66,
-      "rise": 0.38,
-      "roughness": 0.3
-    },
-    "goal": {
-      "size": 0.62,
-      "radius": 0.12,
-      "lift": 0.08,
-      "spin": 0.5,
-      "roughness": 0.2,
-      "pose": {
-        "x": 0.35,
-        "y": 0.6
-      }
-    },
-    "ball": {
-      "radius": 0.19,
-      "widthSegments": 24,
-      "heightSegments": 12,
-      "hop": 0.62,
-      "arc": 0.55,
-      "rest": 1.3,
-      "grow": 0.3,
-      "glow": 1.2,
-      "stillStep": 3
+    "cube": {
+      "size": 3,
+      "step": 0.7,
+      "cubie": 0.64,
+      "radius": 0.1,
+      "segments": 3,
+      "roughness": 0.3,
+      "scale": 1.15,
+      "y": 0.1,
+      "spin": 0.15,
+      "turn": 0.36,
+      "solveTurn": 0.2,
+      "scrambleMoves": 7,
+      "pauseBefore": 0.8,
+      "pauseScrambled": 0.7,
+      "pauseSolved": 2.2,
+      "idle": 4,
+      "pop": 0.06,
+      "popSpeed": 1.6,
+      "maxStep": 0.05,
+      "dragPx": 12,
+      "orbit": 0.008,
+      "orbitDamp": 0.92,
+      "pitchLimit": 0.9,
+      "probe": 0.1
     },
     "camera": {
       "fov": 34,
@@ -39,7 +32,7 @@
       "far": 100,
       "y": 0.3,
       "z": 9,
-      "phoneZ": 8.4
+      "phoneZ": 8.6
     },
     "phoneWidth": 760,
     "pixelRatio": {
@@ -48,8 +41,8 @@
     },
     "envBlur": 0.04,
     "pose": {
-      "x": 0.32,
-      "y": -0.62
+      "x": 0.5,
+      "y": -0.72
     },
     "lean": {
       "pointerY": 0.45,
@@ -70,12 +63,36 @@
       "ground": "#222222",
       "hemisphere": 0.7,
       "sun": 1.5,
-      "sunPosition": [3, 5, 6]
-    }
+      "sunPosition": [
+        3,
+        5,
+        6
+      ]
+    },
+    "envIntensity": 0.55
   },
   "cards": {
-    "wave": [10, 22, 14, 28, 18, 30, 12, 24, 16, 26, 11, 20],
-    "stops": [true, true, false, false, false]
+    "wave": [
+      10,
+      22,
+      14,
+      28,
+      18,
+      30,
+      12,
+      24,
+      16,
+      26,
+      11,
+      20
+    ],
+    "stops": [
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
   },
   "order": {
     "title": 0,
