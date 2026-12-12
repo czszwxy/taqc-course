@@ -49,7 +49,7 @@ export const en = {
   },
 
   footer: {
-    copyright: (years: string) => `© ${years} Kuznya Kodu`,
+    copyright: (years: string) => `© ${years} my-university`,
     madeAt: 'Made at',
     madeAtLink: 'Kuznya Kodu',
   },

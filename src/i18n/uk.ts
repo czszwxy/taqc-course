@@ -51,7 +51,7 @@ export const uk: Dict = {
   },
 
   footer: {
-    copyright: (years) => `© ${years} Кузня Коду`,
+    copyright: (years) => `© ${years} my-university`,
     madeAt: 'Розроблено в',
     madeAtLink: 'Кузні Коду',
   },
