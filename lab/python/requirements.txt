@@ -22,7 +22,7 @@ axe-playwright-python==0.1.8
 # httpx for TestClient, SQLAlchemy (the same 2.0 as the browser tasks of module 41) and PyJWT for tokens.
 fastapi[standard]==0.163.1
 httpx==0.28.1
-sqlalchemy==2.0.48
+sqlalchemy==2.1.10
 pyjwt==2.15.1
 # Django (Python Developer, module 43): the framework, pytest-django for its tests and Django REST Framework.
 django==6.1.4
